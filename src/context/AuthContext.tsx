@@ -15,6 +15,7 @@ import { setGoogleFormsAccessToken } from '../lib/googleForms';
 
 const ADMIN_EMAIL = 'amiruddin@smpialwasi-maros.sch.id';
 const SCHOOL_DOMAIN = '@smpialwasi-maros.sch.id';
+const PROFILE_CACHE_PREFIX = 'simpatik_main_profile_v1_';
 
 interface AuthContextType {
   currentUser: UserProfile | null;
@@ -50,6 +51,35 @@ function isAllowedSchoolAccount(user: FirebaseUser): boolean {
   const email = user.email?.toLowerCase() || '';
   const isGoogleAccount = user.providerData.some(item => item.providerId === 'google.com');
   return Boolean(user.emailVerified && isGoogleAccount && email.endsWith(SCHOOL_DOMAIN));
+}
+
+function getSafeCachedProfile(user: FirebaseUser): UserProfile | null {
+  try {
+    const raw = localStorage.getItem(PROFILE_CACHE_PREFIX + user.uid);
+    if (!raw) return null;
+    const cached = JSON.parse(raw) as Partial<UserProfile>;
+    const email = (user.email || '').toLowerCase();
+    if (cached.uid !== user.uid || cached.email?.toLowerCase() !== email) return null;
+    // Derive role from the verified school account; never trust the cached role.
+    return {
+      ...cached,
+      uid: user.uid,
+      email,
+      displayName: user.displayName || cached.displayName || 'Guru SMP Islam Al-Wasi’',
+      role: email === ADMIN_EMAIL ? 'super_admin' : 'guru',
+    } as UserProfile;
+  } catch {
+    return null;
+  }
+}
+
+function cacheProfile(profile: UserProfile): void {
+  try {
+    // Store profile fields only; no Firebase tokens, credentials, or passwords.
+    localStorage.setItem(PROFILE_CACHE_PREFIX + profile.uid, JSON.stringify(profile));
+  } catch (error) {
+    console.warn('Cache profil SIMPATIK tidak dapat disimpan:', error);
+  }
 }
 
 async function buildSchoolProfile(user: FirebaseUser): Promise<UserProfile> {
@@ -117,14 +147,33 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           return;
         }
 
+        // Restore cached profile immediately while Firestore is checked.
+        const cachedProfile = getSafeCachedProfile(user);
+        if (active && cachedProfile) setCurrentUser(cachedProfile);
+
         try {
           const profile = await buildSchoolProfile(user);
-          if (active) setCurrentUser(profile);
-        } catch (error) {
-          console.error('Gagal memuat profil akun sekolah:', error);
           if (active) {
-            setCurrentUser(null);
-            alert('Login berhasil, tetapi profil SIMPATIK belum dapat disiapkan. Periksa koneksi dan Firestore Rules.');
+            cacheProfile(profile);
+            setCurrentUser(profile);
+          }
+        } catch (error) {
+          console.error('Gagal memuat profil akun sekolah dari Firestore:', error);
+          // Temporary Firestore/network failures must not turn a valid auth session into logout.
+          if (active && cachedProfile) {
+            setCurrentUser(cachedProfile);
+          } else if (active) {
+            // First-time restore: retain the verified account with a minimal profile.
+            const email = (user.email || '').toLowerCase();
+            const fallbackProfile: UserProfile = {
+              uid: user.uid,
+              email,
+              displayName: user.displayName || 'Guru SMP Islam Al-Wasi’',
+              fullName: user.displayName || '',
+              role: email === ADMIN_EMAIL ? 'super_admin' : 'guru',
+            };
+            cacheProfile(fallbackProfile);
+            setCurrentUser(fallbackProfile);
           }
         } finally {
           if (active) setLoading(false);
@@ -178,7 +227,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (!cleaned.fullName || !cleaned.nickname || !cleaned.position) throw new Error('Lengkapi semua identitas terlebih dahulu.');
     const profileRef = doc(db, 'users', firebaseUser.uid);
     await setDoc(profileRef, cleaned, { merge: true });
-    setCurrentUser(previous => previous ? { ...previous, ...cleaned } : previous);
+    setCurrentUser(previous => {
+      const updated = previous ? { ...previous, ...cleaned } : previous;
+      if (updated) cacheProfile(updated);
+      return updated;
+    });
   };
 
   const switchRole = (_newRole: UserRole) => {
