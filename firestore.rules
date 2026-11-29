@@ -223,7 +223,192 @@ service cloud.firestore {
       allow get: if isGuruOrAdmin()
         || (signedIn() && resource.data.ownerUid == request.auth.uid
           && request.auth.token.firebase.sign_in_provider == 'anonymous')
-        || (isStudent() && resource.data.studentId == request.auth.token.studentId);
+        || (isStudent() && (controlId.matches('^.+_' + request.auth.token.studentId + '
+      allow list: if isGuruOrAdmin();
+      allow create: if isGuruOrAdmin()
+        || (signedIn()
+          && request.resource.data.ownerUid == request.auth.uid
+          && request.resource.data.blocked == false
+          && request.resource.data.resetVersion == 0
+          && request.resource.data.keys().hasOnly(['examId', 'studentId', 'ownerUid', 'blocked', 'resetVersion', 'updatedAt'])
+          && (request.auth.token.firebase.sign_in_provider == 'anonymous'
+            || (isStudent() && request.resource.data.studentId == request.auth.token.studentId)));
+      allow update: if isGuruOrAdmin()
+        // Claim/reclaim ownerUid only on the control document belonging to this student.
+        || (signedIn()
+          && (!('ownerUid' in resource.data) || resource.data.ownerUid == null || resource.data.ownerUid == request.auth.uid
+            || (isStudent() && resource.data.studentId == request.auth.token.studentId))
+          && request.resource.data.ownerUid == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ownerUid'])
+          && (request.auth.token.firebase.sign_in_provider == 'anonymous'
+            || (isStudent() && request.resource.data.studentId == resource.data.studentId
+              && request.auth.token.studentId == resource.data.studentId)))
+        // Student may mark completion only on their own studentId control after ownership is established.
+        || (signedIn()
+          && resource.data.ownerUid == request.auth.uid
+          && request.resource.data.ownerUid == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['completedAt'])
+          && (request.resource.data.completedAt == null || request.resource.data.completedAt is timestamp)
+          && (request.auth.token.firebase.sign_in_provider == 'anonymous'
+            || (isStudent() && resource.data.studentId == request.auth.token.studentId)));
+      allow delete: if isAdmin();
+    }
+
+    match /googleFormExams/{examId} {
+      allow read: if isGuruOrAdmin()
+        || (isStudent()
+          && resource.data.status == 'Aktif'
+          && resource.data.classLevel == request.auth.token.classLevel)
+        || (signedIn()
+          && request.auth.token.firebase.sign_in_provider == 'anonymous'
+          && resource.data.status == 'Aktif'
+          && resource.data.classLevel in ['VII', 'VIII', 'IX']);
+      allow create: if isGuruOrAdmin()
+        && request.resource.data.keys().hasOnly([
+          'title', 'examType', 'subject', 'className', 'classLevel', 'formId', 'formUrl',
+          'enableSchedule', 'startAt', 'endAt', 'enableCountdown', 'duration',
+          'enablePenalty', 'penaltyMinutes', 'status', 'createdAt', 'createdBy',
+          'teacherName', 'updatedAt', 'updatedBy'
+        ])
+        && (!('examType' in request.resource.data) || request.resource.data.examType is string)
+        && (!('enableSchedule' in request.resource.data) || request.resource.data.enableSchedule is bool)
+        && (!('enableCountdown' in request.resource.data) || request.resource.data.enableCountdown is bool)
+        && (!('enablePenalty' in request.resource.data) || request.resource.data.enablePenalty is bool)
+        && (!('penaltyMinutes' in request.resource.data) || (request.resource.data.penaltyMinutes is number && request.resource.data.penaltyMinutes >= 1 && request.resource.data.penaltyMinutes <= 30))
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.title.size() <= 150
+        && request.resource.data.subject is string
+        && request.resource.data.className is string
+        && request.resource.data.classLevel in ['VII', 'VIII', 'IX']
+        && request.resource.data.formId is string
+        && request.resource.data.formId.size() > 10
+        && request.resource.data.formId.size() <= 200
+        && request.resource.data.formUrl is string
+        && request.resource.data.formUrl.matches('^https://(docs\\.google\\.com/forms/.*|forms\\.google\\.com/forms/.*|forms\\.gle/.*)')
+        && request.resource.data.duration is number
+        && request.resource.data.duration >= 1
+        && request.resource.data.duration <= 300
+        && request.resource.data.status in ['Draft', 'Aktif'];
+      allow update: if isGuruOrAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'title', 'examType', 'subject', 'className', 'classLevel', 'formId', 'formUrl',
+          'enableSchedule', 'startAt', 'endAt', 'enableCountdown', 'duration',
+          'enablePenalty', 'penaltyMinutes', 'status', 'updatedAt', 'updatedBy'
+        ])
+        && (!('examType' in request.resource.data) || request.resource.data.examType is string)
+        && (!('enableSchedule' in request.resource.data) || request.resource.data.enableSchedule is bool)
+        && (!('enableCountdown' in request.resource.data) || request.resource.data.enableCountdown is bool)
+        && (!('enablePenalty' in request.resource.data) || request.resource.data.enablePenalty is bool)
+        && (!('penaltyMinutes' in request.resource.data) || (request.resource.data.penaltyMinutes is number && request.resource.data.penaltyMinutes >= 1 && request.resource.data.penaltyMinutes <= 30))
+        && request.resource.data.title is string
+        && request.resource.data.formId is string
+        && request.resource.data.formUrl is string
+        && request.resource.data.status in ['Draft', 'Aktif', 'Arsip'];
+      allow delete: if isAdmin();
+    }
+
+    match /googleFormResults/{resultId} {
+      allow read: if isGuruOrAdmin();
+      allow write: if false;
+    }
+
+    match /exams/{examId} {
+      allow read: if isGuruOrAdmin()
+        || (signedIn()
+          && request.auth.token.firebase.sign_in_provider == 'anonymous'
+          && resource.data.status == 'Aktif')
+        || (isStudent()
+          && resource.data.status == 'Aktif'
+          && resource.data.className == request.auth.token.className);
+      allow create, update, delete: if isGuruOrAdmin();
+    }
+
+    match /examStudentCodes/{code} {
+      allow get: if isAdmin()
+        || (signedIn()
+          && request.auth.token.firebase.sign_in_provider == 'anonymous'
+          && resource.data.active == true
+          && (!('ownerUid' in resource.data) || resource.data.ownerUid == null || resource.data.ownerUid == request.auth.uid));
+      allow list: if isAdmin();
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin()
+        || (signedIn()
+          && request.auth.token.firebase.sign_in_provider == 'anonymous'
+          && resource.data.active == true
+          && (!('ownerUid' in resource.data) || resource.data.ownerUid == null)
+          && request.resource.data.ownerUid == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ownerUid']));
+    }
+
+    match /examAttempts/{attemptId} {
+      allow read: if isGuruOrAdmin()
+        || (signedIn()
+          && request.auth.token.firebase.sign_in_provider == 'anonymous'
+          && resource.data.ownerUid == request.auth.uid)
+        || (isStudent()
+          && resource.data.studentId == request.auth.token.studentId);
+
+      allow create: if signedIn()
+        && (request.auth.token.firebase.sign_in_provider == 'anonymous' || isStudent())
+        && request.resource.data.keys().hasOnly([
+          'examId', 'examTitle', 'studentId', 'studentName', 'className',
+          'answers', 'ownerUid', 'status', 'startedAt'
+        ])
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.examId is string
+        && request.resource.data.examId.size() <= 128
+        && request.resource.data.studentId is string
+        && request.resource.data.studentId.size() <= 128
+        && request.resource.data.studentName is string
+        && request.resource.data.studentName.size() <= 100
+        && request.resource.data.className is string
+        && request.resource.data.className.size() <= 30
+        && request.resource.data.answers is map
+        && request.resource.data.status == 'Mengerjakan'
+        && request.resource.data.startedAt is string
+        && exists(/databases/$(database)/documents/exams/$(request.resource.data.examId))
+        && get(/databases/$(database)/documents/exams/$(request.resource.data.examId)).data.status == 'Aktif'
+        && (!isStudent() || (
+          request.resource.data.studentId == request.auth.token.studentId
+          && request.resource.data.className == request.auth.token.className
+          && get(/databases/$(database)/documents/exams/$(request.resource.data.examId)).data.className == request.auth.token.className
+        ));
+
+      allow update: if isGuruOrAdmin()
+        || (signedIn()
+          && (request.auth.token.firebase.sign_in_provider == 'anonymous' || isStudent())
+          && resource.data.ownerUid == request.auth.uid
+          && request.resource.data.ownerUid == request.auth.uid
+          && (!isStudent() || resource.data.studentId == request.auth.token.studentId)
+          && resource.data.status == 'Mengerjakan'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'answers', 'status', 'submittedAt', 'autoSubmitted', 'lastSavedAt',
+            'score', 'total', 'percent', 'gradingIssue', 'gradedAt'
+          ])
+          && request.resource.data.answers is map
+          && request.resource.data.status in ['Mengerjakan', 'Selesai']
+          && (!('submittedAt' in request.resource.data)
+            || request.resource.data.submittedAt is string)
+          && (!('autoSubmitted' in request.resource.data)
+            || request.resource.data.autoSubmitted is bool)
+          && (!('lastSavedAt' in request.resource.data)
+            || request.resource.data.lastSavedAt is string)
+          && (!('score' in request.resource.data) || request.resource.data.score is number)
+          && (!('total' in request.resource.data) || request.resource.data.total is number)
+          && (!('percent' in request.resource.data) || request.resource.data.percent is number)
+          && (!('gradingIssue' in request.resource.data) || request.resource.data.gradingIssue is string)
+          && (!('gradedAt' in request.resource.data) || request.resource.data.gradedAt is string));
+      allow delete: if isAdmin();
+    }
+
+    // Default deny: semua koleksi/dokumen lain tertutup kecuali diizinkan eksplisit di atas.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
+) && (!exists(/databases/$(database)/documents/googleFormExamParticipants/$(controlId)) || resource.data.studentId == request.auth.token.studentId)));
       allow list: if isGuruOrAdmin();
       allow create: if isGuruOrAdmin()
         || (signedIn()
