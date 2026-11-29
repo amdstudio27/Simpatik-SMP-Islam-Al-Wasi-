@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { addDoc, collection, deleteDoc, doc, onSnapshot, setDoc, updateDoc } from 'firebase/firestore';
-import { Archive, ChevronDown, ExternalLink, FilePlus2, Link2, Pencil, Save, Trash2, X, Users, RotateCcw, Ban, MoreVertical } from 'lucide-react';
+import { Archive, ChevronDown, ExternalLink, FilePlus2, Link2, Pencil, Save, Trash2, X, Users, RotateCcw, Ban, MoreVertical, Copy } from 'lucide-react';
 import { db } from '../firebase/config';
 import { useAuth } from '../context/AuthContext';
 import { useData } from '../context/DataContext';
@@ -119,6 +119,7 @@ export const GoogleFormExamPage: React.FC = () => {
   const [previewSearch, setPreviewSearch] = useState('');
   const [deletingId, setDeletingId] = useState('');
   const [examMenuId, setExamMenuId] = useState('');
+  const [examMenuOpensUp, setExamMenuOpensUp] = useState(false);
   const [participantPanelId, setParticipantPanelId] = useState('');
   const [participantStudents, setParticipantStudents] = useState<ParticipantStudent[]>([]);
   const [participantControls, setParticipantControls] = useState<ExamParticipantControl[]>([]);
@@ -172,6 +173,27 @@ export const GoogleFormExamPage: React.FC = () => {
     }, error => console.error('Gagal memuat kontrol peserta ujian:', error));
     return stop;
   }, [canManage]);
+
+  useEffect(() => {
+    if (!examMenuId) return;
+    const closeIfOutside = (event: PointerEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (!target?.closest('[data-exam-menu-root]')) setExamMenuId('');
+    };
+    document.addEventListener('pointerdown', closeIfOutside);
+    return () => document.removeEventListener('pointerdown', closeIfOutside);
+  }, [examMenuId]);
+
+  const copyGoogleFormLink = async (exam: FormExam) => {
+    try {
+      await navigator.clipboard.writeText(exam.formUrl);
+      setNotice('Link Google Form berhasil disalin.');
+    } catch (error) {
+      console.warn('Clipboard gagal:', error);
+      setNotice('Tidak dapat menyalin otomatis. Buka ujian lalu salin link dari browser.');
+    }
+    setExamMenuId('');
+  };
 
   const selectedParticipantExam = exams.find(exam => exam.id === participantPanelId);
 
@@ -525,7 +547,7 @@ export const GoogleFormExamPage: React.FC = () => {
                   <h4 className="min-w-0 flex-1 truncate text-sm font-extrabold leading-tight text-slate-800">{exam.subject || 'Tanpa Mata Pelajaran'}</h4>
                   <div className="flex shrink-0 items-center gap-1">
                     <span className={'rounded-full px-2 py-0.5 text-[10px] font-bold ' + (exam.status === 'Aktif' ? 'bg-emerald-50 text-emerald-700' : exam.status === 'Arsip' ? 'bg-slate-100 text-slate-500' : 'bg-amber-50 text-amber-700')}>{exam.status}</span>
-                    <div className="relative"><button type="button" aria-label="Menu ujian" aria-haspopup="menu" aria-expanded={examMenuId === exam.id} onClick={event => { event.stopPropagation(); setExamMenuId(examMenuId === exam.id ? '' : exam.id); }} className="inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100"><MoreVertical size={17}/></button>{examMenuId === exam.id && <div role="menu" className="absolute right-0 z-20 mt-1 w-48 overflow-hidden rounded-xl border border-slate-200 bg-white py-1 shadow-lg"><button role="menuitem" type="button" onClick={event => { event.stopPropagation(); setPreviewId(exam.id); setExamMenuId(''); }} className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-xs font-semibold text-slate-700 hover:bg-slate-50"><ExternalLink size={14}/>{previewId === exam.id ? 'Tutup Pratinjau' : 'Pratinjau Form'}</button><button role="menuitem" type="button" onClick={() => { setParticipantPanelId(exam.id); setParticipantSearch(''); setExamMenuId(''); }} className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-xs font-semibold text-slate-700 hover:bg-slate-50"><Users size={14}/>Kelola Peserta</button><button role="menuitem" type="button" onClick={() => { editExam(exam); setExamMenuId(''); }} className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-xs font-semibold text-slate-700 hover:bg-slate-50"><Pencil size={14}/>Ubah</button>{exam.status !== 'Arsip' && <button role="menuitem" type="button" onClick={() => { void changeStatus(exam, 'Arsip'); setExamMenuId(''); }} className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-xs font-semibold text-slate-700 hover:bg-slate-50"><Archive size={14}/>Arsipkan</button>}<button role="menuitem" type="button" disabled={deletingId === exam.id} onClick={() => { void deleteExam(exam); setExamMenuId(''); }} className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-xs font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-50"><Trash2 size={14}/>{deletingId === exam.id ? 'Menghapus…' : 'Hapus'}</button></div>}</div>
+                    <div className="relative" data-exam-menu-root><button type="button" aria-label="Menu ujian" aria-haspopup="menu" aria-expanded={examMenuId === exam.id} onClick={event => { event.stopPropagation(); const rect = event.currentTarget.getBoundingClientRect(); setExamMenuOpensUp(window.innerHeight - rect.bottom < 270); setExamMenuId(examMenuId === exam.id ? '' : exam.id); }} className="inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100"><MoreVertical size={17}/></button>{examMenuId === exam.id && <div role="menu" className={"absolute right-0 z-30 w-52 overflow-hidden rounded-xl border border-slate-200 bg-white py-1 shadow-xl " + (examMenuOpensUp ? "bottom-full mb-1" : "top-full mt-1")}><button role="menuitem" type="button" onClick={event => { event.stopPropagation(); setPreviewId(exam.id); setExamMenuId(''); }} className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-xs font-semibold text-slate-700 hover:bg-slate-50"><ExternalLink size={14}/>{previewId === exam.id ? 'Tutup Pratinjau' : 'Pratinjau Form'}</button><button role="menuitem" type="button" onClick={() => { setParticipantPanelId(exam.id); setParticipantSearch(''); setExamMenuId(''); }} className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-xs font-semibold text-slate-700 hover:bg-slate-50"><Users size={14}/>Kelola Peserta</button><button role="menuitem" type="button" onClick={event => { event.stopPropagation(); setExamMenuId(''); editExam(exam); }} className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-xs font-semibold text-slate-700 hover:bg-slate-50"><Pencil size={14}/>Ubah Data Ujian</button><button role="menuitem" type="button" onClick={event => { event.stopPropagation(); void copyGoogleFormLink(exam); }} className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-xs font-semibold text-slate-700 hover:bg-slate-50"><Copy size={14}/>Salin Link Google Form</button>{exam.status !== 'Arsip' && <button role="menuitem" type="button" onClick={() => { void changeStatus(exam, 'Arsip'); setExamMenuId(''); }} className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-xs font-semibold text-slate-700 hover:bg-slate-50"><Archive size={14}/>Arsipkan</button>}<button role="menuitem" type="button" disabled={deletingId === exam.id} onClick={() => { void deleteExam(exam); setExamMenuId(''); }} className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-xs font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-50"><Trash2 size={14}/>{deletingId === exam.id ? 'Menghapus…' : 'Hapus'}</button></div>}</div>
                   </div>
                 </div>
                 <ExamTitleMarquee title={exam.title} />
