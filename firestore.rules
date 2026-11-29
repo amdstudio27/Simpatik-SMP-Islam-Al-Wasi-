@@ -219,10 +219,11 @@ service cloud.firestore {
     }
 
     match /googleFormExamParticipants/{controlId} {
+      // Admin/guru, anonymous session owner, or custom-token student whose token matches this studentId.
       allow get: if isGuruOrAdmin()
         || (signedIn() && resource.data.ownerUid == request.auth.uid
-          && (request.auth.token.firebase.sign_in_provider == 'anonymous'
-            || (isStudent() && resource.data.studentId == request.auth.token.studentId)));
+          && request.auth.token.firebase.sign_in_provider == 'anonymous')
+        || (isStudent() && resource.data.studentId == request.auth.token.studentId);
       allow list: if isGuruOrAdmin();
       allow create: if isGuruOrAdmin()
         || (signedIn()
@@ -233,12 +234,16 @@ service cloud.firestore {
           && (request.auth.token.firebase.sign_in_provider == 'anonymous'
             || (isStudent() && request.resource.data.studentId == request.auth.token.studentId)));
       allow update: if isGuruOrAdmin()
+        // Claim/reclaim ownerUid only on the control document belonging to this student.
         || (signedIn()
-          && (!('ownerUid' in resource.data) || resource.data.ownerUid == null || resource.data.ownerUid == request.auth.uid)
+          && (!('ownerUid' in resource.data) || resource.data.ownerUid == null || resource.data.ownerUid == request.auth.uid
+            || (isStudent() && resource.data.studentId == request.auth.token.studentId))
           && request.resource.data.ownerUid == request.auth.uid
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ownerUid'])
           && (request.auth.token.firebase.sign_in_provider == 'anonymous'
-            || (isStudent() && resource.data.studentId == request.auth.token.studentId)))
+            || (isStudent() && request.resource.data.studentId == resource.data.studentId
+              && request.auth.token.studentId == resource.data.studentId)))
+        // Student may mark completion only on their own studentId control after ownership is established.
         || (signedIn()
           && resource.data.ownerUid == request.auth.uid
           && request.resource.data.ownerUid == request.auth.uid
