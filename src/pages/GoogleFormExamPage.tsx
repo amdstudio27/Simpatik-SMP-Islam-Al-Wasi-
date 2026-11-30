@@ -180,33 +180,6 @@ export const GoogleFormExamPage: React.FC = () => {
 
 
   useEffect(() => {
-    if (!canManage) return;
-    const stop = onSnapshot(collection(db, 'googleFormResults'), snapshot => {
-      setResults(snapshot.docs.map(item => ({ id: item.id, ...item.data() } as GoogleFormResult)).sort((a, b) => (b.submittedAt || '').localeCompare(a.submittedAt || '')));
-    }, error => console.error('Gagal memuat hasil Ujian Form:', error));
-    return stop;
-  }, [canManage]);
-
-  useEffect(() => {
-    if (!canManage) return;
-    const stop = onSnapshot(collection(db, 'students'), snapshot => {
-      const rows = snapshot.docs.map(item => ({ id: item.id, ...item.data() } as ParticipantStudent))
-        .filter(item => String(item.status || '').toLowerCase() === 'aktif')
-        .sort((a, b) => (a.name || '').localeCompare(b.name || '', 'id'));
-      setParticipantStudents(rows);
-    }, error => console.error('Gagal memuat daftar peserta:', error));
-    return stop;
-  }, [canManage]);
-
-  useEffect(() => {
-    if (!canManage) return;
-    const stop = onSnapshot(collection(db, 'googleFormExamParticipants'), snapshot => {
-      setParticipantControls(snapshot.docs.map(item => ({ id: item.id, ...item.data() } as ExamParticipantControl)));
-    }, error => console.error('Gagal memuat kontrol peserta ujian:', error));
-    return stop;
-  }, [canManage]);
-
-  useEffect(() => {
     if (!examMenuId) return;
     const closeIfOutside = (event: PointerEvent) => {
       const target = event.target as HTMLElement | null;
