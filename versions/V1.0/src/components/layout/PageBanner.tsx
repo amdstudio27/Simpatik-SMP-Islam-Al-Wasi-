@@ -1,0 +1,57 @@
+import React from 'react';
+import {
+  ArrowLeft, BookOpen, CalendarCheck, ClipboardCheck, ClipboardList,
+  FileBarChart, FileText, GraduationCap, Home,
+  Library, Users, UserRound, School, Sparkles, CalendarDays, MoreHorizontal, ClipboardPenLine
+} from 'lucide-react';
+import { NavTab } from './Sidebar';
+
+const pageDetails: Record<NavTab, { title: string; description: string; icon: React.ElementType }> = {
+  dashboard: { title: 'Beranda', description: 'Pusat informasi dan aktivitas sekolah', icon: Home },
+  settings: { title: 'Profil Sekolah', description: 'Mengenal identitas, visi, misi, dan program sekolah', icon: School },
+  account: { title: 'Akun Saya', description: 'Kelola nama lengkap, nama panggilan, dan jabatan akun', icon: UserRound },
+  classes: { title: 'Kelas', description: 'Pengelolaan tingkat dan data kelas', icon: GraduationCap },
+  subjects: { title: 'Mapel', description: 'Daftar dan pengelolaan mata pelajaran', icon: BookOpen },
+  attendance: { title: 'Presensi Siswa', description: 'Pencatatan dan pemantauan kehadiran siswa', icon: CalendarCheck },
+  journal: { title: 'Jurnal Pembelajaran', description: 'Catatan kegiatan pembelajaran di kelas', icon: FileText },
+  assessment: { title: 'Input Nilai Kelas', description: 'Pengelolaan nilai dan capaian belajar siswa', icon: ClipboardCheck },
+  grades: { title: 'Rekap Nilai', description: 'Ringkasan hasil belajar dan nilai siswa', icon: FileBarChart },
+  exams: { title: 'Ujian', description: 'Pembuatan, pengelolaan, dan hasil ujian', icon: ClipboardList },
+  'google-form-exams': { title: 'Ujian Form', description: 'Pengelolaan ujian berbasis Google Forms', icon: ClipboardPenLine },
+  reports: { title: 'Laporan', description: 'Ringkasan dan dokumentasi kegiatan sekolah', icon: FileBarChart },
+  master: { title: 'Data Guru dan Siswa', description: 'Pengelolaan data warga sekolah', icon: Users },
+  ils: { title: 'ILS', description: 'Informasi dan layanan ILS SMP Islam Al-Wasi’', icon: Sparkles },
+  homeroom: { title: 'Guru Wali', description: 'Ruang kerja dan pendampingan Guru Wali', icon: UserRound },
+  schedule: { title: 'Jadwal', description: 'Jadwal kegiatan dan pembelajaran sekolah', icon: CalendarDays },
+  more: { title: 'Layanan Lainnya', description: 'Layanan tambahan SIMPATIK SMP Islam Al-Wasi’', icon: MoreHorizontal },
+};
+
+interface PageBannerProps {
+  activeTab: NavTab;
+  onBack: () => void;
+  title?: string;
+  description?: string;
+  icon?: React.ElementType;
+}
+
+export const PageBanner: React.FC<PageBannerProps> = ({ activeTab, onBack, title, description, icon }) => {
+  const details = pageDetails[activeTab];
+  const Icon = icon || details.icon;
+  return (
+    <section className="page-banner relative mb-5 flex min-h-[104px] w-full items-center justify-between gap-4 px-4 py-4 text-white sm:min-h-[116px] sm:px-6 md:px-7">
+      <div className="relative z-10 flex min-w-0 items-center gap-3 sm:gap-4">
+        <button type="button" onClick={onBack} aria-label="Kembali ke halaman sebelumnya" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/35 bg-white/15 text-white shadow-sm backdrop-blur-sm transition hover:bg-white hover:text-[#087640] sm:h-11 sm:w-11">
+          <ArrowLeft size={20}/>
+        </button>
+        <div className="min-w-0">
+          <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-white/85 sm:text-[11px]">{activeTab === 'settings' ? 'PROFIL SEKOLAH' : activeTab === 'account' ? 'PENGATURAN · AKUN' : 'SIMPATIK · SMP ISLAM AL-WASI’'}</p>
+          <h1 className="mt-0.5 truncate text-xl font-black tracking-tight text-white sm:text-2xl md:text-[28px]">{title || details.title}</h1>
+          <p className="mt-0.5 line-clamp-1 text-[11px] font-medium text-white/90 sm:text-xs">{description || details.description}</p>
+        </div>
+      </div>
+      <div className="relative z-10 flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-white/30 bg-white/15 text-white shadow-sm backdrop-blur-sm sm:h-14 sm:w-14">
+        <Icon size={25} strokeWidth={1.9}/>
+      </div>
+    </section>
+  );
+};
