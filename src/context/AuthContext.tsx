@@ -13,6 +13,8 @@ type AuthCompatibleUser = {
   uid: string;
   email: string | null;
   isAnonymous: false;
+  displayName?: string | null;
+  photoURL?: string | null;
 };
 
 interface AuthContextType {
@@ -129,12 +131,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (!user) {
         setFirebaseUser(null);
         setCurrentUser(null);
-        setGoogleFormsAccessToken(null);
+        setGoogleFormsAccessToken(undefined);
         setLoading(false);
         return;
       }
 
-      setFirebaseUser({ uid: user.id, email: user.email || null, isAnonymous: false });
+      setFirebaseUser({ uid: user.id, email: user.email || null, isAnonymous: false, displayName: user.user_metadata?.full_name || user.user_metadata?.name || null, photoURL: user.user_metadata?.avatar_url || user.user_metadata?.picture || null });
 
       // Akun non-guru (mis. siswa) tidak dipakai oleh halaman guru.
       if (!isSchoolGoogleUser(user)) {
