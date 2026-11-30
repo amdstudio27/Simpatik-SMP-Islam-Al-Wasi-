@@ -29,7 +29,7 @@ test('unanswered values are null and never mistaken for option A',()=>{
 });
 
 test('sanitize answer map removes invalid and null answers',()=>{
-  assert.deepEqual(sanitizeAnswersMap({q1:0,q2:'2',q3:null,q4:5,q5:undefined}),{q1:0,q2:2});
+  assert.deepEqual(sanitizeAnswersMap({q1:0,q2:'2',q3:null,q4:-1,q5:undefined}),{q1:0,q2:2});
 });
 
 test('server grading helper computes score using package point weights',()=>{
