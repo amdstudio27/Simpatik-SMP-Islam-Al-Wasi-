@@ -150,49 +150,7 @@ export const StudentGoogleFormExams: React.FC<{
   },[selected?.id,studentId,nisn,selected?.control?.blocked,selected?.control?.reset_version]);
 
 
-  useEffect(() => {
-    if (!selected || !studentId || !auth.currentUser) { setParticipantBlocked(false); setParticipantResetVersion(0); return; }
-    const controlRef = doc(db, 'googleFormExamParticipants', selected.id + '_' + studentId);
-    const uid = auth.currentUser.uid;
-    const claimControl = async () => {
-      try {
-        const existing = await getDoc(controlRef);
-        if (existing.exists()) {
-          const data = existing.data();
-          if (!data.ownerUid) await updateDoc(controlRef, { ownerUid: uid });
-        } else {
-          await setDoc(controlRef, { examId: selected.id, studentId, ownerUid: uid, blocked: false, resetVersion: 0, updatedAt: new Date().toISOString() });
-        }
-      } catch (error) {
-        try { await updateDoc(controlRef, { ownerUid: uid }); }
-        catch (claimError) { console.warn('Kontrol peserta belum dapat diklaim:', claimError || error); }
-      }
-    };
-    void claimControl();
-    const stop = onSnapshot(controlRef, snapshot => {
-      const control = snapshot.exists() ? snapshot.data() : {};
-      setParticipantBlocked(Boolean(control.blocked));
-      const version = Number(control.resetVersion || 0);
-      setParticipantResetVersion(version);
-      const attemptKey = attemptStorageKey(selected.id, studentId, nisn);
-      const saved = readAttempt(attemptKey);
-      if (saved && version > Number(saved.resetVersion || 0)) {
-        try { localStorage.removeItem(attemptKey); localStorage.removeItem(activeExamStorageKey(studentId)); } catch (error) { console.warn('Status ujian tidak dapat direset di perangkat:', error); }
-        setAttempt(null);
-        if (examRoom) {
-          const portalUrl = new URL(window.location.href);
-          portalUrl.searchParams.delete('examRoom');
-          portalUrl.searchParams.delete('page');
-          portalUrl.searchParams.set('student', '1');
-          window.location.assign(portalUrl.toString());
-        }
-      }
-    }, error => {
-      console.error('Gagal membaca kontrol peserta:', error);
-      setParticipantBlocked(true);
-    });
-    return stop;
-  }, [selected?.id, studentId, nisn, examRoom]);
+
 
   useEffect(() => {
     if(!selected||!storageKey){setAttempt(null);return;}
