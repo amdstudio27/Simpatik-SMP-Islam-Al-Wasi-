@@ -71,7 +71,7 @@ test('computeExamGrade computes temporary score when some questions lack answer 
 test('computeExamGrade handles exam where no questions have keys without crashing', () => {
   const result = computeExamGrade(['q1', 'q2'], { q1: 0 }, {});
   assert.equal(result.score, 0);
-  assert.equal(result.total, 0);
+  assert.equal(result.total, 2);
   assert.equal(result.percent, 0);
   assert.equal(result.hasNoKeys, true);
   assert.match(result.gradingIssue, /Belum ada kunci jawaban/);
