@@ -1,3 +1,4 @@
+function answerKeyValue(raw: unknown): unknown { return raw && typeof raw === 'object' && 'answer' in (raw as Record<string,unknown>) ? (raw as Record<string,unknown>).answer : raw; }
 // Student exam API. Keys and grading stay on the server; no student REST policy exposes exam tables.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { computeExamGrade, normalizeAnswerKeyIndex, normalizeStudentAnswerIndex } from './_shared/examGrading.ts';
@@ -236,13 +237,13 @@ Deno.serve(async (req: Request) => {
     const keyMap: Record<string, { answer?: unknown; points?: unknown } | null> = {};
     const packagePoints: Record<string, unknown> = {};
     questions.forEach(q => {
-      keyMap[String(q.id)] = { answer: q.kunci_snapshot, points: q.bobot };
+      keyMap[String(q.id)] = { answer: answerKeyValue(q.kunci_snapshot), points: q.bobot };
       packagePoints[String(q.id)] = q.bobot;
     });
     const grade = computeExamGrade(safeQuestions.map(q => q.id), finalAnswers, keyMap, packagePoints);
     const scoredRows = safeQuestions.map(q => {
       const answer = finalAnswers[q.id];
-      const key = normalizeAnswerKeyIndex(questions.find(row => String(row.id) === q.id)?.kunci_snapshot);
+      const key = normalizeAnswerKeyIndex(answerKeyValue(questions.find(row => String(row.id) === q.id)?.kunci_snapshot));
       const isCorrect = answer !== undefined && key !== null ? answer === key : null;
       const points = Math.max(0, Number(q.points || 1));
       return { peserta_id: existingParticipant.id, ujian_soal_id: q.id, jawaban: answer ?? null, skor: isCorrect === true ? points : 0, is_correct: isCorrect, updated_at: new Date().toISOString() };
