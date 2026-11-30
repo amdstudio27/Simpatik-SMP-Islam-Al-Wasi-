@@ -45,6 +45,7 @@ export interface StudentExamStartResult {
   questions: StudentExamQuestion[];
   startedAt: string;
   deadlineAt: string;
+  answers: Record<string, number>;
 }
 
 async function invokeStudentExam<T>(action: string, payload: Record<string, unknown> = {}): Promise<T> {
