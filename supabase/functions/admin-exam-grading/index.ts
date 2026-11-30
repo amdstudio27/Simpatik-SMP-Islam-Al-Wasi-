@@ -15,7 +15,9 @@ Deno.serve(async(req:Request)=>{
   const admin=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});
   const {data:authData,error:authError}=await admin.auth.getUser(jwt);
   const user=authData.user;
-  if(authError||!user||!allowedRoles.has(String(user.app_metadata?.peran||''))) return json({error:'Akses hanya untuk staf sekolah.'},403);
+  if(authError||!user) return json({error:'Sesi staf tidak tersedia.'},401);
+  const {data:profile,error:profileError}=await admin.from('profil').select('peran').eq('id',user.id).maybeSingle();
+  if(profileError||!profile||!allowedRoles.has(String(profile.peran||''))) return json({error:'Akses hanya untuk staf sekolah.'},403);
   let body:{examId?:unknown;attemptId?:unknown};
   try{body=await req.json();}catch{return json({error:'Permintaan tidak valid.'},400);}
   const examId=String(body.examId||'');
