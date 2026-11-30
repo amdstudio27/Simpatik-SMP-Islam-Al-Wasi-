@@ -1,10 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import * as XLSX from 'xlsx';
 import { addDoc, collection, deleteDoc, doc, getDoc, getDocs, onSnapshot, setDoc, updateDoc } from 'firebase/firestore';
-import { signInAnonymously, signOut } from 'firebase/auth';
-import { studentNisnHash } from '../lib/studentLookup';
-import { simpatikApi } from '../lib/backendApi';
-import { db, auth } from '../firebase/config';
+import { db } from '../firebase/config';
+import { supabasePublic } from '../lib/supabase';
 import { useData } from '../context/DataContext';
 import { useAuth } from '../context/AuthContext';
 import { Teacher } from '../types';
@@ -34,32 +32,30 @@ export const RegistrationPage:React.FC<{type:'guru'|'siswa';studentPortal?:boole
    const name=form.name.trim().replace(/\s+/g,' ').toLocaleUpperCase('id-ID');
    const nisn=form.nisn.trim();
    if(name.length<3){setMessage('Masukkan nama lengkap dengan benar.');return;}
-   if(!nisn || nisn.length>30){setMessage('Masukkan NISN yang benar (maksimal 30 karakter).');return;}
+   if(!/^[0-9]{3,30}$/.test(nisn)){setMessage('NISN harus terdiri dari 3–30 angka.');return;}
    setSaving(true);setMessage('');
    try{
-    if (!auth.currentUser || !auth.currentUser.isAnonymous) {
-     if (auth.currentUser) await signOut(auth);
-     await signInAnonymously(auth);
-    }
-    const studentId='std-'+await studentNisnHash(nisn);
-    await setDoc(doc(db,'students',studentId),{
-     id:studentId,
-     nis:'',
+    const {data:kelas,error:kelasError}=await supabasePublic.from('kelas').select('id').eq('nama',form.className).single();
+    if(kelasError||!kelas){setMessage('Data kelas belum tersedia. Silakan coba kembali.');return;}
+    const {error:insertError}=await supabasePublic.from('siswa').insert({
      nisn,
-     name,
-     gender:form.gender,
-     className:form.className,
+     nama:name,
+     jenis_kelamin:form.gender,
+     kelas_id:kelas.id,
      status:'menunggu',
-     registeredAt:new Date().toISOString(),
-     registrationSource:'public_form'
     });
+    if(insertError){
+     if(insertError.code==='23505'){
+      const {data:duplicateResult,error:duplicateError}=await supabasePublic.functions.invoke('student-registration',{body:{nisn}});
+      setMessage(!duplicateError&&duplicateResult?.message?duplicateResult.message:'NISN sudah pernah didaftarkan. Hubungi admin sekolah jika pendaftaran masih menunggu.');
+      return;
+     }
+     throw insertError;
+    }
     setSent(true);
    }catch(error){
-    console.error('Pendaftaran siswa:',error);
-    const code=(error as {code?:string})?.code||'';
-    setMessage(code==='permission-denied'
-     ? 'NISN ini mungkin sudah terdaftar, atau aturan pendaftaran Firebase belum diterbitkan. Jika belum pernah mendaftar, hubungi operator sekolah.'
-     : error instanceof Error ? 'Pendaftaran gagal: '+error.message : 'Pendaftaran gagal. Periksa koneksi internet lalu coba lagi.');
+    console.error('Pendaftaran siswa Supabase:',error);
+    setMessage(error instanceof Error?'Pendaftaran gagal: '+error.message:'Pendaftaran gagal. Periksa koneksi internet lalu coba lagi.');
    }finally{setSaving(false);}
    return;
   }
