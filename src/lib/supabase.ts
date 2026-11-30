@@ -14,6 +14,17 @@ export const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
  */
 
 // Client khusus form publik; tidak pernah memakai session staf/siswa yang tersimpan di browser.
+
+// Sesi siswa diisolasi dari sesi staf: login/logout siswa tidak menghapus OAuth guru.
+export const supabaseStudent = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+  auth: {
+    persistSession: true,
+    autoRefreshToken: true,
+    detectSessionInUrl: false,
+    storageKey: 'simpatik_student_auth_v1',
+  },
+});
+
 export const supabasePublic = createClient(
   SUPABASE_URL,
   SUPABASE_PUBLISHABLE_KEY,
