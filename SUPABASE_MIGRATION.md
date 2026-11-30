@@ -146,3 +146,8 @@ Repo `SIMPATIK for Students` dan `SIMPATIK for Counseling` nantinya tidak membua
 6. Apps Script terikat pada Google Form → Project Settings → Script Properties: `SUPABASE_WEBHOOK_URL` = `https://kionzmyjgcjxbzuxacfp.supabase.co/functions/v1/google-form-webhook`, `SIMPATIK_WEBHOOK_SECRET` = secret langkah 5, dan (opsional) `TOKEN_ITEM_TITLE` sesuai judul kolom token di form.
 7. Pastikan Form adalah Quiz, punya kolom token peserta yang di-prefill, kemudian jalankan `installFormSubmitTrigger` satu kali dan berikan izin. Tes dengan siswa uji; jangan gunakan data siswa nyata untuk tes pertama.
 
+
+
+## Catatan migrasi Auth historis
+
+File `supabase/migrations/20261130000100_auth_profile_bootstrap.sql` sudah dinetralkan menjadi `select 1`. Jangan replay file historis ini. Trigger lama `on_auth_user_created_simp_atik` dan fungsi publik `handle_new_simp_atik_user` tidak boleh dibuat kembali. Project aktif menggunakan trigger private `buat_profil_baru` dengan role yang sesuai constraint saat ini. Migrasi historis database tetap dicatat pada project Supabase; file migration folder belum merupakan bootstrap lengkap untuk project kosong.
