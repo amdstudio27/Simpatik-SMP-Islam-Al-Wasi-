@@ -259,42 +259,24 @@ export const StudentGoogleFormExams: React.FC<{
   }, [examRoom, storageKey]);
 
   const startExam = async () => {
-    if (!selected || !storageKey || attempt || participantBlocked) return;
-    const roomWindowName = 'SIMPATIK_EXAM_' + studentId + '_' + selected.id;
-    const examWindow = window.open('about:blank', roomWindowName);
-    if (!examWindow) {
-      setOpenError('Tab ujian tidak dapat dibuka. Izinkan pop-up untuk SIMPATIK, lalu tekan Mulai Ujian kembali.');
-      return;
-    }
+    if(!selected||!storageKey||attempt||participantBlocked||selected.result)return;
+    const roomWindowName='SIMPATIK_EXAM_'+studentId+'_'+selected.id;
+    const examWindow=window.open('about:blank',roomWindowName);
+    if(!examWindow){setOpenError('Tab ujian tidak dapat dibuka. Izinkan pop-up untuk SIMPATIK, lalu tekan Mulai Ujian kembali.');return;}
     setOpenError('');
-    try {
-      examWindow.document.title = 'Menyiapkan ruang ujian SIMPATIK';
-      examWindow.document.body.innerHTML = '<p style="font-family:sans-serif;padding:24px;text-align:center">Memverifikasi akses ujian…</p>';
-      const user = auth.currentUser;
-      if (!user) throw new Error('Sesi siswa tidak ditemukan. Silakan buka kembali SIMPATIK.');
-      const idToken = await user.getIdToken();
-      const response = await fetch(simpatikApi('/api/google-form-participant-token'), {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ idToken, examId: selected.id, studentId, nisn })
-      });
-      const payload = await response.json();
-      if (!response.ok || !payload.success || !payload.participantCode) throw new Error(payload.message || 'Akses ujian belum dapat diberikan.');
-      const next: ExamAttempt = { startedAt: Date.now(), lockUntil: 0, violations: 0, lastExitAt: 0, participantCode: String(payload.participantCode), resetVersion: participantResetVersion };
-      const target = new URL(window.location.href);
-      target.searchParams.set('student', '1');
-      target.searchParams.set('examRoom', selected.id);
-      target.searchParams.delete('page');
-      try {
-        localStorage.setItem(storageKey, JSON.stringify(next));
-        localStorage.setItem(activeKey, JSON.stringify({ examId: selected.id, title: selected.title, startedAt: next.startedAt }));
-      } catch (error) { console.error('Gagal menyimpan awal ujian:', error); }
-      examWindow.location.href = target.toString();
-      setAttempt(next);
-      setNow(Date.now());
-      window.dispatchEvent(new Event('simpatik-exam-start'));
-    } catch (error) {
-      examWindow.close();
-      setOpenError(error instanceof Error ? error.message : 'Tidak dapat memulai ujian. Periksa koneksi internet.');
+    try{
+      examWindow.document.title='Menyiapkan ruang ujian SIMPATIK';
+      examWindow.document.body.innerHTML='<p style="font-family:sans-serif;padding:24px;text-align:center">Memverifikasi akses ujian…</p>';
+      const payload=await createStudentGoogleFormToken(selected.id);
+      if(!payload.participantCode)throw new Error('Kode peserta belum dapat diberikan.');
+      const next:ExamAttempt={startedAt:Date.now(),lockUntil:0,violations:0,lastExitAt:0,participantCode:String(payload.participantCode),resetVersion:Number(payload.resetVersion||participantResetVersion)};
+      const target=new URL(window.location.href);
+      target.searchParams.set('student','1');target.searchParams.set('examRoom',selected.id);target.searchParams.delete('page');
+      try{localStorage.setItem(storageKey,JSON.stringify(next));localStorage.setItem(activeKey,JSON.stringify({examId:selected.id,title:selected.title,startedAt:next.startedAt}));}
+      catch(error){console.error('Gagal menyimpan awal ujian:',error);}
+      examWindow.location.href=target.toString();setAttempt(next);setNow(Date.now());window.dispatchEvent(new Event('simpatik-exam-start'));
+    }catch(error){
+      examWindow.close();setOpenError(error instanceof Error?error.message:'Tidak dapat memulai ujian. Periksa koneksi internet.');
     }
   };
 
