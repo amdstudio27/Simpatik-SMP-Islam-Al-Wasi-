@@ -200,7 +200,7 @@ export async function insertSupabaseExam(input: {
     urutan: index + 1,
     pertanyaan_snapshot: question.prompt,
     opsi_snapshot: question.options,
-    kunci_snapshot: { answer: question.answer, points: question.points },
+    kunci_snapshot: question.answer,
     tipe_soal: 'pilihan_ganda',
     bobot: question.points,
   }));
