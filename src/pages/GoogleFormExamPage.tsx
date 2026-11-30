@@ -20,6 +20,7 @@ type FormExam = {
   startAt: string;
   endAt: string;
   duration: number;
+  penaltyMinutes?: number;
   status: 'Draft' | 'Aktif' | 'Arsip';
   createdAt?: string;
   createdBy?: string;
@@ -144,7 +145,7 @@ export const GoogleFormExamPage: React.FC = () => {
             formUrl:String(meta.formUrl||'https://docs.google.com/forms/d/'+row.form_id+'/viewform'),
             enableSchedule:Boolean(meta.enableSchedule),startAt:row.start_at||'',endAt:row.end_at||'',
             enableCountdown:meta.enableCountdown!==false,duration:Number(meta.duration||60),enablePenalty:Boolean(meta.enablePenalty),
-            penaltyMinutes:Number(meta.penaltyMinutes||3),status:row.status,createdAt:row.created_at,createdBy:String(meta.createdBy||''),
+            penaltyMinutes:Number(meta.penaltyMinutes||3),status:row.status==='Aktif'||row.status==='Arsip'?row.status:'Draft',createdAt:row.created_at,createdBy:String(meta.createdBy||''),penaltyMinutes:Number(meta.penaltyMinutes||3),
           } as FormExam;
         });
         setExams(rows);
