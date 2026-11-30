@@ -145,7 +145,7 @@ export const GoogleFormExamPage: React.FC = () => {
             formUrl:String(meta.formUrl||'https://docs.google.com/forms/d/'+row.form_id+'/viewform'),
             enableSchedule:Boolean(meta.enableSchedule),startAt:row.start_at||'',endAt:row.end_at||'',
             enableCountdown:meta.enableCountdown!==false,duration:Number(meta.duration||60),enablePenalty:Boolean(meta.enablePenalty),
-            penaltyMinutes:Number(meta.penaltyMinutes||3),status:row.status==='Aktif'||row.status==='Arsip'?row.status:'Draft',createdAt:row.created_at,createdBy:String(meta.createdBy||''),penaltyMinutes:Number(meta.penaltyMinutes||3),
+            penaltyMinutes:Number(meta.penaltyMinutes||3),status:row.status==='Aktif'||row.status==='Arsip'?row.status:'Draft',createdAt:row.created_at,createdBy:String(meta.createdBy||''),
           } as FormExam;
         });
         setExams(rows);
@@ -305,7 +305,7 @@ export const GoogleFormExamPage: React.FC = () => {
         className:String(meta.className||row.class_level),classLevel:row.class_level,formId:row.form_id,
         formUrl:String(meta.formUrl||validFormUrl),enableSchedule:Boolean(meta.enableSchedule),startAt:row.start_at||'',endAt:row.end_at||'',
         enableCountdown:meta.enableCountdown!==false,duration:Number(meta.duration||60),enablePenalty:Boolean(meta.enablePenalty),penaltyMinutes:Number(meta.penaltyMinutes||3),
-        status:row.status,createdAt:row.created_at,createdBy:String(meta.createdBy||'')};
+        status:row.status==='Aktif'||row.status==='Arsip'?row.status:'Draft',createdAt:row.created_at,createdBy:String(meta.createdBy||'')};
       setExams(current=>editingId?current.map(item=>item.id===editingId?saved:item):[saved,...current]);
       setNotice(editingId?'Perubahan Ujian Form berhasil disimpan.':'Ujian Form berhasil dibuat.');
       resetForm();
