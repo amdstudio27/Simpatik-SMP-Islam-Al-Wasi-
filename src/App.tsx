@@ -123,7 +123,7 @@ function AppContent() {
   if (studentPath || legacyStudentLink) return <StudentPortalPage />;
 
   const sharedExamLink = new URLSearchParams(window.location.search).has('ujian');
-  if (sharedExamLink) return <ExamPage studentMode />;
+  if (sharedExamLink) return <StudentPortalPage />;
 
   const registrationType = new URLSearchParams(window.location.search).get('daftar');
   if (registrationType === 'guru' || registrationType === 'siswa') return <RegistrationPage type={registrationType} />;
