@@ -1,1 +1,136 @@
-.github/workflows/create-official-version.yml
+name: Create Official SIMPATIK Version
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version resmi (contoh V1.0)"
+        required: true
+        type: string
+      notes:
+        description: "Catatan versi resmi"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: official-version-main
+  cancel-in-progress: false
+
+jobs:
+  create-version:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Validate input and inspect archive
+        id: prepare
+        shell: bash
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$VERSION" =~ ^V[0-9]+(\.[0-9]+)*$ ]]; then
+            echo "Format versi salah. Gunakan V1.0, V1.1, V2.0, dan seterusnya."
+            exit 1
+          fi
+          TAG="v${VERSION#V}"
+          git fetch origin main --tags
+          if git tag --list "$TAG" | grep -q .; then
+            echo "Tag $TAG sudah ada. Versi tidak boleh duplikat."
+            exit 1
+          fi
+          SOURCE_SHA="$(git rev-parse origin/main)"
+          if [[ -d "versions/$VERSION" ]]; then
+            if [[ ! -f "versions/$VERSION/VERSION-INFO.md" ]]; then
+              echo "Folder versi sudah ada tetapi metadata tidak lengkap. Dihentikan untuk pemeriksaan manual."
+              exit 1
+            fi
+            echo "snapshot_exists=true" >> "$GITHUB_OUTPUT"
+            echo "source_sha=existing" >> "$GITHUB_OUTPUT"
+          else
+            echo "snapshot_exists=false" >> "$GITHUB_OUTPUT"
+            echo "source_sha=$SOURCE_SHA" >> "$GITHUB_OUTPUT"
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+      - name: Create snapshot from exact source commit
+        if: steps.prepare.outputs.snapshot_exists == 'false'
+        shell: bash
+        env:
+          VERSION: ${{ steps.prepare.outputs.version }}
+          SOURCE_SHA: ${{ steps.prepare.outputs.source_sha }}
+          NOTES: ${{ inputs.notes }}
+        run: |
+          set -euo pipefail
+          DEST="versions/$VERSION"
+          mkdir -p "$DEST"
+          git archive "$SOURCE_SHA" -- . ':(exclude)versions' ':(exclude)versions/**' | tar -x -C "$DEST"
+          cat > "$DEST/VERSION-INFO.md" <<EOF
+          # SIMPATIK Official Version $VERSION
+
+          - Source commit: $SOURCE_SHA
+          - Created (UTC): $(date -u +"%Y-%m-%d %H:%M:%S")
+          - Branch: main
+
+          ## Release notes
+
+          $NOTES
+          EOF
+
+      - name: Commit snapshot to main
+        if: steps.prepare.outputs.snapshot_exists == 'false'
+        shell: bash
+        env:
+          VERSION: ${{ steps.prepare.outputs.version }}
+          SOURCE_SHA: ${{ steps.prepare.outputs.source_sha }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "versions/$VERSION"
+          git commit -m "Archive official SIMPATIK $VERSION"
+          git fetch origin main
+          if [[ "$(git rev-parse origin/main)" != "$SOURCE_SHA" ]]; then
+            echo "main berubah saat snapshot dibuat. Push dibatalkan demi keamanan."
+            exit 1
+          fi
+          git push origin HEAD:main
+
+      - name: Verify snapshot exists on remote main
+        shell: bash
+        env:
+          VERSION: ${{ steps.prepare.outputs.version }}
+        run: |
+          set -euo pipefail
+          git fetch origin main
+          git checkout origin/main
+          test -f "versions/$VERSION/VERSION-INFO.md"
+          echo "Snapshot arsip terverifikasi di main."
+
+      - name: Create and push official tag
+        shell: bash
+        env:
+          TAG: ${{ steps.prepare.outputs.tag }}
+        run: |
+          set -euo pipefail
+          git tag "$TAG"
+          git push origin "$TAG"
+
+      - name: Publish GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.prepare.outputs.version }}
+          TAG: ${{ steps.prepare.outputs.tag }}
+          NOTES: ${{ inputs.notes }}
+        run: |
+          set -euo pipefail
+          gh release create "$TAG" --title "SIMPATIK $VERSION" --notes "$NOTES"
