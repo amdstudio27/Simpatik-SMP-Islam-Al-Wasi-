@@ -1,10 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import * as XLSX from 'xlsx';
 import { addDoc, collection, deleteDoc, doc, getDoc, getDocs, onSnapshot, setDoc, updateDoc } from 'firebase/firestore';
-import { signInAnonymously, signOut } from 'firebase/auth';
-import { studentNisnHash } from '../lib/studentLookup';
-import { simpatikApi } from '../lib/backendApi';
-import { db, auth } from '../firebase/config';
+import { db } from '../firebase/config';
+import { supabasePublic } from '../lib/supabase';
 import { useData } from '../context/DataContext';
 import { useAuth } from '../context/AuthContext';
 import { Teacher } from '../types';
@@ -34,32 +32,30 @@ export const RegistrationPage:React.FC<{type:'guru'|'siswa';studentPortal?:boole
    const name=form.name.trim().replace(/\s+/g,' ').toLocaleUpperCase('id-ID');
    const nisn=form.nisn.trim();
    if(name.length<3){setMessage('Masukkan nama lengkap dengan benar.');return;}
-   if(!nisn || nisn.length>30){setMessage('Masukkan NISN yang benar (maksimal 30 karakter).');return;}
+   if(!/^[0-9]{3,30}$/.test(nisn)){setMessage('NISN harus terdiri dari 3–30 angka.');return;}
    setSaving(true);setMessage('');
    try{
-    if (!auth.currentUser || !auth.currentUser.isAnonymous) {
-     if (auth.currentUser) await signOut(auth);
-     await signInAnonymously(auth);
-    }
-    const studentId='std-'+await studentNisnHash(nisn);
-    await setDoc(doc(db,'students',studentId),{
-     id:studentId,
-     nis:'',
+    const {data:kelas,error:kelasError}=await supabasePublic.from('kelas').select('id').eq('nama',form.className).single();
+    if(kelasError||!kelas){setMessage('Data kelas belum tersedia. Silakan coba kembali.');return;}
+    const {error:insertError}=await supabasePublic.from('siswa').insert({
      nisn,
-     name,
-     gender:form.gender,
-     className:form.className,
+     nama:name,
+     jenis_kelamin:form.gender,
+     kelas_id:kelas.id,
      status:'menunggu',
-     registeredAt:new Date().toISOString(),
-     registrationSource:'public_form'
     });
+    if(insertError){
+     if(insertError.code==='23505'){
+      const {data:duplicateResult,error:duplicateError}=await supabasePublic.functions.invoke('student-registration',{body:{nisn}});
+      setMessage(!duplicateError&&duplicateResult?.message?duplicateResult.message:'NISN sudah pernah didaftarkan. Hubungi admin sekolah jika pendaftaran masih menunggu.');
+      return;
+     }
+     throw insertError;
+    }
     setSent(true);
    }catch(error){
-    console.error('Pendaftaran siswa:',error);
-    const code=(error as {code?:string})?.code||'';
-    setMessage(code==='permission-denied'
-     ? 'NISN ini mungkin sudah terdaftar, atau aturan pendaftaran Firebase belum diterbitkan. Jika belum pernah mendaftar, hubungi operator sekolah.'
-     : error instanceof Error ? 'Pendaftaran gagal: '+error.message : 'Pendaftaran gagal. Periksa koneksi internet lalu coba lagi.');
+    console.error('Pendaftaran siswa Supabase:',error);
+    setMessage(error instanceof Error?'Pendaftaran gagal: '+error.message:'Pendaftaran gagal. Periksa koneksi internet lalu coba lagi.');
    }finally{setSaving(false);}
    return;
   }
@@ -84,9 +80,8 @@ export const MasterDataPage:React.FC<{initialSubTab?:'kelas'|'mapel';onOpenStude
  const ft=useMemo(()=>teachers.filter(t=>t.name.toLowerCase().includes(query.toLowerCase())||t.subject.toLowerCase().includes(query.toLowerCase())),[teachers,query]); const fs=useMemo(()=>students.filter(s=>(s.name.toLowerCase().includes(query.toLowerCase())||s.nis.includes(query)||s.nisn.includes(query))&&(studentStatusFilter==='Semua'||s.status===studentStatusFilter)),[students,query,studentStatusFilter]);
  const copy=async(type:'guru'|'siswa')=>{const url=location.origin+location.pathname+'?daftar='+type;try{await navigator.clipboard.writeText(url);setCopied(type)}catch{alert(url)}};
  const approve=async(p:Pending)=>{if(p.type==='guru')await addTeacher({nip:p.nip,name:p.name,email:p.email,role:'guru',subject:p.subject,status:'Aktif'});else await addStudent({nis:p.nis,nisn:p.nisn,name:p.name,gender:p.gender,className:p.className,status:'Aktif'});const next=pending.filter(x=>x.id!==p.id);setPending(next);putPending(next)};
- const syncBackendStudentStatus=async(id:string,token:string)=>{try{const response=await fetch(simpatikApi('/api/student-status'),{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({id,status:'aktif'})});const contentType=response.headers.get('content-type')||'';const result=contentType.includes('application/json')?await response.json().catch(()=>null):null;if(!response.ok){if(response.status===404||response.status===405||response.status===503||result?.fallback)return false;throw new Error(result?.message||'Status SIMPATIK belum tersinkron.');}return Boolean(result?.success);}catch(err){if(err instanceof Error&&/fetch|network|json|abort/i.test(err.message))return false;throw err;}};
- const approveStudent=async(id:string)=>{if(!isSchoolAdmin)return;try{await updateStudent(id,{status:'Aktif'});const token=await firebaseUser!.getIdToken();const synced=await syncBackendStudentStatus(id,token);setActivity(synced?'Siswa berhasil disetujui di SIMPATIK dan Firestore.':'Siswa berhasil disetujui dan disinkronkan ke direktori login Firestore.');}catch(error){console.error('Gagal menyetujui siswa:',error);setActivity(error instanceof Error?error.message:'Persetujuan gagal disimpan.');}};
- const approveAllStudents=async()=>{if(!isSchoolAdmin)return;const waiting=students.filter(s=>s.status==='menunggu');if(!waiting.length){setActivity('Tidak ada siswa yang menunggu persetujuan.');return;}try{const token=await firebaseUser!.getIdToken();let backendSynced=true;for(const student of waiting){await updateStudent(student.id,{status:'Aktif'});const synced=await syncBackendStudentStatus(student.id,token);if(!synced)backendSynced=false;}setActivity(waiting.length+(backendSynced?' siswa berhasil disetujui di SIMPATIK dan Firestore.':' siswa berhasil disetujui dan disinkronkan ke direktori login Firestore.'));}catch(error){console.error('Gagal menyetujui semua siswa:',error);setActivity(error instanceof Error?error.message:'Sebagian persetujuan gagal. Periksa koneksi, lalu coba lagi.');}};
+ const approveStudent=async(id:string)=>{if(!isSchoolAdmin)return;try{await updateStudent(id,{status:'Aktif'});setActivity('Siswa berhasil disetujui di Supabase. Integrasi login dan ujian siswa sedang dimigrasikan.');}catch(error){console.error('Gagal menyetujui siswa:',error);setActivity(error instanceof Error?error.message:'Persetujuan gagal disimpan.');}};
+ const approveAllStudents=async()=>{if(!isSchoolAdmin)return;const waiting=students.filter(s=>s.status==='menunggu');if(!waiting.length){setActivity('Tidak ada siswa yang menunggu persetujuan.');return;}try{for(const student of waiting){await updateStudent(student.id,{status:'Aktif'});}setActivity(waiting.length+' siswa berhasil disetujui di Supabase. Integrasi login dan ujian siswa sedang dimigrasikan.');}catch(error){console.error('Gagal menyetujui semua siswa:',error);setActivity(error instanceof Error?error.message:'Sebagian persetujuan gagal. Periksa koneksi, lalu coba lagi.');}};
  const importStudentsExcel=async(file:File)=>{if(!isSchoolAdmin)return;setStudentImportBusy(true);try{const buffer=await file.arrayBuffer();const workbook=XLSX.read(buffer,{type:'array'});const sheet=workbook.Sheets[workbook.SheetNames[0]];const rows=XLSX.utils.sheet_to_json<Record<string,any>>(sheet,{defval:''});const normalize=(value:any)=>String(value??'').trim().toLocaleLowerCase('id-ID').replace(/[ _-]+/g,'');const imported=rows.map(row=>{const values=Object.fromEntries(Object.entries(row).map(([key,value])=>[normalize(key),value]));const name=String(values.nama||values.namasiswa||'').trim().toLocaleUpperCase('id-ID');const className=String(values.kelas||values.class||'').trim();if(!name||!className)return null;return {nis:String(values.nis||''),nisn:String(values.nisn||''),name,gender:String(values.jeniskelamin||values.gender||'L').toUpperCase().startsWith('P')?'P' as const:'L' as const,className,status:'Aktif' as const};}).filter(Boolean) as {nis:string;nisn:string;name:string;gender:'L'|'P';className:string;status:'Aktif'}[];if(!imported.length)throw new Error('Tidak ada baris valid. Pastikan kolom Nama dan Kelas tersedia.');for(const student of imported)await addStudent(student);setActivity(imported.length+' siswa berhasil diimpor dan disinkronkan ke daftar ujian.');}catch(error){console.error('Impor Excel siswa:',error);setActivity(error instanceof Error?error.message:'Impor Excel gagal. Periksa format file.');}finally{setStudentImportBusy(false);}};
  const deleteStudentRecord=async(id:string,name:string)=>{if(!isSchoolAdmin)return;if(!confirm('Hapus data siswa '+name+'? Data yang dihapus tidak dapat dikembalikan.'))return;try{await deleteStudent(id);setOpenStudentMenu(null);setActivity('Data siswa '+name+' berhasil dihapus.');}catch(error){console.error('Gagal menghapus siswa:',error);setActivity('Penghapusan gagal. Periksa koneksi dan hak akses admin.');}};
  const reject=(id:string)=>{const next=pending.filter(p=>p.id!==id);setPending(next);putPending(next)};

@@ -1,8 +1,6 @@
 import React, { useEffect, useMemo, useState, useRef } from 'react';
-import { collection, doc, getDoc, onSnapshot, query, setDoc, updateDoc, where } from 'firebase/firestore';
 import { CalendarClock, CheckCircle2, FileText, ShieldAlert, Timer } from 'lucide-react';
-import { auth, db } from '../firebase/config';
-import { simpatikApi } from '../lib/backendApi';
+import { listStudentGoogleFormExams, createStudentGoogleFormToken } from '../lib/googleFormStudentApi';
 import { getClassLevel } from '../lib/classes';
 
 type StudentFormExam = {
@@ -12,7 +10,10 @@ type StudentFormExam = {
   subject: string;
   className: string;
   classLevel: string;
+  formId?: string;
   formUrl: string;
+  result?: { score:number; total:number; submitted_at:string; response_id:string } | null;
+  control?: { blocked:boolean; reset_version:number; started_at:string|null; completed_at:string|null } | null;
   enableSchedule?: boolean;
   startAt?: string;
   endAt?: string;
@@ -114,72 +115,49 @@ export const StudentGoogleFormExams: React.FC<{
   const activeKey = activeExamStorageKey(studentId);
 
   useEffect(() => {
-    if (!classLevel) { setLoading(false); return; }
-    const q = query(collection(db, 'googleFormExams'), where('classLevel', '==', classLevel), where('status', '==', 'Aktif'));
-    const stop = onSnapshot(q, snapshot => {
-      const nowValue = Date.now();
-      const rows = snapshot.docs.map(item => ({ id: item.id, ...item.data() } as StudentFormExam))
-        .filter(item => {
-          const scheduleOn = item.enableSchedule ?? Boolean(item.startAt || item.endAt);
-          return !scheduleOn || ((!item.startAt || new Date(item.startAt).getTime() <= nowValue) && (!item.endAt || new Date(item.endAt).getTime() >= nowValue));
-        });
-      setExams(rows);
-      if (examRoomId && rows.some(item => item.id === examRoomId)) setSelectedId(examRoomId);
-      setLoading(false);
-    }, error => {
-      console.error('Gagal memuat daftar Ujian Form siswa:', error);
-      setLoading(false);
-    });
-    return stop;
-  }, [classLevel, examRoomId]);
-
-  useEffect(() => {
-    if (!selected || !studentId || !auth.currentUser) { setParticipantBlocked(false); setParticipantResetVersion(0); return; }
-    const controlRef = doc(db, 'googleFormExamParticipants', selected.id + '_' + studentId);
-    const uid = auth.currentUser.uid;
-    const claimControl = async () => {
-      try {
-        const existing = await getDoc(controlRef);
-        if (existing.exists()) {
-          const data = existing.data();
-          if (!data.ownerUid) await updateDoc(controlRef, { ownerUid: uid });
-        } else {
-          await setDoc(controlRef, { examId: selected.id, studentId, ownerUid: uid, blocked: false, resetVersion: 0, updatedAt: new Date().toISOString() });
-        }
-      } catch (error) {
-        try { await updateDoc(controlRef, { ownerUid: uid }); }
-        catch (claimError) { console.warn('Kontrol peserta belum dapat diklaim:', claimError || error); }
-      }
+    if(!classLevel){setLoading(false);return;}
+    let active=true;
+    const load=async()=>{
+      setLoading(true);
+      try{
+        const response=await listStudentGoogleFormExams();
+        if(!active)return;
+        const rows=(response.exams||[]).map(row=>({...row} as StudentFormExam));
+        setExams(rows);
+        if(examRoomId&&rows.some(item=>item.id===examRoomId))setSelectedId(examRoomId);
+        setParticipantBlocked(Boolean(rows.find(item=>item.id===selectedId)?.control?.blocked));
+        setParticipantResetVersion(Number(rows.find(item=>item.id===selectedId)?.control?.reset_version||0));
+      }catch(error){console.error('Gagal memuat daftar Ujian Form Supabase:',error);if(active)setOpenError(error instanceof Error?error.message:'Daftar ujian belum dapat dimuat.');}
+      finally{if(active)setLoading(false);}
     };
-    void claimControl();
-    const stop = onSnapshot(controlRef, snapshot => {
-      const control = snapshot.exists() ? snapshot.data() : {};
-      setParticipantBlocked(Boolean(control.blocked));
-      const version = Number(control.resetVersion || 0);
-      setParticipantResetVersion(version);
-      const attemptKey = attemptStorageKey(selected.id, studentId, nisn);
-      const saved = readAttempt(attemptKey);
-      if (saved && version > Number(saved.resetVersion || 0)) {
-        try { localStorage.removeItem(attemptKey); localStorage.removeItem(activeExamStorageKey(studentId)); } catch (error) { console.warn('Status ujian tidak dapat direset di perangkat:', error); }
-        setAttempt(null);
-        if (examRoom) {
-          const portalUrl = new URL(window.location.href);
-          portalUrl.searchParams.delete('examRoom');
-          portalUrl.searchParams.delete('page');
-          portalUrl.searchParams.set('student', '1');
-          window.location.assign(portalUrl.toString());
-        }
-      }
-    }, error => {
-      console.error('Gagal membaca kontrol peserta:', error);
-      setParticipantBlocked(true);
-    });
-    return stop;
-  }, [selected?.id, studentId, nisn, examRoom]);
+    const onFocus=()=>void load();
+    void load();window.addEventListener('focus',onFocus);
+    return()=>{active=false;window.removeEventListener('focus',onFocus);};
+  },[classLevel,examRoomId,selectedId]);
+
+  useEffect(()=>{
+    if(!selected){setParticipantBlocked(false);setParticipantResetVersion(0);return;}
+    const control=selected.control;
+    setParticipantBlocked(Boolean(control?.blocked));
+    const version=Number(control?.reset_version||0);
+    setParticipantResetVersion(version);
+    const saved=readAttempt(attemptStorageKey(selected.id,studentId,nisn));
+    if(saved&&version>Number(saved.resetVersion||0)){
+      try{localStorage.removeItem(attemptStorageKey(selected.id,studentId,nisn));localStorage.removeItem(activeExamStorageKey(studentId));}
+      catch(error){console.warn('Status ujian lokal gagal direset:',error);}
+      setAttempt(null);
+    }
+  },[selected?.id,studentId,nisn,selected?.control?.blocked,selected?.control?.reset_version]);
+
+
+
 
   useEffect(() => {
-    setAttempt(selected && storageKey ? readAttempt(storageKey) : null);
-  }, [selectedId, storageKey]);
+    if(!selected||!storageKey){setAttempt(null);return;}
+    const stored=readAttempt(storageKey);
+    if(selected.result){setAttempt({...stored,startedAt:stored?.startedAt||new Date(selected.result.submitted_at).getTime(),lockUntil:0,violations:stored?.violations||0,lastExitAt:stored?.lastExitAt||0,completedAt:new Date(selected.result.submitted_at).getTime(),resetVersion:Number(selected.control?.reset_version||0)});return;}
+    setAttempt(stored);
+  }, [selectedId, storageKey, selected?.result?.submitted_at, selected?.control?.reset_version]);
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
@@ -239,42 +217,24 @@ export const StudentGoogleFormExams: React.FC<{
   }, [examRoom, storageKey]);
 
   const startExam = async () => {
-    if (!selected || !storageKey || attempt || participantBlocked) return;
-    const roomWindowName = 'SIMPATIK_EXAM_' + studentId + '_' + selected.id;
-    const examWindow = window.open('about:blank', roomWindowName);
-    if (!examWindow) {
-      setOpenError('Tab ujian tidak dapat dibuka. Izinkan pop-up untuk SIMPATIK, lalu tekan Mulai Ujian kembali.');
-      return;
-    }
+    if(!selected||!storageKey||attempt||participantBlocked||selected.result)return;
+    const roomWindowName='SIMPATIK_EXAM_'+studentId+'_'+selected.id;
+    const examWindow=window.open('about:blank',roomWindowName);
+    if(!examWindow){setOpenError('Tab ujian tidak dapat dibuka. Izinkan pop-up untuk SIMPATIK, lalu tekan Mulai Ujian kembali.');return;}
     setOpenError('');
-    try {
-      examWindow.document.title = 'Menyiapkan ruang ujian SIMPATIK';
-      examWindow.document.body.innerHTML = '<p style="font-family:sans-serif;padding:24px;text-align:center">Memverifikasi akses ujian…</p>';
-      const user = auth.currentUser;
-      if (!user) throw new Error('Sesi siswa tidak ditemukan. Silakan buka kembali SIMPATIK.');
-      const idToken = await user.getIdToken();
-      const response = await fetch(simpatikApi('/api/google-form-participant-token'), {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ idToken, examId: selected.id, studentId, nisn })
-      });
-      const payload = await response.json();
-      if (!response.ok || !payload.success || !payload.participantCode) throw new Error(payload.message || 'Akses ujian belum dapat diberikan.');
-      const next: ExamAttempt = { startedAt: Date.now(), lockUntil: 0, violations: 0, lastExitAt: 0, participantCode: String(payload.participantCode), resetVersion: participantResetVersion };
-      const target = new URL(window.location.href);
-      target.searchParams.set('student', '1');
-      target.searchParams.set('examRoom', selected.id);
-      target.searchParams.delete('page');
-      try {
-        localStorage.setItem(storageKey, JSON.stringify(next));
-        localStorage.setItem(activeKey, JSON.stringify({ examId: selected.id, title: selected.title, startedAt: next.startedAt }));
-      } catch (error) { console.error('Gagal menyimpan awal ujian:', error); }
-      examWindow.location.href = target.toString();
-      setAttempt(next);
-      setNow(Date.now());
-      window.dispatchEvent(new Event('simpatik-exam-start'));
-    } catch (error) {
-      examWindow.close();
-      setOpenError(error instanceof Error ? error.message : 'Tidak dapat memulai ujian. Periksa koneksi internet.');
+    try{
+      examWindow.document.title='Menyiapkan ruang ujian SIMPATIK';
+      examWindow.document.body.innerHTML='<p style="font-family:sans-serif;padding:24px;text-align:center">Memverifikasi akses ujian…</p>';
+      const payload=await createStudentGoogleFormToken(selected.id);
+      if(!payload.participantCode)throw new Error('Kode peserta belum dapat diberikan.');
+      const next:ExamAttempt={startedAt:Date.now(),lockUntil:0,violations:0,lastExitAt:0,participantCode:String(payload.participantCode),resetVersion:Number(payload.resetVersion||participantResetVersion)};
+      const target=new URL(window.location.href);
+      target.searchParams.set('student','1');target.searchParams.set('examRoom',selected.id);target.searchParams.delete('page');
+      try{localStorage.setItem(storageKey,JSON.stringify(next));localStorage.setItem(activeKey,JSON.stringify({examId:selected.id,title:selected.title,startedAt:next.startedAt}));}
+      catch(error){console.error('Gagal menyimpan awal ujian:',error);}
+      examWindow.location.href=target.toString();setAttempt(next);setNow(Date.now());window.dispatchEvent(new Event('simpatik-exam-start'));
+    }catch(error){
+      examWindow.close();setOpenError(error instanceof Error?error.message:'Tidak dapat memulai ujian. Periksa koneksi internet.');
     }
   };
 
@@ -354,10 +314,11 @@ export const StudentGoogleFormExams: React.FC<{
       <div className="rounded-2xl border border-[#D5EADB] bg-[#F2FBF5] p-4"><h2 className="font-extrabold text-slate-800">Ujian G-Form</h2><p className="mt-1 text-xs leading-5 text-slate-500">Pilih ujian untuk kelas {className}. Tekan Mulai Ujian saat sudah siap.</p></div>
       {loading ? <div className="rounded-xl border border-slate-200 bg-white p-5 text-center text-sm text-slate-500">Memuat ujian…</div> : exams.length === 0 ? <div className="rounded-xl border border-dashed border-slate-300 bg-white p-7 text-center"><FileText size={28} className="mx-auto text-slate-300"/><p className="mt-2 text-sm font-bold text-slate-600">Belum ada ujian aktif</p><p className="mt-1 text-xs text-slate-400">Ujian dari guru akan muncul di sini sesuai kelas.</p></div> : (
         <>
-          <div className="grid gap-3 sm:grid-cols-2">{exams.map(exam => <button key={exam.id} type="button" onClick={() => setSelectedId(exam.id)} className={'rounded-xl border p-4 text-left transition ' + (selectedId === exam.id ? 'border-[#0B8F4D] bg-[#F2FBF5] ring-2 ring-[#D5EADB]' : 'border-slate-200 bg-white hover:border-emerald-300')}><span className="text-sm font-extrabold text-slate-800">{exam.title}</span><span className="mt-1 block text-xs text-slate-500">{exam.subject} · {exam.duration || 60} menit</span>{exam.endAt && <span className="mt-2 flex items-center gap-1 text-[11px] text-slate-400"><CalendarClock size={13}/> Batas: {new Date(exam.endAt).toLocaleString('id-ID')}</span>}</button>)}</div>
+          <div className="grid gap-3 sm:grid-cols-2">{exams.map(exam => <button key={exam.id} type="button" onClick={() => setSelectedId(exam.id)} className={'rounded-xl border p-4 text-left transition ' + (selectedId === exam.id ? 'border-[#0B8F4D] bg-[#F2FBF5] ring-2 ring-[#D5EADB]' : 'border-slate-200 bg-white hover:border-emerald-300')}><span className="text-sm font-extrabold text-slate-800">{exam.title}</span><span className="mt-1 block text-xs text-slate-500">{exam.subject||'Tanpa Mata Pelajaran'} · {exam.duration || 60} menit</span>{exam.result&&<span className="mt-1 block text-[11px] font-bold text-emerald-700">Selesai · Nilai {exam.result.score}/{exam.result.total}</span>}{exam.endAt && <span className="mt-2 flex items-center gap-1 text-[11px] text-slate-400"><CalendarClock size={13}/> Batas: {new Date(exam.endAt).toLocaleString('id-ID')}</span>}</button>)}</div>
           {selected && !selectedFormUrl && <div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs leading-5 text-amber-800">Tautan Google Form belum valid. Guru perlu memeriksa tautan ujian di SIMPATIK.</div>}
           {selected && participantBlocked && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm font-bold text-rose-800">Akses Anda ke ujian ini dibatasi oleh guru. Silakan hubungi guru pengawas.</div>}
-          {selected && selectedFormUrl && !started && !participantBlocked && <section className="rounded-2xl border border-[#D5EADB] bg-white p-4 shadow-sm"><h3 className="text-sm font-extrabold text-slate-800">{selected.title}</h3><p className="mt-1 text-xs text-slate-500">{selected.subject} · {selected.examType || 'Ujian Form'}</p><p className="mt-3 text-xs leading-5 text-slate-600">Saat menekan Mulai Ujian, ruang ujian akan terbuka di tab baru. Waktu ujian dimulai pada saat itu.</p><button type="button" onClick={() => void startExam()} className="mt-4 w-full rounded-xl bg-[#087F49] px-4 py-3 text-sm font-extrabold text-white">Mulai Ujian</button>{openError && <p role="alert" className="mt-3 rounded-lg bg-amber-50 p-3 text-xs font-semibold text-amber-800">{openError}</p>}</section>}
+          {selected && selected.result && <section className="rounded-xl border border-emerald-200 bg-emerald-50 p-4"><div className="flex items-center gap-2 text-sm font-extrabold text-emerald-800"><CheckCircle2 size={18}/>Ujian selesai</div><p className="mt-2 text-sm text-emerald-800">Nilai: <strong>{selected.result.score}/{selected.result.total}</strong> ({selected.result.total>0?Math.round(selected.result.score/selected.result.total*100):0}%).</p><p className="mt-1 text-xs text-emerald-700">Hasil diterima oleh server SIMPATIK. Kunci jawaban tidak ditampilkan.</p></section>}
+          {selected && selectedFormUrl && !started && !participantBlocked && !selected.result && <section className="rounded-2xl border border-[#D5EADB] bg-white p-4 shadow-sm"><h3 className="text-sm font-extrabold text-slate-800">{selected.title}</h3><p className="mt-1 text-xs text-slate-500">{selected.subject} · {selected.examType || 'Ujian Form'}</p><p className="mt-3 text-xs leading-5 text-slate-600">Saat menekan Mulai Ujian, ruang ujian akan terbuka di tab baru. Waktu ujian dimulai pada saat itu.</p><button type="button" onClick={() => void startExam()} className="mt-4 w-full rounded-xl bg-[#087F49] px-4 py-3 text-sm font-extrabold text-white">Mulai Ujian</button>{openError && <p role="alert" className="mt-3 rounded-lg bg-amber-50 p-3 text-xs font-semibold text-amber-800">{openError}</p>}</section>}
           {selected && started && !participantBlocked && <section className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4"><div className="flex items-center gap-2 font-extrabold text-emerald-800"><CheckCircle2 size={18}/> Ujian sedang berlangsung di tab baru</div><p className="mt-2 text-xs leading-5 text-emerald-800">Lanjutkan ujian pada tab SIMPATIK Exam Room. Jawaban dan waktu ujian tetap tersimpan; tidak membuat sesi baru. Pelanggaran tercatat: {attempt?.violations || 0}.</p><button type="button" onClick={continueExam} className="mt-3 w-full rounded-xl bg-[#087F49] px-4 py-3 text-sm font-extrabold text-white">Lanjutkan Ujian</button>{openError && <p role="alert" className="mt-2 rounded-lg bg-amber-50 p-3 text-xs font-semibold text-amber-800">{openError}</p>}</section>}
         </>
       )}

@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { addDoc, collection, deleteDoc, doc, getDoc, onSnapshot, setDoc, updateDoc } from 'firebase/firestore';
+import { listGoogleFormExams, saveGoogleFormExam, deleteGoogleFormExam, loadGoogleFormResults, loadGoogleFormParticipantControls, setGoogleFormParticipantControl } from '../lib/googleFormAdminApi';
 import { Archive, ChevronDown, ExternalLink, FilePlus2, Link2, Pencil, Save, Trash2, X, Users, RotateCcw, Ban, MoreVertical, Copy } from 'lucide-react';
-import { db } from '../firebase/config';
 import { useAuth } from '../context/AuthContext';
 import { useData } from '../context/DataContext';
 import { getClassDisplayName, getClassLevel, SCHOOL_CLASSES } from '../lib/classes';
@@ -21,16 +20,18 @@ type FormExam = {
   startAt: string;
   endAt: string;
   duration: number;
+  penaltyMinutes?: number;
   status: 'Draft' | 'Aktif' | 'Arsip';
   createdAt?: string;
   createdBy?: string;
+  counts?: {results:number;participants:number};
 };
 
 const NO_SUBJECT = '__NO_SUBJECT__';
 
-type GoogleFormResult = { id: string; examId: string; studentName: string; nisn: string; score: number; total: number; percent: number; submittedAt: string };
+type GoogleFormResult = { id: string; examId: string; studentId: string; studentName: string; nisn: string; className: string; subject: string; examTitle: string; score: number; total: number; percent: number; submittedAt: string; formId: string; responseId: string; metadata?: Record<string,unknown> };
 type ParticipantStudent = { id: string; name?: string; className?: string; status?: string; nisn?: string };
-type ExamParticipantControl = { id: string; examId: string; studentId: string; studentName: string; classLevel: string; blocked: boolean; resetVersion: number; completedAt?: any; updatedAt?: string };
+type ExamParticipantControl = { id: string; examId: string; studentId: string; studentName?: string; classLevel?: string; blocked: boolean; resetVersion: number; ownerUid?: string|null; startedAt?: string|null; completedAt?: string|null; updatedAt?: string };
 
 type FormExamDraft = { title: string; examType: string; subject: string; className: string; formUrl: string; enableSchedule: boolean; startAt: string; endAt: string; enableCountdown: boolean; duration: number; enablePenalty: boolean; status: FormExam['status'] };
 
@@ -104,7 +105,7 @@ function getEmbedUrl(value: string) {
 
 export const GoogleFormExamPage: React.FC = () => {
   const { currentUser, firebaseUser } = useAuth();
-  const { subjects } = useData();
+  const { subjects, students } = useData();
   const [exams, setExams] = useState<FormExam[]>([]);
   const [results, setResults] = useState<GoogleFormResult[]>([]);
   const [loading, setLoading] = useState(true);
@@ -130,49 +131,55 @@ export const GoogleFormExamPage: React.FC = () => {
     ['super_admin', 'kepala_sekolah', 'operator', 'guru', 'wali_kelas'].includes(currentUser.role || ''));
 
   useEffect(() => {
-    if (!canManage) {
-      setLoading(false);
-      return;
-    }
-    const stop = onSnapshot(collection(db, 'googleFormExams'), snapshot => {
-      const rows = snapshot.docs.map(item => ({ id: item.id, ...item.data() } as FormExam));
-      rows.sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
-      setExams(rows);
-      setLoading(false);
-    }, error => {
-      console.error('Gagal memuat Ujian Form:', error);
-      setNotice('Data Ujian Form belum dapat dimuat. Periksa koneksi dan aturan akses Firestore.');
-      setLoading(false);
-    });
-    return stop;
-  }, [canManage]);
+    if (!canManage) { setLoading(false); return; }
+    let active = true;
+    const load = async () => {
+      setLoading(true);
+      try {
+        const response = await listGoogleFormExams();
+        if (!active) return;
+        const rows=(response.exams||[]).map(row=>{
+          const meta=row.metadata||{};
+          return {id:row.id,title:row.title,examType:String(meta.examType||'ASAS'),subject:row.subject||NO_SUBJECT,
+            className:String(meta.className||row.class_level),classLevel:row.class_level,formId:row.form_id,
+            formUrl:String(meta.formUrl||'https://docs.google.com/forms/d/'+row.form_id+'/viewform'),
+            enableSchedule:Boolean(meta.enableSchedule),startAt:row.start_at||'',endAt:row.end_at||'',
+            enableCountdown:meta.enableCountdown!==false,duration:Number(meta.duration||60),enablePenalty:Boolean(meta.enablePenalty),
+            penaltyMinutes:Number(meta.penaltyMinutes||3),status:row.status==='Aktif'||row.status==='Arsip'?row.status:'Draft',createdAt:row.created_at,createdBy:String(meta.createdBy||''),
+          } as FormExam;
+        });
+        setExams(rows);
+      } catch(error) { console.error('Memuat ujian Google Form Supabase:',error); setNotice(error instanceof Error?error.message:'Daftar ujian belum dapat dimuat.'); }
+      finally { if(active)setLoading(false); }
+    };
+    const onFocus=()=>void load();
+    void load();window.addEventListener('focus',onFocus);
+    const roster=students.filter(item=>item.status==='Aktif'&&item.name&&item.className).map(item=>({id:String(item.id),name:item.name,className:item.className,status:item.status}));
+    setParticipantStudents(roster);
+    return ()=>{active=false;window.removeEventListener('focus',onFocus);};
+  }, [canManage,students]);
 
   useEffect(() => {
-    if (!canManage) return;
-    const stop = onSnapshot(collection(db, 'googleFormResults'), snapshot => {
-      setResults(snapshot.docs.map(item => ({ id: item.id, ...item.data() } as GoogleFormResult)).sort((a, b) => (b.submittedAt || '').localeCompare(a.submittedAt || '')));
-    }, error => console.error('Gagal memuat hasil Ujian Form:', error));
-    return stop;
-  }, [canManage]);
+    if (!canManage || !exams.length) { setResults([]); return; }
+    let active=true;
+    Promise.all(exams.map(exam=>loadGoogleFormResults(exam.id))).then(responses=>{
+      if(!active)return;
+      const rows=responses.flatMap(response=>(response.results||[]).map(row=>({id:row.id,examId:row.exam_id||'',studentId:String(row.student_id),studentName:row.student_name,nisn:row.nisn,className:row.class_name,subject:row.subject,examTitle:row.exam_title,score:Number(row.score),total:Number(row.total),percent:Number(row.total)>0?Math.round(Number(row.score)/Number(row.total)*100):0,submittedAt:row.submitted_at,formId:row.form_id,responseId:row.response_id,metadata:row.metadata} as GoogleFormResult)));
+      rows.sort((a,b)=>(b.submittedAt||'').localeCompare(a.submittedAt||''));
+      setResults(rows);
+    }).catch(error=>{if(active)setNotice(error instanceof Error?error.message:'Hasil ujian belum dapat dimuat.');});
+    return ()=>{active=false;};
+  }, [canManage,exams]);
 
   useEffect(() => {
-    if (!canManage) return;
-    const stop = onSnapshot(collection(db, 'students'), snapshot => {
-      const rows = snapshot.docs.map(item => ({ id: item.id, ...item.data() } as ParticipantStudent))
-        .filter(item => String(item.status || '').toLowerCase() === 'aktif')
-        .sort((a, b) => (a.name || '').localeCompare(b.name || '', 'id'));
-      setParticipantStudents(rows);
-    }, error => console.error('Gagal memuat daftar peserta:', error));
-    return stop;
-  }, [canManage]);
+    if (!canManage || !participantPanelId) { setParticipantControls([]); return; }
+    let active=true;
+    void loadGoogleFormParticipantControls(participantPanelId).then(response=>{
+      if(active)setParticipantControls((response.participants||[]).map(row=>({id:row.exam_id+'_'+row.student_id,examId:row.exam_id,studentId:String(row.student_id),blocked:row.blocked,resetVersion:row.reset_version,ownerUid:row.owner_uid,startedAt:row.started_at,completedAt:row.completed_at} as ExamParticipantControl)));
+    }).catch(error=>{if(active)setNotice(error instanceof Error?error.message:'Kontrol peserta belum dapat dimuat.');});
+    return ()=>{active=false;};
+  }, [canManage,participantPanelId]);
 
-  useEffect(() => {
-    if (!canManage) return;
-    const stop = onSnapshot(collection(db, 'googleFormExamParticipants'), snapshot => {
-      setParticipantControls(snapshot.docs.map(item => ({ id: item.id, ...item.data() } as ExamParticipantControl)));
-    }, error => console.error('Gagal memuat kontrol peserta ujian:', error));
-    return stop;
-  }, [canManage]);
 
   useEffect(() => {
     if (!examMenuId) return;
@@ -201,65 +208,32 @@ export const GoogleFormExamPage: React.FC = () => {
     participantControls.find(item => item.examId === examId && item.studentId === studentId);
 
   const toggleParticipantRestriction = async (exam: FormExam, student: ParticipantStudent) => {
-    const controlId = exam.id + '_' + student.id;
-    if (pendingParticipantControlId) return;
-    setPendingParticipantControlId(controlId);
-    setNotice('');
-    try {
-      const controlRef = doc(db, 'googleFormExamParticipants', controlId);
-      const latestSnapshot = await getDoc(controlRef);
-      const latestControl = latestSnapshot.exists()
-        ? latestSnapshot.data() as Partial<ExamParticipantControl>
-        : participantControl(exam.id, student.id);
-      const blocked = !Boolean(latestControl?.blocked);
-      await setDoc(controlRef, {
-        examId: exam.id, studentId: student.id, studentName: student.name || '',
-        classLevel: getClassLevel(student.className) || exam.classLevel,
-        blocked, resetVersion: latestControl?.resetVersion || 0, updatedAt: new Date().toISOString(),
-        updatedBy: firebaseUser?.uid || ''
-      }, { merge: true });
-      setNotice(blocked ? 'Berhasil: peserta dibatasi dari ujian ini.' : 'Berhasil: akses peserta dibuka kembali.');
-    } catch (error) {
-      console.error('Gagal mengubah pembatasan peserta:', error);
-      const errorCode = (error as { code?: string })?.code || '';
-      setNotice(errorCode === 'permission-denied'
-        ? 'Gagal: akun guru tidak memiliki izin untuk mengubah kontrol peserta pada Firestore.'
-        : 'Gagal menyimpan pembatasan peserta. Periksa koneksi internet, lalu coba lagi.');
-    } finally {
-      setPendingParticipantControlId('');
-    }
+    const controlId=exam.id+'_'+student.id;
+    if(pendingParticipantControlId)return;
+    setPendingParticipantControlId(controlId);setNotice('');
+    try{
+      const control=participantControl(exam.id,student.id);
+      await setGoogleFormParticipantControl(exam.id,student.id,control?.blocked?'unblock':'block');
+      const refreshed=await loadGoogleFormParticipantControls(exam.id);
+      setParticipantControls((refreshed.participants||[]).map(row=>({id:row.exam_id+'_'+row.student_id,examId:row.exam_id,studentId:String(row.student_id),blocked:row.blocked,resetVersion:row.reset_version,ownerUid:row.owner_uid,startedAt:row.started_at,completedAt:row.completed_at} as ExamParticipantControl)));
+      setNotice(control?.blocked?'Akses peserta dibuka kembali.':'Peserta berhasil dibatasi dari ujian ini.');
+    }catch(error){setNotice(error instanceof Error?error.message:'Kontrol peserta gagal disimpan.');}
+    finally{setPendingParticipantControlId('');}
   };
 
   const restartParticipant = async (exam: FormExam, student: ParticipantStudent) => {
-    const controlId = exam.id + '_' + student.id;
-    if (pendingParticipantControlId) return;
-    if (!window.confirm('Reset status pengerjaan ' + (student.name || 'siswa') + ' untuk ujian ini? Siswa dapat memulai ulang, tetapi respons Google Form yang sudah dikirim tidak dihapus.')) return;
-    setPendingParticipantControlId(controlId);
-    setNotice('');
-    try {
-      const controlRef = doc(db, 'googleFormExamParticipants', controlId);
-      const latestSnapshot = await getDoc(controlRef);
-      const latestControl = latestSnapshot.exists()
-        ? latestSnapshot.data() as Partial<ExamParticipantControl>
-        : participantControl(exam.id, student.id);
-      await setDoc(controlRef, {
-        examId: exam.id, studentId: student.id, studentName: student.name || '',
-        classLevel: getClassLevel(student.className) || exam.classLevel,
-        blocked: Boolean(latestControl?.blocked),
-        resetVersion: Number(latestControl?.resetVersion || 0) + 1,
-        completedAt: null,
-        updatedAt: new Date().toISOString(), updatedBy: firebaseUser?.uid || ''
-      }, { merge: true });
-      setNotice('Status pengerjaan siswa direset. Siswa dapat memulai ujian kembali.');
-    } catch (error) {
-      console.error('Gagal mereset peserta:', error);
-      const errorCode = (error as { code?: string })?.code || '';
-      setNotice(errorCode === 'permission-denied'
-        ? 'Gagal: akun guru tidak memiliki izin untuk mereset kontrol peserta pada Firestore.'
-        : 'Status pengerjaan belum dapat direset. Periksa koneksi internet dan coba lagi.');
-    } finally {
-      setPendingParticipantControlId('');
-    }
+    const controlId=exam.id+'_'+student.id;
+    if(pendingParticipantControlId)return;
+    if(!window.confirm('Reset status pengerjaan '+(student.name||'siswa')+' untuk ujian ini? Hasil lama untuk peserta ini dihapus agar dapat memulai kembali.'))return;
+    setPendingParticipantControlId(controlId);setNotice('');
+    try{
+      await setGoogleFormParticipantControl(exam.id,student.id,'reset');
+      const refreshed=await loadGoogleFormParticipantControls(exam.id);
+      setParticipantControls((refreshed.participants||[]).map(row=>({id:row.exam_id+'_'+row.student_id,examId:row.exam_id,studentId:String(row.student_id),blocked:row.blocked,resetVersion:row.reset_version,ownerUid:row.owner_uid,startedAt:row.started_at,completedAt:row.completed_at} as ExamParticipantControl)));
+      setResults(current=>current.filter(row=>!(row.examId===exam.id&&row.studentId===student.id)));
+      setNotice('Status pengerjaan siswa direset. Siswa dapat memulai kembali.');
+    }catch(error){setNotice(error instanceof Error?error.message:'Status pengerjaan belum dapat direset.');}
+    finally{setPendingParticipantControlId('');}
   };
 
   const validFormUrl = useMemo(() => getGoogleFormUrl(draft.formUrl), [draft.formUrl]);
@@ -293,55 +267,50 @@ export const GoogleFormExamPage: React.FC = () => {
 
   const saveExam = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (!canManage || !draft.examType || (draft.examType === 'Lainnya' && !draft.title.trim()) || !draft.subject || !draft.className || !validFormUrl) {
-      setNotice('Lengkapi nama ujian, pilihan mata pelajaran atau Tanpa Mata Pelajaran, kelas, dan tautan Google Form yang valid.');
-      return;
+    if(!canManage||!draft.examType||(draft.examType==='Lainnya'&&!draft.title.trim())||!draft.subject||!draft.className||!validFormUrl){
+      setNotice('Lengkapi nama ujian, pilihan mata pelajaran atau Tanpa Mata Pelajaran, kelas, dan tautan Google Form yang valid.');return;
     }
-    if (draft.enableSchedule && draft.startAt && draft.endAt && new Date(draft.endAt) <= new Date(draft.startAt)) {
-      setNotice('Waktu selesai harus lebih akhir daripada waktu mulai.');
-      return;
+    if(draft.enableSchedule&&draft.startAt&&draft.endAt&&new Date(draft.endAt)<=new Date(draft.startAt)){
+      setNotice('Waktu selesai harus lebih akhir daripada waktu mulai.');return;
     }
-    setSaving(true);
-    setNotice('');
-    const payload = {
-      title: draft.examType === 'Lainnya' ? draft.title.trim() : draft.examType,
-      examType: draft.examType,
-      subject: draft.subject === NO_SUBJECT ? '' : draft.subject,
-      className: getClassDisplayName(draft.className),
-      classLevel: getClassLevel(draft.className),
-      formId: getFormId(validFormUrl),
-      formUrl: validFormUrl,
-      enableSchedule: draft.enableSchedule,
-      startAt: draft.enableSchedule ? draft.startAt : '',
-      endAt: draft.enableSchedule ? draft.endAt : '',
-      enableCountdown: draft.enableCountdown,
-      duration: Math.max(1, Math.min(300, Number(draft.duration) || 60)),
-      enablePenalty: draft.enablePenalty,
-      penaltyMinutes: 3,
-      status: draft.status,
-      updatedAt: new Date().toISOString(),
-      updatedBy: firebaseUser?.uid || '',
+    setSaving(true);setNotice('');
+    const payload={
+      id:editingId||undefined,
+      title:draft.examType==='Lainnya'?draft.title.trim():draft.examType,
+      examType:draft.examType,
+      subject:draft.subject===NO_SUBJECT?'':draft.subject,
+      className:getClassDisplayName(draft.className),
+      classLevel:getClassLevel(draft.className),
+      formId:getFormId(validFormUrl),
+      formUrl:validFormUrl,
+      status:draft.status,
+      startAt:draft.enableSchedule&&draft.startAt?draft.startAt:null,
+      endAt:draft.enableSchedule&&draft.endAt?draft.endAt:null,
+      metadata:{
+        className:getClassDisplayName(draft.className),
+        examType:draft.examType,
+        formUrl:validFormUrl,
+        enableSchedule:draft.enableSchedule,
+        enableCountdown:draft.enableCountdown,
+        duration:Math.max(1,Math.min(300,Number(draft.duration)||60)),
+        enablePenalty:draft.enablePenalty,
+        penaltyMinutes:3,
+        updatedBy:firebaseUser?.uid||'',
+      },
     };
-    try {
-      if (editingId) {
-        await updateDoc(doc(db, 'googleFormExams', editingId), payload);
-        setNotice('Perubahan Ujian Form berhasil disimpan.');
-      } else {
-        await addDoc(collection(db, 'googleFormExams'), {
-          ...payload,
-          createdAt: new Date().toISOString(),
-          createdBy: firebaseUser?.uid || '',
-          teacherName: currentUser?.displayName || currentUser?.email || 'Guru',
-        });
-        setNotice('Ujian Form berhasil dibuat.');
-      }
+    try{
+      const response=await saveGoogleFormExam(payload);
+      const row=response.exam,meta=row.metadata||{};
+      const saved:FormExam={id:row.id,title:row.title,examType:String(meta.examType||draft.examType),subject:row.subject||NO_SUBJECT,
+        className:String(meta.className||row.class_level),classLevel:row.class_level,formId:row.form_id,
+        formUrl:String(meta.formUrl||validFormUrl),enableSchedule:Boolean(meta.enableSchedule),startAt:row.start_at||'',endAt:row.end_at||'',
+        enableCountdown:meta.enableCountdown!==false,duration:Number(meta.duration||60),enablePenalty:Boolean(meta.enablePenalty),penaltyMinutes:Number(meta.penaltyMinutes||3),
+        status:row.status==='Aktif'||row.status==='Arsip'?row.status:'Draft',createdAt:row.created_at,createdBy:String(meta.createdBy||'')};
+      setExams(current=>editingId?current.map(item=>item.id===editingId?saved:item):[saved,...current]);
+      setNotice(editingId?'Perubahan Ujian Form berhasil disimpan.':'Ujian Form berhasil dibuat.');
       resetForm();
-    } catch (error) {
-      console.error('Gagal menyimpan Ujian Form:', error);
-      setNotice('Ujian belum tersimpan. Periksa izin Firestore dan koneksi internet.');
-    } finally {
-      setSaving(false);
-    }
+    }catch(error){console.error('Gagal menyimpan Ujian Form Supabase:',error);setNotice(error instanceof Error?error.message:'Ujian belum tersimpan.');}
+    finally{setSaving(false);}
   };
 
   const editExam = (exam: FormExam) => {
@@ -366,31 +335,25 @@ export const GoogleFormExamPage: React.FC = () => {
   };
 
   const deleteExam = async (exam: FormExam) => {
-    const confirmed = window.confirm('Hapus ujian "' + exam.title + '" dari daftar Ujian Form? Data hasil siswa yang sudah masuk tetap disimpan.');
-    if (!confirmed || !canManage) return;
-    setDeletingId(exam.id);
-    setNotice('');
-    try {
-      await deleteDoc(doc(db, 'googleFormExams', exam.id));
-      if (editingId === exam.id) resetForm();
-      if (previewId === exam.id) setPreviewId('');
-      setNotice('Ujian "' + exam.title + '" berhasil dihapus. Hasil siswa tetap tersimpan.');
-    } catch (error) {
-      console.error('Gagal menghapus Ujian Form:', error);
-      setNotice('Ujian belum dapat dihapus. Periksa izin Firestore dan koneksi internet.');
-    } finally {
-      setDeletingId('');
-    }
+    const confirmed=window.confirm('Hapus ujian "'+exam.title+'" dari daftar Ujian Form? Hasil siswa yang sudah masuk tetap disimpan.');
+    if(!confirmed||!canManage)return;
+    setDeletingId(exam.id);setNotice('');
+    try{
+      await deleteGoogleFormExam(exam.id);
+      setExams(current=>current.filter(item=>item.id!==exam.id));
+      if(editingId===exam.id)resetForm();if(previewId===exam.id)setPreviewId('');
+      setResults(current=>current.filter(item=>item.examId!==exam.id));
+      setNotice('Ujian "'+exam.title+'" berhasil dihapus. Hasil siswa tetap tersimpan di Supabase.');
+    }catch(error){console.error('Gagal menghapus ujian Google Form:',error);setNotice(error instanceof Error?error.message:'Ujian belum dapat dihapus.');}
+    finally{setDeletingId('');}
   };
 
   const changeStatus = async (exam: FormExam, status: FormExam['status']) => {
-    try {
-      await updateDoc(doc(db, 'googleFormExams', exam.id), { status, updatedAt: new Date().toISOString() });
-      setNotice(status === 'Arsip' ? 'Ujian dipindahkan ke arsip.' : 'Status ujian diperbarui.');
-    } catch (error) {
-      console.error('Gagal mengubah status Ujian Form:', error);
-      setNotice('Status ujian belum dapat diperbarui.');
-    }
+    try{
+      await saveGoogleFormExam({id:exam.id,formId:exam.formId,title:exam.title,classLevel:exam.classLevel,subject:exam.subject===NO_SUBJECT?'':exam.subject,status,startAt:exam.enableSchedule?exam.startAt||null:null,endAt:exam.enableSchedule?exam.endAt||null:null,metadata:{className:exam.className,examType:exam.examType,formUrl:exam.formUrl,enableSchedule:exam.enableSchedule,enableCountdown:exam.enableCountdown,duration:exam.duration,enablePenalty:exam.enablePenalty,penaltyMinutes:exam.penaltyMinutes,createdBy:exam.createdBy}});
+      setExams(current=>current.map(item=>item.id===exam.id?{...item,status}:item));
+      setNotice(status==='Arsip'?'Ujian dipindahkan ke arsip.':'Status ujian diperbarui.');
+    }catch(error){console.error('Gagal mengubah status Ujian Form Supabase:',error);setNotice(error instanceof Error?error.message:'Status ujian belum dapat diperbarui.');}
   };
 
   if (!canManage) {

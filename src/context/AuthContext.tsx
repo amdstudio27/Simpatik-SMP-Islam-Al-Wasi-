@@ -1,17 +1,20 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
-import type { User as SupabaseUser } from '@supabase/supabase-js';
+import type { AuthChangeEvent, Session, User as SupabaseUser } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
+import { clearCachedData, roleFromPeran } from '../lib/supabaseMappers';
 import { UserProfile, UserRole } from '../types';
 import { setGoogleFormsAccessToken } from '../lib/googleForms';
 
-const ADMIN_EMAIL = 'amiruddin@smpialwasi-maros.sch.id';
 const SCHOOL_DOMAIN = '@smpialwasi-maros.sch.id';
-const PROFILE_CACHE_PREFIX = 'simpatik_main_profile_v1_';
+// v2: peran sekarang berasal dari database (tabel profil), bukan dari email.
+const PROFILE_CACHE_PREFIX = 'simpatik_main_profile_v2_';
 
 type AuthCompatibleUser = {
   uid: string;
   email: string | null;
   isAnonymous: false;
+  displayName?: string | null;
+  photoURL?: string | null;
 };
 
 interface AuthContextType {
@@ -44,32 +47,23 @@ const AuthContext = createContext<AuthContextType>({
   canInputAttendance: false,
 });
 
-function isAllowedSchoolAccount(user: SupabaseUser): boolean {
-  const email = user.email?.toLowerCase() || '';
-  const isGoogleAccount = user.app_metadata?.provider === 'google' ||
+// Akun guru = Google terverifikasi dengan email sekolah. Akun siswa (dibuat server) tidak termasuk.
+function isSchoolGoogleUser(user: SupabaseUser): boolean {
+  const email = (user.email || '').toLowerCase();
+  const isGoogle = user.app_metadata?.provider === 'google' ||
     (Array.isArray(user.identities) && user.identities.some(identity => identity.provider === 'google'));
   const isVerified = Boolean(user.email_confirmed_at || user.confirmed_at);
-  return Boolean(isVerified && isGoogleAccount && email.endsWith(SCHOOL_DOMAIN));
+  return Boolean(isVerified && isGoogle && email.endsWith(SCHOOL_DOMAIN));
 }
 
-function getCompatibleUser(user: SupabaseUser): AuthCompatibleUser {
-  return { uid: user.id, email: user.email || null, isAnonymous: false };
-}
-
-function getSafeCachedProfile(user: SupabaseUser): UserProfile | null {
+// Cache hanya untuk tampilan saat offline. Hak akses sebenarnya selalu ditentukan RLS di database.
+function readCachedProfile(user: SupabaseUser): UserProfile | null {
   try {
     const raw = localStorage.getItem(PROFILE_CACHE_PREFIX + user.id);
     if (!raw) return null;
-    const cached = JSON.parse(raw) as Partial<UserProfile>;
-    const email = (user.email || '').toLowerCase();
-    if (cached.uid !== user.id || cached.email?.toLowerCase() !== email) return null;
-    return {
-      ...cached,
-      uid: user.id,
-      email,
-      displayName: user.user_metadata?.full_name || user.user_metadata?.name || cached.displayName || 'Guru SMP Islam Al-Wasi’',
-      role: email === ADMIN_EMAIL ? 'super_admin' : 'guru',
-    } as UserProfile;
+    const cached = JSON.parse(raw) as UserProfile;
+    if (cached.uid !== user.id || cached.email?.toLowerCase() !== (user.email || '').toLowerCase()) return null;
+    return cached;
   } catch {
     return null;
   }
@@ -83,16 +77,41 @@ function cacheProfile(profile: UserProfile): void {
   }
 }
 
-function buildSchoolProfile(user: SupabaseUser, previous: Partial<UserProfile> = {}): UserProfile {
-  const email = (user.email || '').toLowerCase();
+function clearCachedProfile(userId: string): void {
+  try {
+    localStorage.removeItem(PROFILE_CACHE_PREFIX + userId);
+  } catch {
+    // abaikan
+  }
+}
+
+async function fetchProfile(user: SupabaseUser): Promise<UserProfile | null> {
+  const [profil, pendidik] = await Promise.all([
+    supabase.from('profil').select('nama, peran').eq('id', user.id).maybeSingle(),
+    supabase
+      .from('tenaga_pendidik')
+      .select('nip, nama_lengkap, nama_panggilan, jabatan, bidang, no_hp, kelas_diampu')
+      .eq('id', user.id)
+      .maybeSingle(),
+  ]);
+  if (profil.error) throw new Error(profil.error.message);
+  if (pendidik.error) throw new Error(pendidik.error.message);
+  if (!profil.data || profil.data.peran === 'siswa') return null;
+
+  const t = pendidik.data;
   return {
-    ...previous,
     uid: user.id,
-    email,
-    displayName: user.user_metadata?.full_name || user.user_metadata?.name || previous.displayName || 'Guru SMP Islam Al-Wasi’',
-    fullName: previous.fullName || user.user_metadata?.full_name || user.user_metadata?.name || previous.displayName || '',
-    role: email === ADMIN_EMAIL ? 'super_admin' : 'guru',
-  } as UserProfile;
+    email: (user.email || '').toLowerCase(),
+    displayName: profil.data.nama || user.user_metadata?.full_name || user.user_metadata?.name || 'Guru SMP Islam Al-Wasi’',
+    fullName: t?.nama_lengkap ?? '',
+    nickname: t?.nama_panggilan ?? undefined,
+    position: t?.jabatan ?? undefined,
+    role: roleFromPeran(profil.data.peran),
+    nip: t?.nip ?? undefined,
+    assignedClass: t?.kelas_diampu ?? undefined,
+    subject: t?.bidang ?? undefined,
+    phone: t?.no_hp ?? undefined,
+  };
 }
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -102,66 +121,77 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   useEffect(() => {
     let active = true;
-    const restoreUser = async (user: SupabaseUser | null) => {
+
+    const applySession = async (event: AuthChangeEvent, session: Session | null) => {
       if (!active) return;
-      setFirebaseUser(user ? getCompatibleUser(user) : null);
-      setCurrentUser(null);
+      const user = session?.user ?? null;
+
+      if (session?.provider_token) setGoogleFormsAccessToken(session.provider_token);
+
       if (!user) {
+        setFirebaseUser(null);
+        setCurrentUser(null);
+        setGoogleFormsAccessToken(undefined);
         setLoading(false);
         return;
       }
-      if (!isAllowedSchoolAccount(user)) {
-        await supabase.auth.signOut();
-        if (active) {
-          setFirebaseUser(null);
+
+      setFirebaseUser({ uid: user.id, email: user.email || null, isAnonymous: false, displayName: user.user_metadata?.full_name || user.user_metadata?.name || null, photoURL: user.user_metadata?.avatar_url || user.user_metadata?.picture || null });
+
+      // Akun non-guru (mis. siswa) tidak dipakai oleh halaman guru.
+      if (!isSchoolGoogleUser(user)) {
+        setCurrentUser(null);
+        setLoading(false);
+        return;
+      }
+
+      // Pembaruan token berkala tidak perlu memuat ulang profil.
+      if (event === 'TOKEN_REFRESHED') return;
+
+      const cached = readCachedProfile(user);
+      if (cached) setCurrentUser(cached);
+
+      try {
+        const profile = await fetchProfile(user);
+        if (!active) return;
+        if (profile) {
+          cacheProfile(profile);
+          setCurrentUser(profile);
+        } else {
+          clearCachedProfile(user.id);
           setCurrentUser(null);
-          setLoading(false);
-          alert('Akses SIMPATIK hanya untuk akun Google sekolah yang terverifikasi (@smpialwasi-maros.sch.id).');
         }
-        return;
-      }
-      const cached = getSafeCachedProfile(user);
-      if (cached && active) setCurrentUser(cached);
-      const profile = buildSchoolProfile(user, cached || {});
-      if (active) {
-        cacheProfile(profile);
-        setCurrentUser(profile);
-        setLoading(false);
+      } catch (error) {
+        console.error('Gagal memuat profil akun sekolah dari Supabase:', error);
+        // Gangguan jaringan sementara tidak boleh membuat sesi yang valid ikut keluar.
+        if (active && !cached) setCurrentUser(null);
+      } finally {
+        if (active) setLoading(false);
       }
     };
 
-    const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
-      if (!active) return;
-      if (event === 'SIGNED_IN' || event === 'INITIAL_SESSION' || event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED') {
-        void restoreUser(session?.user || null);
-        if (session?.provider_token) setGoogleFormsAccessToken(session.provider_token);
-      } else if (event === 'SIGNED_OUT') {
-        setFirebaseUser(null);
-        setCurrentUser(null);
-        setLoading(false);
-        setGoogleFormsAccessToken(null);
-      }
+    // Jangan memanggil Supabase langsung di dalam callback ini (berisiko deadlock): tunda dengan setTimeout.
+    const { data } = supabase.auth.onAuthStateChange((event, session) => {
+      setTimeout(() => {
+        void applySession(event, session);
+      }, 0);
     });
 
     return () => {
       active = false;
-      listener.subscription.unsubscribe();
+      data.subscription.unsubscribe();
     };
   }, []);
 
   const loginWithGoogle = async () => {
     try {
       setLoading(true);
-      const redirectTo = window.location.origin + window.location.pathname;
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
-          redirectTo,
+          redirectTo: window.location.origin + window.location.pathname,
           scopes: 'https://www.googleapis.com/auth/forms.body.readonly',
-          queryParams: {
-            hd: 'smpialwasi-maros.sch.id',
-            prompt: 'select_account',
-          },
+          queryParams: { hd: 'smpialwasi-maros.sch.id', prompt: 'select_account' },
         },
       });
       if (error) throw error;
@@ -176,9 +206,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     try {
       const { error } = await supabase.auth.signOut();
       if (error) throw error;
+      clearCachedData();
       setFirebaseUser(null);
       setCurrentUser(null);
-      setGoogleFormsAccessToken(null);
+      setGoogleFormsAccessToken(undefined);
     } catch (error) {
       console.error('Logout error:', error);
       alert('Gagal keluar dari akun. Silakan coba kembali.');
@@ -187,24 +218,35 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const updateTeacherIdentity = async (identity: { fullName: string; nickname: string; position: string }) => {
     if (!firebaseUser || !currentUser) throw new Error('Akun guru belum aktif.');
-    const cleaned = { fullName: identity.fullName.trim(), nickname: identity.nickname.trim(), position: identity.position.trim() };
-    if (!cleaned.fullName || !cleaned.nickname || !cleaned.position) throw new Error('Lengkapi semua identitas terlebih dahulu.');
+    const cleaned = {
+      fullName: identity.fullName.trim(),
+      nickname: identity.nickname.trim(),
+      position: identity.position.trim(),
+    };
+    if (!cleaned.fullName || !cleaned.nickname || !cleaned.position) {
+      throw new Error('Lengkapi semua identitas terlebih dahulu.');
+    }
+    const { error } = await supabase
+      .from('tenaga_pendidik')
+      .update({ nama_lengkap: cleaned.fullName, nama_panggilan: cleaned.nickname, jabatan: cleaned.position })
+      .eq('id', firebaseUser.uid);
+    if (error) throw new Error(error.message);
     const updated = { ...currentUser, ...cleaned };
     cacheProfile(updated);
     setCurrentUser(updated);
   };
 
   const switchRole = (_newRole: UserRole) => {
-    // Hak akses ditentukan dari akun sekolah; tidak dapat diubah dari pilihan lokal.
+    // Hak akses berasal dari tabel profil di database, bukan pilihan lokal pengguna.
   };
 
   const role = currentUser?.role || '';
-  const isAuthenticatedSchoolUser = Boolean(firebaseUser && currentUser);
-  const canAccessBK = isAuthenticatedSchoolUser && ['super_admin', 'kepala_sekolah', 'guru_bk'].includes(role);
-  const canManageSettings = isAuthenticatedSchoolUser && ['super_admin', 'operator'].includes(role);
-  const canManageMasterData = isAuthenticatedSchoolUser && ['super_admin', 'operator', 'kepala_sekolah'].includes(role);
-  const canInputGrades = isAuthenticatedSchoolUser && ['super_admin', 'guru', 'wali_kelas'].includes(role);
-  const canInputAttendance = isAuthenticatedSchoolUser && ['super_admin', 'guru', 'wali_kelas', 'operator'].includes(role);
+  const isStaffSession = Boolean(firebaseUser && currentUser);
+  const canAccessBK = isStaffSession && ['super_admin', 'kepala_sekolah', 'guru_bk'].includes(role);
+  const canManageSettings = isStaffSession && ['super_admin', 'operator'].includes(role);
+  const canManageMasterData = isStaffSession && ['super_admin', 'operator', 'kepala_sekolah'].includes(role);
+  const canInputGrades = isStaffSession && ['super_admin', 'guru', 'wali_kelas'].includes(role);
+  const canInputAttendance = isStaffSession && ['super_admin', 'guru', 'wali_kelas', 'operator'].includes(role);
 
   return (
     <AuthContext.Provider

@@ -4,19 +4,16 @@ import {
   GraduationCap, KeyRound, LogOut, ShieldCheck, UserRound,
   UserSquare2
 } from 'lucide-react';
-import { browserLocalPersistence, onAuthStateChanged, setPersistence, signInAnonymously, signInWithCustomToken, signOut } from 'firebase/auth';
-import { doc, getDoc } from 'firebase/firestore';
-import { auth, db } from '../firebase/config';
-import { normalizeStudentNisn, studentNisnHash } from '../lib/studentLookup';
+import { supabaseStudent } from '../lib/supabase';
+import { normalizeStudentNisn } from '../lib/studentLookup';
 import { getClassDisplayName } from '../lib/classes';
 import {
-  buildVerifiedStudentProfileFromDirectory,
-  validateStoredStudentSession,
+  buildSupabaseStudentProfile,
+  validateCachedStudentProfile,
   type StudentProfile,
 } from '../lib/studentAuth';
-import { SIMPATIK_API_BASE_URL, simpatikApi } from '../lib/backendApi';
 import { RegistrationPage } from './MasterDataPage';
-import { ExamPage } from './ExamPage';
+import StudentExamPage from './StudentExamPage';
 import { StudentGoogleFormExams } from './StudentGoogleFormExams';
 
 type StudentView = 'home' | 'register' | 'login';
@@ -32,162 +29,136 @@ const menuTitles: Record<StudentMenu, string> = {
 export const StudentPortalPage: React.FC = () => {
   const [view, setView] = useState<StudentView>('home');
   const [nisn, setNisn] = useState('');
+  const [tanggalLahir, setTanggalLahir] = useState('');
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const [student, setStudent] = useState<StudentProfile | null>(null);
   const [studentSession, setStudentSession] = useState(false);
   const [sessionChecking, setSessionChecking] = useState(true);
-  const [activeMenu, setActiveMenu] = useState<StudentMenu>('dashboard');
+  const linkedExamId = new URLSearchParams(window.location.search).get('ujian') || '';
+  const [activeMenu, setActiveMenu] = useState<StudentMenu>(() => linkedExamId ? 'ujian-semester' : 'dashboard');
   const examRoomId = new URLSearchParams(window.location.search).get('examRoom') || '';
 
   useEffect(() => {
     let alive = true;
-    let unsubscribe = () => {};
-    const restoreSession = async () => {
+    const restore = async (user: { id: string; app_metadata: Record<string, unknown> } | null) => {
+      if (!alive) return;
+      if (!user || user.app_metadata?.peran !== 'siswa') {
+        setStudentSession(false);
+        setStudent(null);
+        setSessionChecking(false);
+        return;
+      }
+      setSessionChecking(true);
+      const cached = validateCachedStudentProfile({
+        rawJson: localStorage.getItem('simpatik_student_identity'),
+        userId: user.id,
+        appMetadata: user.app_metadata,
+      });
+      if (!navigator.onLine) {
+        if (cached) {
+          setStudent(cached);
+          setStudentSession(true);
+        } else {
+          setStudent(null);
+          setStudentSession(false);
+        }
+        setSessionChecking(false);
+        return;
+      }
       try {
-        await auth.authStateReady();
-        if (!alive) return;
-        unsubscribe = onAuthStateChanged(auth, async user => {
-          if (!alive) return;
-          if (!user) {
-            setStudentSession(false);
-            setStudent(null);
-            setSessionChecking(false);
-            return;
-          }
-          try {
-            const saved = localStorage.getItem('simpatik_student_identity');
-            const tokenResult = user.isAnonymous ? undefined : await user.getIdTokenResult();
-            if (!alive) return;
-            const profile = validateStoredStudentSession({
-              rawJson: saved,
-              uid: user.uid,
-              isAnonymous: user.isAnonymous,
-              claims: tokenResult?.claims,
-            });
-            if (!profile) {
-              setStudentSession(false);
-              setStudent(null);
-              setSessionChecking(false);
-              return;
-            }
-            if (profile.authMode === 'firebase_directory' && typeof navigator !== 'undefined' && navigator.onLine) {
-              try {
-                const directorySnap = await getDoc(doc(db, 'studentExamDirectory', profile.id));
-                if (!alive) return;
-                const directoryData = directorySnap.exists() ? directorySnap.data() : undefined;
-                if (!directoryData || String(directoryData.status || '').toLowerCase() !== 'aktif') {
-                  localStorage.removeItem('simpatik_student_identity');
-                  setStudentSession(false);
-                  setStudent(null);
-                  setSessionChecking(false);
-                  return;
-                }
-              } catch (verifyError) {
-                console.warn('Verifikasi direktori sesi siswa dilewati:', verifyError);
-              }
-            }
-            setStudent(profile);
-            setStudentSession(true);
-            setSessionChecking(false);
-          } catch (error) {
-            console.error('Gagal memulihkan sesi siswa:', error);
-            localStorage.removeItem('simpatik_student_identity');
-            setStudentSession(false);
-            setStudent(null);
-            setSessionChecking(false);
-          }
+        const { data, error } = await supabaseStudent
+          .from('siswa')
+          .select('id,user_id,nama,nis,nisn,jenis_kelamin,status,kelas:kelas(nama)')
+          .eq('user_id', user.id)
+          .maybeSingle();
+        if (error) throw error;
+        const profile = buildSupabaseStudentProfile({
+          userId: user.id,
+          appMetadata: user.app_metadata,
+          studentRow: data,
         });
+        if (!profile) {
+          localStorage.removeItem('simpatik_student_identity');
+          setStudent(null);
+          setStudentSession(false);
+        } else {
+          localStorage.setItem('simpatik_student_identity', JSON.stringify(profile));
+          setStudent(profile);
+          setStudentSession(true);
+        }
       } catch (error) {
-        console.error('Firebase belum selesai memulihkan sesi siswa:', error);
+        console.error('Memulihkan data siswa dari Supabase gagal:', error);
+        if (cached) {
+          setStudent(cached);
+          setStudentSession(true);
+        } else {
+          setStudent(null);
+          setStudentSession(false);
+        }
+      } finally {
         if (alive) setSessionChecking(false);
       }
     };
-    void restoreSession();
-    return () => { alive = false; unsubscribe(); };
+
+    const { data: authListener } = supabaseStudent.auth.onAuthStateChange((_event, session) => {
+      // Hindari deadlock Supabase Auth: query data dijalankan setelah callback selesai.
+      setTimeout(() => { void restore(session?.user ?? null); }, 0);
+    });
+    void supabaseStudent.auth.getSession().then(({ data }) => restore(data.session?.user ?? null));
+    return () => {
+      alive = false;
+      authListener.subscription.unsubscribe();
+    };
   }, []);
 
   const loginStudent = async (event: React.FormEvent) => {
     event.preventDefault();
     const normalizedNisn = normalizeStudentNisn(nisn);
-    if (!normalizedNisn || normalizedNisn.length > 30) {
-      setMessage('Masukkan NISN yang benar (maksimal 30 karakter).');
+    if (!/^[0-9]{3,30}$/.test(normalizedNisn)) {
+      setMessage('NISN harus terdiri dari 3–30 angka.');
+      return;
+    }
+    if (!tanggalLahir) {
+      setMessage('Masukkan tanggal lahir sesuai data sekolah.');
       return;
     }
     setBusy(true);
     setMessage('');
     try {
-      const canTryBackend = Boolean(SIMPATIK_API_BASE_URL) || (typeof window !== 'undefined' && window.location.protocol.startsWith('http'));
-      if (canTryBackend) {
-        try {
-          let backendReady = Boolean(SIMPATIK_API_BASE_URL);
-          if (!backendReady) {
-            const healthResponse = await fetch(simpatikApi('/api/health'));
-            const healthType = healthResponse.headers.get('content-type') || '';
-            const healthData = healthType.includes('application/json') ? await healthResponse.json().catch(() => null) : null;
-            backendReady = Boolean(healthResponse.ok && healthData?.studentFirestoreConfigured);
-          }
-          if (backendReady) {
-            const response = await fetch(simpatikApi('/api/student-login'), {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ nisn: normalizedNisn })
-            });
-            const contentType = response.headers.get('content-type') || '';
-            const result = contentType.includes('application/json') ? await response.json().catch(() => null) : null;
-            if (response.ok && result?.success && result?.token && result?.student?.id && result?.student?.name && result?.student?.className) {
-              if (auth.currentUser) await signOut(auth);
-              await setPersistence(auth, browserLocalPersistence);
-              const credential = await signInWithCustomToken(auth, result.token);
-              const profile: StudentProfile = {
-                id: String(result.student.id),
-                name: String(result.student.name),
-                className: String(result.student.className),
-                nis: String(result.student.nis || ''),
-                nisn: normalizedNisn,
-                gender: String(result.student.gender || ''),
-                authMode: 'custom_token',
-                ownerUid: credential.user.uid,
-              };
-              localStorage.setItem('simpatik_student_identity', JSON.stringify(profile));
-              setStudent(profile);
-              setStudentSession(true);
-              setActiveMenu('dashboard');
-              return;
-            }
-            if (result && response.status !== 404 && response.status !== 405 && !result.fallback) {
-              throw new Error(result.message || 'Login siswa belum dapat diproses.');
-            }
-          }
-        } catch (backendError) {
-          if (backendError instanceof Error && backendError.message && !/fetch|network|json|abort/i.test(backendError.message)) {
-            throw backendError;
-          }
-        }
-      }
-
-      if (auth.currentUser && !auth.currentUser.isAnonymous) await signOut(auth);
-      await setPersistence(auth, browserLocalPersistence);
-      const currentUser = auth.currentUser ?? (await signInAnonymously(auth)).user;
-      const lookupId = await studentNisnHash(normalizedNisn);
-      const lookupSnap = await getDoc(doc(db, 'studentLoginLookup', lookupId));
-      const lookupData = lookupSnap.exists() ? lookupSnap.data() : undefined;
-      const directoryId = typeof lookupData?.studentId === 'string' ? lookupData.studentId : '';
-      const directorySnap = directoryId ? await getDoc(doc(db, 'studentExamDirectory', directoryId)) : null;
-      const profile = buildVerifiedStudentProfileFromDirectory({
-        normalizedNisn,
-        ownerUid: currentUser.uid,
-        lookupData,
-        directoryData: directorySnap?.exists() ? directorySnap.data() : undefined,
-        directoryId,
+      // Portal siswa memakai sesi terpisah dari login staf pada browser yang sama.
+      await supabaseStudent.auth.signOut({ scope: 'local' });
+      const { data, error } = await supabaseStudent.functions.invoke('student-login', {
+        body: { nisn: normalizedNisn, tanggalLahir },
       });
+      if (error || !data?.token_hash || !data?.siswa) {
+        throw new Error('NISN atau tanggal lahir tidak sesuai, atau akun belum disetujui.');
+      }
+      const { data: verified, error: verifyError } = await supabaseStudent.auth.verifyOtp({
+        token_hash: String(data.token_hash),
+        type: 'magiclink',
+      });
+      if (verifyError || !verified.user || !verified.session) {
+        console.error('Verifikasi sesi siswa gagal:', verifyError?.message);
+        throw new Error('Sesi login tidak berhasil dibuat. Silakan coba kembali.');
+      }
+      const profile = buildSupabaseStudentProfile({
+        userId: verified.user.id,
+        appMetadata: verified.user.app_metadata,
+        studentRow: { ...data.siswa, user_id: verified.user.id, status: 'disetujui' },
+      });
+      if (!profile) {
+        await supabaseStudent.auth.signOut({ scope: 'local' });
+        throw new Error('Identitas siswa tidak cocok. Hubungi admin sekolah.');
+      }
       localStorage.setItem('simpatik_student_identity', JSON.stringify(profile));
       setStudent(profile);
       setStudentSession(true);
+      setSessionChecking(false);
       setActiveMenu('dashboard');
     } catch (error) {
-      console.error('Login siswa gagal:', error);
-      setMessage(error instanceof Error ? error.message : 'Tidak dapat masuk. Periksa koneksi internet lalu coba lagi.');
+      console.error('Login siswa Supabase gagal:', error);
+      setMessage(error instanceof Error ? error.message : 'Login gagal. Periksa data lalu coba lagi.');
     } finally {
       setBusy(false);
     }
@@ -197,7 +168,7 @@ export const StudentPortalPage: React.FC = () => {
     localStorage.removeItem('simpatik_student_identity');
     setStudent(null);
     setStudentSession(false);
-    void signOut(auth);
+    void supabaseStudent.auth.signOut({ scope: 'local' });
   };
 
   if (view === 'register') return (
@@ -256,7 +227,7 @@ export const StudentPortalPage: React.FC = () => {
       if (activeMenu === 'ujian-semester' || activeMenu === 'ujian-sekolah') return (
         <section className="rounded-2xl border border-[#D9EEE2] bg-white p-3 shadow-sm sm:p-5">
           <div className="mb-4"><h2 className="font-extrabold text-slate-800">{activeLabel}</h2><p className="mt-1 text-xs text-slate-500">Pilih ujian yang tersedia untuk kelas {student.className}.</p></div>
-          <ExamPage studentMode />
+          <StudentExamPage student={student} linkedExamId={linkedExamId} />
         </section>
       );
       return (
@@ -355,7 +326,7 @@ export const StudentPortalPage: React.FC = () => {
             <span className="min-w-0 flex-1"><span className="block font-bold text-slate-800">Masuk</span><span className="mt-1 block text-xs leading-5 text-slate-500">Untuk siswa yang sudah disetujui admin. Masuk menggunakan NISN.</span></span><ArrowRight className="text-[#087F49]" size={19}/>
           </button>
         </div>
-        {view === 'login' && <div className="border-t border-[#E7F1EA] px-5 py-5 sm:px-6"><div className="mb-3"><h2 className="font-bold text-slate-800">Masuk SIMPATIK for Student</h2><p className="mt-1 text-xs leading-5 text-slate-500">Masukkan NISN. Perangkat akan diingat setelah login berhasil.</p></div><form onSubmit={loginStudent} className="grid gap-3"><label className="grid gap-1.5 text-sm font-semibold text-slate-700">NISN<input value={nisn} onChange={e => setNisn(e.target.value.slice(0,30))} maxLength={30} required placeholder="Masukkan NISN" className="rounded-xl border border-slate-200 px-3 py-3 text-base outline-none focus:border-[#16A34A] focus:ring-2 focus:ring-[#E3F7EC]"/></label>{message && <p role="status" className="rounded-xl bg-amber-50 p-3 text-xs leading-5 text-amber-800">{message}</p>}<button type="submit" disabled={busy} className="rounded-xl bg-[#0B8F4D] px-4 py-3 font-bold text-white transition hover:bg-[#087640] disabled:opacity-60">{busy ? 'Memeriksa NISN…' : 'Masuk'}</button></form></div>}
+        {view === 'login' && <div className="border-t border-[#E7F1EA] px-5 py-5 sm:px-6"><div className="mb-3"><h2 className="font-bold text-slate-800">Masuk SIMPATIK for Student</h2><p className="mt-1 text-xs leading-5 text-slate-500">Masukkan NISN. Perangkat akan diingat setelah login berhasil.</p></div><form onSubmit={loginStudent} className="grid gap-3"><label className="grid gap-1.5 text-sm font-semibold text-slate-700">NISN<input value={nisn} onChange={e => setNisn(e.target.value.slice(0,30))} maxLength={30} required inputMode="numeric" placeholder="Masukkan NISN" className="rounded-xl border border-slate-200 px-3 py-3 text-base outline-none focus:border-[#16A34A] focus:ring-2 focus:ring-[#E3F7EC]"/></label><label className="grid gap-1.5 text-sm font-semibold text-slate-700">Tanggal lahir<input type="date" value={tanggalLahir} onChange={e => setTanggalLahir(e.target.value)} required className="rounded-xl border border-slate-200 px-3 py-3 text-base outline-none focus:border-[#16A34A] focus:ring-2 focus:ring-[#E3F7EC]"/></label>{message && <p role="status" className="rounded-xl bg-amber-50 p-3 text-xs leading-5 text-amber-800">{message}</p>}<button type="submit" disabled={busy} className="rounded-xl bg-[#0B8F4D] px-4 py-3 font-bold text-white transition hover:bg-[#087640] disabled:opacity-60">{busy ? 'Memeriksa NISN…' : 'Masuk'}</button></form></div>}
         <footer className="border-t border-[#E7F1EA] px-5 py-4 text-center text-[11px] text-slate-400">Qurani, Ramah Anak dan Berkarakter · SIMPATIK</footer>
       </section>
     </main>

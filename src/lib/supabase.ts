@@ -1,22 +1,36 @@
 import { createClient } from '@supabase/supabase-js';
 
-export const supabase = createClient(
-  'https://kionzmyjgcjxbzuxacfp.supabase.co',
-  'sb_publishable_PwXclKB1-hZ6i03NEjBRmQ_JhCPSEbt',
-  {
-    auth: {
-      persistSession: true,
-      autoRefreshToken: true,
-      detectSessionInUrl: true,
-    },
-  },
-);
+const SUPABASE_URL = import.meta.env?.VITE_SUPABASE_URL || 'https://kionzmyjgcjxbzuxacfp.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY = import.meta.env?.VITE_SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_PwXclKB1-hZ6i03NEjBRmQ_JhCPSEbt';
+
+export const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+});
 
 /**
  * Canonical SIMPATIK storage map.
  * Keep the Indonesian PostgreSQL table names here; UI models are mapped at
  * the repository boundary instead of pretending the database is Firestore.
  */
+
+// Client khusus form publik; tidak pernah memakai session staf/siswa yang tersimpan di browser.
+
+// Sesi siswa diisolasi dari sesi staf: login/logout siswa tidak menghapus OAuth guru.
+export const supabaseStudent = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+  auth: {
+    persistSession: true,
+    autoRefreshToken: true,
+    detectSessionInUrl: false,
+    storageKey: 'simpatik_student_auth_v1',
+  },
+});
+
+export const supabasePublic = createClient(
+  SUPABASE_URL,
+  SUPABASE_PUBLISHABLE_KEY,
+  { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } },
+);
+
 export const SIMPATIK_TABLES = {
   students: 'siswa',
   classes: 'kelas',

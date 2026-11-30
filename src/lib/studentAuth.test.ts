@@ -1,96 +1,45 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {
-  buildVerifiedStudentProfileFromDirectory,
-  validateStoredStudentSession,
-} from './studentAuth';
+import { buildSupabaseStudentProfile, validateCachedStudentProfile } from './studentAuth';
 
-test('validateStoredStudentSession accepts custom_token session with matching student claim', () => {
-  const saved = JSON.stringify({
-    id: 'std-123',
-    name: 'AHMAD',
+const metadata = { peran: 'siswa', siswa_id: '123' };
+const row = {
+  id: 123,
+  user_id: 'auth-student-uid',
+  nama: 'BUDI SANTOSO',
+  nis: '1234',
+  nisn: '0012345678',
+  jenis_kelamin: 'L',
+  status: 'disetujui',
+  kelas: { nama: 'VII (Tujuh)' },
+};
+
+test('student profile is built only from approved row linked to matching auth metadata', () => {
+  const profile = buildSupabaseStudentProfile({ userId: 'auth-student-uid', appMetadata: metadata, studentRow: row });
+  assert.deepEqual(profile, {
+    id: '123',
+    name: 'BUDI SANTOSO',
     className: 'VII (Tujuh)',
-    nis: '1001',
-    nisn: '0099887766',
+    nis: '1234',
+    nisn: '0012345678',
     gender: 'L',
+    ownerUid: 'auth-student-uid',
   });
-
-  const valid = validateStoredStudentSession({
-    rawJson: saved,
-    uid: 'student_std-123',
-    isAnonymous: false,
-    claims: { role: 'student', studentId: 'std-123' },
-  });
-  assert.equal(valid?.id, 'std-123');
-  assert.equal(valid?.authMode, 'custom_token');
-
-  const mismatch = validateStoredStudentSession({
-    rawJson: saved,
-    uid: 'student_other',
-    isAnonymous: false,
-    claims: { role: 'student', studentId: 'std-other' },
-  });
-  assert.equal(mismatch, null);
 });
 
-test('validateStoredStudentSession accepts firebase_directory anonymous session only for matching ownerUid', () => {
-  const saved = JSON.stringify({
-    id: 'std-456',
-    name: 'AISYAH',
-    className: 'VIII (Delapan)',
-    nisn: '1234567890',
-    authMode: 'firebase_directory',
-    ownerUid: 'anon-uid-1',
-  });
-
-  const valid = validateStoredStudentSession({
-    rawJson: saved,
-    uid: 'anon-uid-1',
-    isAnonymous: true,
-  });
-  assert.equal(valid?.id, 'std-456');
-  assert.equal(valid?.name, 'AISYAH');
-
-  const wrongUid = validateStoredStudentSession({
-    rawJson: saved,
-    uid: 'anon-uid-2',
-    isAnonymous: true,
-  });
-  assert.equal(wrongUid, null);
+test('rejects student row if role, student ID, user ID, or approval status mismatches', () => {
+  assert.equal(buildSupabaseStudentProfile({ userId: 'auth-student-uid', appMetadata: { peran: 'guru', siswa_id: '123' }, studentRow: row }), null);
+  assert.equal(buildSupabaseStudentProfile({ userId: 'auth-student-uid', appMetadata: { peran: 'siswa', siswa_id: '999' }, studentRow: row }), null);
+  assert.equal(buildSupabaseStudentProfile({ userId: 'wrong-uid', appMetadata: metadata, studentRow: row }), null);
+  assert.equal(buildSupabaseStudentProfile({ userId: 'auth-student-uid', appMetadata: metadata, studentRow: { ...row, status: 'menunggu' } }), null);
+  assert.equal(buildSupabaseStudentProfile({ userId: 'auth-student-uid', appMetadata: metadata, studentRow: { ...row, kelas: null } }), null);
 });
 
-test('buildVerifiedStudentProfileFromDirectory validates active student and exact NISN match', () => {
-  const profile = buildVerifiedStudentProfileFromDirectory({
-    normalizedNisn: '0011223344',
-    ownerUid: 'anon-uid-9',
-    lookupData: { studentId: 'std-9', nisn: '0011223344' },
-    directoryData: { id: 'std-9', name: 'BUDI SANTOSO', className: 'IX (Sembilan)', status: 'Aktif' },
-    directoryId: 'std-9',
-  });
-
-  assert.equal(profile.id, 'std-9');
-  assert.equal(profile.name, 'BUDI SANTOSO');
-  assert.equal(profile.className, 'IX (Sembilan)');
-  assert.equal(profile.authMode, 'firebase_directory');
-  assert.equal(profile.ownerUid, 'anon-uid-9');
-
-  assert.throws(() =>
-    buildVerifiedStudentProfileFromDirectory({
-      normalizedNisn: '0011223344',
-      ownerUid: 'anon-uid-9',
-      lookupData: { studentId: 'std-9', nisn: '9999999999' },
-      directoryData: { id: 'std-9', name: 'BUDI SANTOSO', className: 'IX (Sembilan)', status: 'Aktif' },
-      directoryId: 'std-9',
-    })
-  );
-
-  assert.throws(() =>
-    buildVerifiedStudentProfileFromDirectory({
-      normalizedNisn: '0011223344',
-      ownerUid: 'anon-uid-9',
-      lookupData: { studentId: 'std-9', nisn: '0011223344' },
-      directoryData: { id: 'std-9', name: 'BUDI SANTOSO', className: 'IX (Sembilan)', status: 'menunggu' },
-      directoryId: 'std-9',
-    })
-  );
+test('cached student profile is tied to Supabase UID and app_metadata siswa_id', () => {
+  const saved = JSON.stringify({ id: '123', name: 'BUDI', className: 'VII', nis: '', nisn: '0012345678', gender: 'L', ownerUid: 'auth-student-uid' });
+  assert.equal(validateCachedStudentProfile({ rawJson: saved, userId: 'auth-student-uid', appMetadata: metadata })?.id, '123');
+  assert.equal(validateCachedStudentProfile({ rawJson: saved, userId: 'other-uid', appMetadata: metadata }), null);
+  assert.equal(validateCachedStudentProfile({ rawJson: saved, userId: 'auth-student-uid', appMetadata: { peran: 'guru', siswa_id: '123' } }), null);
+  assert.equal(validateCachedStudentProfile({ rawJson: saved, userId: 'auth-student-uid', appMetadata: { peran: 'siswa', siswa_id: '999' } }), null);
+  assert.equal(validateCachedStudentProfile({ rawJson: '{broken', userId: 'auth-student-uid', appMetadata: metadata }), null);
 });
