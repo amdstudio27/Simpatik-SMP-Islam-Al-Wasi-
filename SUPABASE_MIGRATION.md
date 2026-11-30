@@ -116,3 +116,16 @@ Setelah migrasi 005, 006, dan 007, Security/Performance Advisor tidak menunjukka
 - Migrasi 011 membuka wrapper RPC webhook di schema public dengan execute hanya untuk service_role; 012 menambahkan guard owner_uid agar token webhook tidak dapat dipakai bila kontrol peserta kehilangan pemilik.
 - `admin-exam-participant-control` Edge Function telah dideploy (JWT staf): blokir, buka blokir (memulai ulang sesi), dan reset jawaban/hasil peserta ujian SIMPATIK.
 - `server.ts` kini tidak memakai Firebase Admin dan menandai endpoint lama sebagai 410 Gone, dengan penjelasan pengganti Supabase Edge Function. `server/examGradingService.ts` dan test lama dihapus; Firebase dependencies/config/rules masih dipertahankan sampai pengujian manual dan cleanup tahap akhir.
+
+
+## Integrasi repo PWA sekolah lainnya (kerangka)
+
+Repo `SIMPATIK for Students` dan `SIMPATIK for Counseling` nantinya tidak membuat database/project Supabase baru. Keduanya memakai project yang sama:
+
+- URL: `https://kionzmyjgcjxbzuxacfp.supabase.co`
+- Publishable/anon key: ambil dari Supabase Dashboard → Project Settings → API Keys; gunakan key publik di frontend, jangan service_role.
+- Frontend variables: `VITE_SUPABASE_URL` dan `VITE_SUPABASE_PUBLISHABLE_KEY`.
+- Siswa memakai role `siswa` dan tabel `siswa`; akses ujian siswa melalui Edge Functions (bukan REST untuk kunci jawaban).
+- Repo Counseling memakai role `guru_bk`; tabel terkait: `konseling`, `catatan_perilaku`, `siswa`, `kelas`. RLS pada `konseling` membatasi akses hanya admin dan guru_bk; jangan melonggarkan policy untuk mengatasi error.
+- Data umum yang relevan untuk kedua repo: `kelas`, `rombel`, `tahun_ajaran`, `mapel`, `siswa`. Baca policy/RLS terlebih dahulu sebelum membuat modul baru.
+
