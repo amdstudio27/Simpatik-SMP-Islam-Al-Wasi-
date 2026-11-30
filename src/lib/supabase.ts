@@ -17,6 +17,14 @@ export const supabase = createClient(
  * Keep the Indonesian PostgreSQL table names here; UI models are mapped at
  * the repository boundary instead of pretending the database is Firestore.
  */
+
+// Client khusus form publik; tidak pernah memakai session staf/siswa yang tersimpan di browser.
+export const supabasePublic = createClient(
+  'https://kionzmyjgcjxbzuxacfp.supabase.co',
+  'sb_publishable_PwXclKB1-hZ6i03NEjBRmQ_JhCPSEbt',
+  { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } },
+);
+
 export const SIMPATIK_TABLES = {
   students: 'siswa',
   classes: 'kelas',
