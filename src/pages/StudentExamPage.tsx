@@ -50,6 +50,7 @@ export default function StudentExamPage({ student }: { student: StudentProfile }
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [now, setNow] = useState(Date.now());
+  const [isOnline, setIsOnline] = useState(navigator.onLine);
   const [syncing, setSyncing] = useState(false);
   const submittedRef = useRef(false);
   const activeRef = useRef<ActiveStudentExam | null>(null);
@@ -117,9 +118,11 @@ export default function StudentExamPage({ student }: { student: StudentProfile }
   };
 
   useEffect(() => {
-    const online = () => { void syncPending(); void refreshExams(); };
+    const online = () => { setIsOnline(true); void syncPending(); void refreshExams(); };
+    const offline = () => setIsOnline(false);
     window.addEventListener('online', online);
-    return () => window.removeEventListener('online', online);
+    window.addEventListener('offline', offline);
+    return () => { window.removeEventListener('online', online); window.removeEventListener('offline', offline); };
   }, [student.ownerUid, exams, syncing]);
 
   const remainingMs = active ? new Date(active.deadlineAt).getTime() - now : 0;
@@ -131,7 +134,7 @@ export default function StudentExamPage({ student }: { student: StudentProfile }
     setMessage('');
     setResult(null);
     submittedRef.current = false;
-    if (!navigator.onLine) {
+    if (!isOnline) {
       setMessage('Koneksi internet diperlukan untuk memulai ujian. Ujian yang sudah dimulai dapat dilanjutkan dari data tersimpan.');
       setLoading(false);
       return;
@@ -148,7 +151,7 @@ export default function StudentExamPage({ student }: { student: StudentProfile }
         exam: started.exam,
         participantId: started.participantId,
         questions: started.questions,
-        answers: {},
+        answers: started.answers || {},
         startedAt: started.startedAt,
         deadlineAt: started.deadlineAt,
         ownerUid: student.ownerUid,
@@ -169,7 +172,7 @@ export default function StudentExamPage({ student }: { student: StudentProfile }
     const updated = { ...active, answers: { ...active.answers, [currentQuestion.id]: answerIndex } };
     setActive(updated);
     await saveOfflineRecord(activeCacheKey, updated);
-    if (navigator.onLine) {
+    if (isOnline) {
       try {
         await saveStudentExamAnswers(active.exam.id, updated.answers);
       } catch {
@@ -229,13 +232,13 @@ export default function StudentExamPage({ student }: { student: StudentProfile }
     <h2 className="mt-3 text-center text-xl font-black text-slate-800">{result.pending ? 'Ujian tersimpan' : 'Ujian selesai'}</h2>
     <p className="mt-2 text-center text-sm text-slate-500">{result.exam.title}</p>
     {result.pending ? <p className="mt-4 rounded-xl bg-amber-50 p-3 text-center text-sm text-amber-800">Nilai menunggu sinkronisasi ke server. Kunci jawaban tidak tersedia di perangkat.</p> : <div className="mt-4 rounded-xl bg-[#E3F7EC] p-4 text-center"><p className="text-sm text-[#087640]">Nilai</p><p className="text-3xl font-black text-[#087640]">{typeof result.result.percent === 'number' ? result.result.percent : '—'}{typeof result.result.percent === 'number' ? '%' : ''}</p><p className="mt-1 text-sm text-[#087640]">{typeof result.result.score === 'number' && typeof result.result.total === 'number' ? `${result.result.score} / ${result.result.total} poin` : 'Nilai belum tersedia'}</p>{result.result.gradingIssue&&<p className="mt-2 text-xs text-amber-800">{result.result.gradingIssue}</p>}</div>}
-    <div className="mt-4 flex flex-wrap justify-center gap-2"><button className={button} onClick={()=>{setResult(null);setMessage('');void refreshExams();}}>Kembali ke daftar ujian</button>{result.pending&&navigator.onLine&&<button className="rounded-xl border border-[#087640] px-4 py-2.5 text-sm font-bold text-[#087640]" disabled={syncing} onClick={()=>void syncPending()}>{syncing?'Menyinkronkan…':'Sinkronkan sekarang'}</button>}</div>
+    <div className="mt-4 flex flex-wrap justify-center gap-2"><button className={button} onClick={()=>{setResult(null);setMessage('');void refreshExams();}}>Kembali ke daftar ujian</button>{result.pending&&isOnline&&<button className="rounded-xl border border-[#087640] px-4 py-2.5 text-sm font-bold text-[#087640]" disabled={syncing} onClick={()=>void syncPending()}>{syncing?'Menyinkronkan…':'Sinkronkan sekarang'}</button>}</div>
   </section>;
 
   if (active && currentQuestion) return <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
     <div className="flex flex-wrap items-start justify-between gap-2"><div className="min-w-0"><h2 className="text-lg font-black text-slate-800">{active.exam.title}</h2><p className="mt-1 text-xs text-slate-500">{active.exam.subject || 'Tanpa Mata Pelajaran'} · {active.exam.classLevel}</p></div><div className="flex items-center gap-2 rounded-xl bg-slate-100 px-3 py-2 text-sm font-bold text-slate-700"><Clock size={16}/>{formatTime(remainingMs)}</div></div>
     {remainingMs <= 600000 && remainingMs > 0 && <div className="rounded-xl bg-amber-50 p-3 text-sm font-semibold text-amber-800">Peringatan 10 menit: jika waktu habis, ujian tidak terkirim. Segera periksa jawaban Anda.</div>}
-    {!navigator.onLine&&<div className="flex items-center gap-2 rounded-xl bg-slate-100 p-2 text-xs font-semibold text-slate-600"><WifiOff size={14}/> Offline. Jawaban disimpan di perangkat.</div>}
+    {!isOnline&&<div className="flex items-center gap-2 rounded-xl bg-slate-100 p-2 text-xs font-semibold text-slate-600"><WifiOff size={14}/> Offline. Jawaban disimpan di perangkat.</div>}
     <div className="h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full bg-[#16A34A]" style={{width:progress+'%'}}/></div>
     <div className="grid grid-cols-5 gap-1.5 sm:grid-cols-8 md:grid-cols-10">{active.questions.map((q,i)=><button key={q.id} onClick={()=>setQuestionIndex(i)} className={'h-9 rounded-lg text-xs font-bold '+(i===questionIndex?'bg-[#087640] text-white':active.answers[q.id]!==undefined?'bg-[#E3F7EC] text-[#087640]':'bg-slate-100 text-slate-600')}>{i+1}</button>)}</div>
     <div className="rounded-xl border border-slate-200 p-4"><p className="text-xs font-bold text-[#087640]">SOAL {questionIndex+1} / {active.questions.length}</p><p className="mt-2 whitespace-pre-wrap text-base font-semibold text-slate-800">{currentQuestion.prompt}</p><div className="mt-4 space-y-2">{currentQuestion.options.map((option,i)=><button key={i} disabled={saving||remainingMs<=0} onClick={()=>void chooseAnswer(i)} className={'flex w-full items-start gap-3 rounded-xl border p-3 text-left text-sm transition '+(active.answers[currentQuestion.id]===i?'border-[#16A34A] bg-[#E3F7EC] text-[#087640]':'border-slate-200 bg-white text-slate-700 hover:border-[#16A34A]')}><span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border text-xs font-bold">{String.fromCharCode(65+i)}</span><span>{option}</span></button>)}</div></div>
@@ -245,6 +248,6 @@ export default function StudentExamPage({ student }: { student: StudentProfile }
 
   return <section className="space-y-3">
     {message&&<div className="rounded-xl bg-[#E3F7EC] p-3 text-sm text-[#087640]">{message}</div>}
-    <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"><div className="flex items-start justify-between gap-2"><div><h2 className="text-lg font-black text-slate-800">Ujian SIMPATIK</h2><p className="mt-1 text-sm text-slate-500">{student.name} · {student.className}</p></div>{syncing&&<span className="text-xs font-semibold text-slate-500">Sinkronisasi…</span>}</div><div className="mt-4 space-y-2">{exams.map(exam=>{const completed=exam.attempt?.status==='selesai'||Boolean(exam.id&&exams.some(e=>e.id===exam.id&&e.attempt?.status==='selesai'));const blocked=exam.attempt?.status==='diblokir';const ongoing=exam.attempt?.status==='berlangsung';return <div key={exam.id} className="rounded-xl border border-slate-200 p-3"><div className="flex flex-wrap items-start justify-between gap-3"><div className="min-w-0"><h3 className="font-extrabold text-slate-800">{exam.title}</h3><p className="mt-1 text-xs text-slate-500">{exam.subject||'Tanpa Mata Pelajaran'} · {exam.classLevel} · {exam.questionCount} soal · {exam.duration} menit</p>{exam.instructions&&<p className="mt-2 text-xs text-slate-500">{exam.instructions}</p>}</div><button disabled={loading||completed||blocked||!navigator.onLine} onClick={()=>void start(exam)} className={button}>{completed?'Selesai':blocked?'Diblokir':ongoing?'Lanjutkan':'Mulai ujian'}</button></div>{completed&&<p className="mt-2 text-xs font-semibold text-[#087640]">Ujian sudah diselesaikan. Satu kali pengerjaan.</p>}{blocked&&<p className="mt-2 text-xs font-semibold text-rose-700">Akses ujian dibatasi guru.</p>}{!navigator.onLine&&<p className="mt-2 text-xs text-slate-500">Koneksi internet diperlukan untuk memulai ujian baru.</p>}</div>})}{!exams.length&&<p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-500">{loading?'Memuat ujian…':'Belum ada ujian aktif untuk kelas Anda.'}</p>}</div></div>
+    <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"><div className="flex items-start justify-between gap-2"><div><h2 className="text-lg font-black text-slate-800">Ujian SIMPATIK</h2><p className="mt-1 text-sm text-slate-500">{student.name} · {student.className}</p></div>{syncing&&<span className="text-xs font-semibold text-slate-500">Sinkronisasi…</span>}</div><div className="mt-4 space-y-2">{exams.map(exam=>{const completed=exam.attempt?.status==='selesai'||Boolean(exam.id&&exams.some(e=>e.id===exam.id&&e.attempt?.status==='selesai'));const blocked=exam.attempt?.status==='diblokir';const ongoing=exam.attempt?.status==='berlangsung';return <div key={exam.id} className="rounded-xl border border-slate-200 p-3"><div className="flex flex-wrap items-start justify-between gap-3"><div className="min-w-0"><h3 className="font-extrabold text-slate-800">{exam.title}</h3><p className="mt-1 text-xs text-slate-500">{exam.subject||'Tanpa Mata Pelajaran'} · {exam.classLevel} · {exam.questionCount} soal · {exam.duration} menit</p>{exam.instructions&&<p className="mt-2 text-xs text-slate-500">{exam.instructions}</p>}</div><button disabled={loading||completed||blocked||!isOnline} onClick={()=>void start(exam)} className={button}>{completed?'Selesai':blocked?'Diblokir':ongoing?'Lanjutkan':'Mulai ujian'}</button></div>{completed&&<p className="mt-2 text-xs font-semibold text-[#087640]">Ujian sudah diselesaikan. Satu kali pengerjaan.</p>}{blocked&&<p className="mt-2 text-xs font-semibold text-rose-700">Akses ujian dibatasi guru.</p>}{!isOnline&&<p className="mt-2 text-xs text-slate-500">Koneksi internet diperlukan untuk memulai ujian baru.</p>}</div>})}{!exams.length&&<p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-500">{loading?'Memuat ujian…':'Belum ada ujian aktif untuk kelas Anda.'}</p>}</div></div>
   </section>;
 }
