@@ -398,24 +398,6 @@ export const ExamPage: React.FC<{ onBack?: () => void; studentMode?: boolean; hi
     void gradeAttemptsAsTeacher(ungraded, false);
   }, [section, canManageExamQuestions, attempts, exams]);
 
-  useEffect(() => {
-    if (section !== 'results' || activeExam || !finishedResult?.attemptId) return;
-    const targetId = finishedResult.attemptId;
-    const unsub = onSnapshot(doc(db, 'examAttempts', targetId), (snap) => {
-      if (!snap.exists()) return;
-      const data = snap.data();
-      if (typeof data.score === 'number' && typeof data.total === 'number') {
-        const percent = typeof data.percent === 'number' ? data.percent : (data.total > 0 ? Math.round((data.score / data.total) * 100) : 0);
-        setFinishedResult(current => current && current.attemptId === targetId
-          ? { ...current, score: data.score, total: data.total, percent, gradingIssue: typeof data.gradingIssue === 'string' ? data.gradingIssue : '', gradingError: undefined }
-          : current
-        );
-        void deleteOfflineRecord('pending:' + targetId);
-      }
-    }, () => {});
-    return () => unsub();
-  }, [section, activeExam, finishedResult?.attemptId]);
-
   const startExam = async (exam: Exam) => {
     const student = examStudents.find(item => item.id === studentId);
     if (!studentId || !verifiedStudentName) { setMessage('Pilih identitas peserta terlebih dahulu.'); return; }
@@ -561,91 +543,42 @@ export const ExamPage: React.FC<{ onBack?: () => void; studentMode?: boolean; hi
   useEffect(() => {
     if (section !== 'take' || !attemptId || !activeExam) return;
     const clean = sanitizeAnswersMap(answers);
-    const grade = computeExamGrade(activeExam.questionIds, clean, studentAnswerKeys, Object.fromEntries(currentExamQuestions.map(q => [q.id, q.points])));
-    setStudentGrade(grade);
-    void saveOfflineRecord('grade:' + attemptId, { ...grade, answers: clean, gradedAt: new Date().toISOString() });
-    const session = { exam: activeExam, attemptId, studentId, studentName: verifiedStudentName, className: studentClass, answers: clean, deadlineAt, startedAt, ownerUid, studentAnswerKeys };
+    const session = { exam: activeExam, attemptId, studentId, studentName: verifiedStudentName, className: studentClass, answers: clean, deadlineAt, startedAt, ownerUid };
     void saveOfflineRecord('session:active', session);
-    const timer = window.setTimeout(() => {
-      if (navigator.onLine && auth.currentUser?.uid && ownerUid && auth.currentUser.uid === ownerUid) {
-        updateDoc(doc(db, 'examAttempts', attemptId), { answers: clean, score: grade.score, total: grade.total, percent: grade.percent, gradingIssue: grade.gradingIssue, gradedAt: new Date().toISOString(), lastSavedAt: new Date().toISOString() }).catch(() => {});
-      }
-    }, 500);
-    return () => window.clearTimeout(timer);
-  }, [answers, section, attemptId, activeExam, studentId, verifiedStudentName, studentClass, deadlineAt, startedAt, ownerUid, studentAnswerKeys]);
+    if (studentMode && isOnline) {
+      void saveStudentExamAnswers(activeExam.id, clean).catch(error => {
+        console.warn('Autosimpan jawaban ujian Supabase tertunda:', error);
+        setMessage('Jawaban tersimpan di perangkat. Sinkronisasi akan dicoba kembali.');
+      });
+    }
+  }, [answers, section, attemptId, activeExam, studentId, verifiedStudentName, studentClass, deadlineAt, startedAt, ownerUid, studentMode, isOnline]);
+
 
   useEffect(() => {
-    if (!isOnline || savingRef.current) return;
+    if (!isOnline || !studentMode || savingRef.current) return;
     let cancelled = false;
     const syncPending = async () => {
-      if (savingRef.current) return;
       try {
-        await auth.authStateReady();
-        if (!auth.currentUser) await signInAnonymously(auth);
-        const syncUid = auth.currentUser?.uid || '';
-        if (!syncUid) throw new Error('UID Firebase tidak tersedia.');
-        if (section === 'take' && activeExam && attemptId) {
-          if (ownerUid && ownerUid !== syncUid) throw new Error('Sesi Firebase berubah; sinkronisasi dihentikan.');
-          const resolvedStartedAt = startedAt || new Date(deadlineAt - activeExam.duration * 60000).toISOString();
-          if (!ownerUid) {
-            setOwnerUid(syncUid);
-            await saveOfflineRecord('session:active', { exam: activeExam, attemptId, studentId, studentName: verifiedStudentName, className: studentClass, answers, deadlineAt, startedAt: resolvedStartedAt, ownerUid: syncUid });
-          }
-          const student = examStudents.find(item => item.id === studentId);
-          const attemptRef = doc(db, 'examAttempts', attemptId);
-          const existingSnap = await getDoc(attemptRef);
-          if (!existingSnap.exists()) {
-            await setDoc(attemptRef, buildAttemptCreatePayload({
-              examId: activeExam.id,
-              examTitle: activeExam.title,
-              studentId,
-              ownerUid: syncUid,
-              studentName: student?.name || verifiedStudentName || 'Siswa',
-              className: student?.className || studentClass,
-              answers: sanitizeAnswersMap(answers),
-              startedAt: resolvedStartedAt,
-            }));
-          } else if (existingSnap.data()?.status === 'Mengerjakan') {
-            const clean = sanitizeAnswersMap(answers);
-            const grade = computeExamGrade(activeExam.questionIds, clean, studentAnswerKeys, Object.fromEntries(currentExamQuestions.map(q => [q.id, q.points])));
-            await updateDoc(attemptRef, { answers: clean, score: grade.score, total: grade.total, percent: grade.percent, gradingIssue: grade.gradingIssue, gradedAt: new Date().toISOString(), lastSavedAt: new Date().toISOString() });
-          }
-        }
         const pending = await readOfflineRecords<any>('pending:');
-        let syncedCount = 0;
+        let synced = 0;
         for (const item of pending) {
           if (cancelled) return;
-          if (item.ownerUid && item.ownerUid !== syncUid) { console.warn('Hasil offline dilewati karena UID tidak cocok:', item.id); continue; }
-          const cleanAnswers = sanitizeAnswersMap(item.answers || {});
-          const alreadyGraded = await syncSubmittedAttemptToFirestore(
-            item.id,
-            {
-              examId: item.examId,
-              examTitle: item.examTitle,
-              studentId: item.studentId,
-              studentName: item.studentName || 'Siswa',
-              className: item.className,
-              ownerUid: item.ownerUid || syncUid,
-              startedAt: item.startedAt || new Date().toISOString(),
-            },
-            cleanAnswers,
-            item.submittedAt || new Date().toISOString(),
-            Boolean(item.autoSubmitted),
-            computeExamGrade((exams.find(ex => ex.id === item.examId)?.questionIds || []), cleanAnswers, studentAnswerKeys, Object.fromEntries(questions.map(q => [q.id, q.points])))
-          );
-          if (alreadyGraded) {
-            setFinishedResult(current => current && current.attemptId === item.id ? { ...current, ...alreadyGraded, gradingError: undefined } : current);
-          }
-          await deleteOfflineRecord('pending:' + item.id);
-          syncedCount += 1;
+          if (!item.examId || (item.ownerUid && item.ownerUid !== firebaseUser?.uid)) continue;
+          try {
+            const grade = await submitStudentExam(item.examId, sanitizeAnswersMap(item.answers || {}));
+            const completionKey = 'completion:' + item.examId + ':' + item.studentId;
+            await saveOfflineRecord(completionKey,{examId:item.examId,studentId:item.studentId,studentName:item.studentName,completedAt:item.submittedAt,result:grade});
+            await deleteOfflineRecord('pending:' + item.id);
+            setFinishedResult(current=>current&&current.attemptId===item.id?{...current,score:grade.score??undefined,total:grade.total??undefined,percent:grade.percent??undefined,gradingIssue:grade.gradingIssue||''}:current);
+            synced++;
+          } catch(error) { console.warn('Sinkronisasi hasil ujian siswa tertunda:',error); }
         }
-        if (syncedCount) setMessage(syncedCount + ' hasil ujian berhasil dikirim ke Firebase. SIMPATIK admin menghitung nilai secara lokal.');
-      } catch (e) { console.warn('Sinkronisasi ujian offline tertunda:', e); }
+        if(synced) setMessage(synced+' hasil ujian berhasil disinkronkan dan dinilai oleh server Supabase.');
+      } catch(error) { console.warn('Membaca antrean ujian offline gagal:',error); }
     };
     void syncPending();
     return () => { cancelled = true; };
-  }, [isOnline, section, activeExam, attemptId, answers, studentId, verifiedStudentName, studentClass, examStudents, deadlineAt, startedAt, ownerUid, studentAnswerKeys, questions, exams]);
-
+  }, [isOnline, studentMode, firebaseUser?.uid]);
   const fmt = (seconds: number) => String(Math.floor(seconds / 60)).padStart(2,'0') + ':' + String(seconds % 60).padStart(2,'0');
   const rosterNames = examStudents
     .filter(s => classLevel(s.className || '') === classLevel(studentClass))
