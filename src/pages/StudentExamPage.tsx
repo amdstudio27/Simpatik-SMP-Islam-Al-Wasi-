@@ -91,7 +91,7 @@ export default function StudentExamPage({ student, linkedExamId = '' }: { studen
     };
     void restore();
     return () => { cancelled = true; };
-  }, [student.ownerUid]);
+  }, [student.ownerUid, linkedExamId]);
 
   const syncPending = async () => {
     if (!isOnline || syncing) return;
@@ -124,7 +124,7 @@ export default function StudentExamPage({ student, linkedExamId = '' }: { studen
     window.addEventListener('online', online);
     window.addEventListener('offline', offline);
     return () => { window.removeEventListener('online', online); window.removeEventListener('offline', offline); };
-  }, [student.ownerUid, exams, syncing]);
+  }, [student.ownerUid, linkedExamId, exams, syncing]);
 
   const remainingMs = active ? new Date(active.deadlineAt).getTime() - now : 0;
   const currentQuestion = active?.questions[questionIndex];
