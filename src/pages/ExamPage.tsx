@@ -18,7 +18,7 @@ type Attempt = { id: string; examId: string; examTitle: string; studentId: strin
 
 const cls = [...SCHOOL_CLASSES];
 const NO_SUBJECT = '__NO_SUBJECT__';
-const makeExamLink = (id: string) => { const url = new URL(window.location.href); url.search = ''; url.searchParams.set('ujian', id); return url.toString(); };
+const makeExamLink = (id: string) => { const url = new URL(window.location.href); url.search = ''; url.searchParams.set('ujian', id); url.searchParams.set('student', '1'); return url.toString(); };
 const panel = 'rounded-2xl border border-slate-200 bg-white p-4 shadow-sm';
 const field = 'w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-[#16B364] focus:ring-2 focus:ring-bg-[#E3F7EC]';
 const btn = 'inline-flex items-center justify-center gap-2 rounded-xl bg-[#16B364] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#0B8F4D] disabled:cursor-not-allowed disabled:opacity-50';
