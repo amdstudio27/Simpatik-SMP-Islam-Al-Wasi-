@@ -41,7 +41,7 @@ export interface ExamAttempt {
   percent?: number;
   gradingIssue?: string;
   gradedAt?: string;
-  status: 'Mengerjakan' | 'Selesai';
+  status: 'Mengerjakan' | 'Selesai' | 'Diblokir';
   startedAt: string;
   submittedAt?: string;
   ownerUid?: string;
@@ -84,7 +84,7 @@ export function mapSupabaseExamPackage(row: any): ExamPackage {
 }
 export function mapSupabaseExamAttempt(row: any, exams: ExamPackage[]): ExamAttempt | null {
   const status = String(row.status || '');
-  if (status !== 'berlangsung' && status !== 'selesai') return null;
+  if (status !== 'berlangsung' && status !== 'selesai' && status !== 'diblokir') return null;
   const exam = exams.find(item => item.id === String(row.ujian_id));
   const examRelation = relation(row.ujian);
   const studentRelation = relation(row.siswa);
@@ -112,7 +112,7 @@ export function mapSupabaseExamAttempt(row: any, exams: ExamPackage[]): ExamAtte
     percent: typeof row.percent === 'number' ? row.percent : undefined,
     gradingIssue: typeof row.grading_issue === 'string' ? row.grading_issue : undefined,
     gradedAt: typeof row.graded_at === 'string' ? row.graded_at : undefined,
-    status: status === 'selesai' ? 'Selesai' : 'Mengerjakan',
+    status: status === 'selesai' ? 'Selesai' : status === 'diblokir' ? 'Diblokir' : 'Mengerjakan',
     startedAt: String(row.mulai_at || ''),
     submittedAt: typeof row.selesai_at === 'string' ? row.selesai_at : undefined,
     ownerUid: typeof row.owner_uid === 'string' ? row.owner_uid : undefined,
@@ -233,4 +233,10 @@ export async function deleteSupabaseExam(examId: string) {
   if (snapshotDeleteError) throw snapshotDeleteError;
   const { error } = await supabase.from('ujian').delete().eq('id',examId);
   if (error) throw error;
+}
+
+export async function controlSupabaseExamParticipant(examId:string,studentId:string,action:'block'|'unblock'|'reset'){
+  const {data,error}=await supabase.functions.invoke('admin-exam-participant-control',{body:{examId,studentId,action}});
+  if(error||data?.error)throw new Error(data?.error||'Kontrol peserta ujian gagal.');
+  return data as {success:boolean;status:string;resetVersion:number};
 }
