@@ -104,7 +104,7 @@ export const StudentPortalPage: React.FC = () => {
       // Hindari deadlock Supabase Auth: query data dijalankan setelah callback selesai.
       setTimeout(() => { void restore(session?.user ?? null); }, 0);
     });
-    void supabase.auth.getSession().then(({ data }) => restore(data.session?.user ?? null);
+    void supabase.auth.getSession().then(({ data }) => restore(data.session?.user ?? null));
     return () => {
       alive = false;
       authListener.subscription.unsubscribe();
