@@ -4,15 +4,7 @@ import { supabase } from '../lib/supabase';
 import { loadSupabaseExamTeacherData, insertSupabaseExamQuestion, insertSupabaseExam, setSupabaseExamStatus, deleteSupabaseExam } from '../lib/supabaseExamRepository';
 import { deleteOfflineRecord, readOfflineRecord, readOfflineRecords, saveOfflineRecord } from '../lib/examOffline';
 import { startStudentExam, saveStudentExamAnswers, submitStudentExam } from '../lib/studentExamApi';
-import {
-  buildAttemptCreatePayload,
-  buildAttemptFinishPatch,
-  computeExamGrade,
-  sanitizeAnswersMap,
-  normalizeAnswerKeyIndex,
-  normalizeStudentAnswerIndex,
-  type AnswerKeyRecord,
-} from '../lib/examGrading';
+import { sanitizeAnswersMap, normalizeAnswerKeyIndex, normalizeStudentAnswerIndex } from '../lib/examGrading';
 import { BookOpen, Clock3, Plus, ClipboardList, Trophy, ArrowLeft, ChevronRight, CheckCircle2, Link as LinkIcon, Play, Save, Copy, ExternalLink, RefreshCw, FileSpreadsheet, Archive, Trash2, RotateCcw } from 'lucide-react';
 import { useData } from '../context/DataContext';
 import { getClassLevel, SCHOOL_CLASSES } from '../lib/classes';
