@@ -226,7 +226,7 @@ export const StudentPortalPage: React.FC = () => {
       if (activeMenu === 'ujian-semester' || activeMenu === 'ujian-sekolah') return (
         <section className="rounded-2xl border border-[#D9EEE2] bg-white p-3 shadow-sm sm:p-5">
           <div className="mb-4"><h2 className="font-extrabold text-slate-800">{activeLabel}</h2><p className="mt-1 text-xs text-slate-500">Pilih ujian yang tersedia untuk kelas {student.className}.</p></div>
-          <ExamPage studentMode />
+          <StudentExamPage student={student} />
         </section>
       );
       return (
