@@ -50,7 +50,7 @@ export default function StudentExamPage({ student }: { student: StudentProfile }
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [now, setNow] = useState(Date.now());
-  const [isOnline, setIsOnline] = useState(navigator.onLine);
+  const [isOnline, setIsOnline] = useState(isOnline);
   const [syncing, setSyncing] = useState(false);
   const submittedRef = useRef(false);
   const activeRef = useRef<ActiveStudentExam | null>(null);
@@ -93,7 +93,7 @@ export default function StudentExamPage({ student }: { student: StudentProfile }
   }, [student.ownerUid]);
 
   const syncPending = async () => {
-    if (!navigator.onLine || syncing) return;
+    if (!isOnline || syncing) return;
     setSyncing(true);
     try {
       const pending = await readOfflineRecords<PendingStudentSubmit>(pendingPrefix);
@@ -195,7 +195,7 @@ export default function StudentExamPage({ student }: { student: StudentProfile }
       autoSubmitted,
     };
     try {
-      if (navigator.onLine) {
+      if (isOnline) {
         const graded = await submitStudentExam(current.exam.id, current.answers);
         setResult({ exam: current.exam, result: graded, pending: false });
         await saveOfflineRecord(completionPrefix + current.exam.id, { examId: current.exam.id, submittedAt: pending.submittedAt, result: graded });
