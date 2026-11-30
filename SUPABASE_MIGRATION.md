@@ -74,3 +74,41 @@ Repo **Simpatik for Students** dan **Simpatik for Counseling** akan memakai proj
 ## Advisor Supabase
 
 Setelah migrasi 005, 006, dan 007, Security/Performance Advisor tidak menunjukkan temuan ERROR atau WARN. INFO `RLS enabled no policy` pada rate-limit private table dan tabel Google Forms server-only adalah disengaja (service-role/Edge Function saja). INFO `unused index` terjadi karena tabel data masih kosong dan index belum terpakai; jangan hapus massal sebelum aplikasi berjalan dengan data nyata.
+
+
+## Perkembangan migrasi ujian (Tahap 3, masih berlangsung)
+
+- `student-exam` Edge Function telah dideploy dengan JWT verification. Siswa mengambil daftar ujian sesuai kelas, memulai/melanjutkan attempt, menyimpan jawaban, dan submit. Fungsi server mengambil snapshot kunci dan menghitung nilai; response siswa tidak menyertakan kunci.
+- `admin-exam-grading` Edge Function telah dideploy dengan JWT verification dan pemeriksaan role dari tabel `profil`. Digunakan untuk pemeriksaan ulang nilai staf.
+- Halaman `ExamPage` mulai memakai repository Supabase untuk bank soal, paket ujian, hasil, ekspor, dan regrade. Data ujian realtime publication ditambahkan untuk tabel bank soal, ujian, snapshot, peserta, jawaban.
+- Portal siswa SIMPATIK exam memakai `StudentExamPage` dan Edge Function; link ujian mengarah ke portal siswa. Mode offline menyimpan jawaban lokal; nilai server belum tersedia sampai sinkronisasi. Bila submission offline terlambat setelah deadline, server hanya menilai jawaban yang sempat tersimpan di server (perlu tiket offline aman untuk mendukung penuh).
+- Google Form admin page dan portal siswa mulai menggunakan Edge Functions `google-form-admin` dan `google-form-student`. Tabel server-only tetap tanpa policy client.
+- `google-form-webhook` Edge Function telah dideploy dengan `verify_jwt=false`, tetapi memerlukan secret webhook yang harus dipasang pemilik. Fungsi SQL private `consume_google_form_result` menyimpan hasil dan mengonsumsi token secara atomik; hasil tetap tersimpan bila metadata ujian dihapus.
+- `apps-script/Code.gs` telah diganti dengan trigger `onFormSubmit` yang mengirim score/total dan token peserta ke Supabase webhook. Script belum dipasang atau diuji pada Form Google sebenarnya.
+- Migrasi 007 melengkapi metadata bank soal/ujian dan kontrol peserta, 008 mengaktifkan realtime pada tabel ujian, 009 mempertahankan hasil Google Form ketika exam dihapus, dan 010 menambahkan konsumsi webhook atomik.
+- **Masih belum selesai:** build/test terakhir belum lulus setelah perubahan ujian; login/akses admin/guru, create exam, submit/grade, Google Form webhook, Apps Script trigger, serta offline submit belum diuji end-to-end dengan data siswa nyata.
+
+## Manual setup Google Forms webhook (pemilik)
+
+1. Supabase Dashboard → Edge Functions → Secrets: buat secret `GOOGLE_FORM_WEBHOOK_SECRET` (string acak panjang, jangan gunakan password akun). Secret ini tidak boleh ada di kode frontend.
+2. Buka Apps Script project yang terikat pada Google Form kuis. Ganti `Code.gs` dengan versi repo branch `supabase-data-migration`.
+3. Apps Script → Project Settings → Script Properties, tambahkan:
+   - `SUPABASE_WEBHOOK_URL` = `https://kionzmyjgcjxbzuxacfp.supabase.co/functions/v1/google-form-webhook`
+   - `SIMPATIK_WEBHOOK_SECRET` = secret yang sama dengan langkah 1
+   - `TOKEN_ITEM_TITLE` = kata pada judul field token peserta (default: `token peserta`)
+4. Pastikan Google Form adalah Quiz dan field token peserta sudah dibuat dengan prefill marker `SIMPATIK_CODE_PREFILL` pada tautan yang disimpan di SIMPATIK.
+5. Apps Script pilih fungsi `installFormSubmitTrigger` → Run, izinkan akses. Trigger `onFormSubmit` akan dibuat. Ulangi untuk setiap Form jika masing-masing memiliki Script project sendiri.
+6. Lakukan ujian percobaan dengan siswa uji yang disetujui. Pastikan hasil masuk ke tabel `google_form_results` dan peserta tidak dapat mengirim ulang token.
+
+## Edge Functions ujian yang dideploy
+
+| Function | JWT | Akses |
+|---|---|---|
+| `student-login` | false | Login siswa NISN + tanggal lahir, validasi di fungsi |
+| `student-registration` | false | Pendaftaran/pembaruan pendaftar siswa yang aman |
+| `student-exam` | true | Daftar, mulai, simpan, submit, hasil ujian SIMPATIK; penilaian server |
+| `admin-exam-grading` | true | Regrade oleh staf |
+| `google-form-admin` | true | CRUD, kontrol peserta, hasil Ujian Form oleh staf |
+| `google-form-student` | true | Daftar ujian siswa, token, status |
+| `google-form-webhook` | false | Hasil Google Form melalui shared secret; secret belum diset pemilik |
+
