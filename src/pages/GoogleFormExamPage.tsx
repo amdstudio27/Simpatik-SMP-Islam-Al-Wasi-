@@ -233,65 +233,32 @@ export const GoogleFormExamPage: React.FC = () => {
     participantControls.find(item => item.examId === examId && item.studentId === studentId);
 
   const toggleParticipantRestriction = async (exam: FormExam, student: ParticipantStudent) => {
-    const controlId = exam.id + '_' + student.id;
-    if (pendingParticipantControlId) return;
-    setPendingParticipantControlId(controlId);
-    setNotice('');
-    try {
-      const controlRef = doc(db, 'googleFormExamParticipants', controlId);
-      const latestSnapshot = await getDoc(controlRef);
-      const latestControl = latestSnapshot.exists()
-        ? latestSnapshot.data() as Partial<ExamParticipantControl>
-        : participantControl(exam.id, student.id);
-      const blocked = !Boolean(latestControl?.blocked);
-      await setDoc(controlRef, {
-        examId: exam.id, studentId: student.id, studentName: student.name || '',
-        classLevel: getClassLevel(student.className) || exam.classLevel,
-        blocked, resetVersion: latestControl?.resetVersion || 0, updatedAt: new Date().toISOString(),
-        updatedBy: firebaseUser?.uid || ''
-      }, { merge: true });
-      setNotice(blocked ? 'Berhasil: peserta dibatasi dari ujian ini.' : 'Berhasil: akses peserta dibuka kembali.');
-    } catch (error) {
-      console.error('Gagal mengubah pembatasan peserta:', error);
-      const errorCode = (error as { code?: string })?.code || '';
-      setNotice(errorCode === 'permission-denied'
-        ? 'Gagal: akun guru tidak memiliki izin untuk mengubah kontrol peserta pada Firestore.'
-        : 'Gagal menyimpan pembatasan peserta. Periksa koneksi internet, lalu coba lagi.');
-    } finally {
-      setPendingParticipantControlId('');
-    }
+    const controlId=exam.id+'_'+student.id;
+    if(pendingParticipantControlId)return;
+    setPendingParticipantControlId(controlId);setNotice('');
+    try{
+      const control=participantControl(exam.id,student.id);
+      await setGoogleFormParticipantControl(exam.id,student.id,control?.blocked?'unblock':'block');
+      const refreshed=await loadGoogleFormParticipantControls(exam.id);
+      setParticipantControls((refreshed.participants||[]).map(row=>({id:row.exam_id+'_'+row.student_id,examId:row.exam_id,studentId:String(row.student_id),blocked:row.blocked,resetVersion:row.reset_version,ownerUid:row.owner_uid,startedAt:row.started_at,completedAt:row.completed_at} as ExamParticipantControl)));
+      setNotice(control?.blocked?'Akses peserta dibuka kembali.':'Peserta berhasil dibatasi dari ujian ini.');
+    }catch(error){setNotice(error instanceof Error?error.message:'Kontrol peserta gagal disimpan.');}
+    finally{setPendingParticipantControlId('');}
   };
 
   const restartParticipant = async (exam: FormExam, student: ParticipantStudent) => {
-    const controlId = exam.id + '_' + student.id;
-    if (pendingParticipantControlId) return;
-    if (!window.confirm('Reset status pengerjaan ' + (student.name || 'siswa') + ' untuk ujian ini? Siswa dapat memulai ulang, tetapi respons Google Form yang sudah dikirim tidak dihapus.')) return;
-    setPendingParticipantControlId(controlId);
-    setNotice('');
-    try {
-      const controlRef = doc(db, 'googleFormExamParticipants', controlId);
-      const latestSnapshot = await getDoc(controlRef);
-      const latestControl = latestSnapshot.exists()
-        ? latestSnapshot.data() as Partial<ExamParticipantControl>
-        : participantControl(exam.id, student.id);
-      await setDoc(controlRef, {
-        examId: exam.id, studentId: student.id, studentName: student.name || '',
-        classLevel: getClassLevel(student.className) || exam.classLevel,
-        blocked: Boolean(latestControl?.blocked),
-        resetVersion: Number(latestControl?.resetVersion || 0) + 1,
-        completedAt: null,
-        updatedAt: new Date().toISOString(), updatedBy: firebaseUser?.uid || ''
-      }, { merge: true });
-      setNotice('Status pengerjaan siswa direset. Siswa dapat memulai ujian kembali.');
-    } catch (error) {
-      console.error('Gagal mereset peserta:', error);
-      const errorCode = (error as { code?: string })?.code || '';
-      setNotice(errorCode === 'permission-denied'
-        ? 'Gagal: akun guru tidak memiliki izin untuk mereset kontrol peserta pada Firestore.'
-        : 'Status pengerjaan belum dapat direset. Periksa koneksi internet dan coba lagi.');
-    } finally {
-      setPendingParticipantControlId('');
-    }
+    const controlId=exam.id+'_'+student.id;
+    if(pendingParticipantControlId)return;
+    if(!window.confirm('Reset status pengerjaan '+(student.name||'siswa')+' untuk ujian ini? Hasil lama untuk peserta ini dihapus agar dapat memulai kembali.'))return;
+    setPendingParticipantControlId(controlId);setNotice('');
+    try{
+      await setGoogleFormParticipantControl(exam.id,student.id,'reset');
+      const refreshed=await loadGoogleFormParticipantControls(exam.id);
+      setParticipantControls((refreshed.participants||[]).map(row=>({id:row.exam_id+'_'+row.student_id,examId:row.exam_id,studentId:String(row.student_id),blocked:row.blocked,resetVersion:row.reset_version,ownerUid:row.owner_uid,startedAt:row.started_at,completedAt:row.completed_at} as ExamParticipantControl)));
+      setResults(current=>current.filter(row=>!(row.examId===exam.id&&row.studentId===student.id)));
+      setNotice('Status pengerjaan siswa direset. Siswa dapat memulai kembali.');
+    }catch(error){setNotice(error instanceof Error?error.message:'Status pengerjaan belum dapat direset.');}
+    finally{setPendingParticipantControlId('');}
   };
 
   const validFormUrl = useMemo(() => getGoogleFormUrl(draft.formUrl), [draft.formUrl]);
