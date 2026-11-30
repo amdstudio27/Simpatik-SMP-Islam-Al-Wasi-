@@ -4,12 +4,12 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Version resmi (contoh V1.0)"
+        description: "Versi resmi (contoh V1.0)"
         required: true
         type: string
       notes:
-        description: "Catatan versi resmi"
-        required: true
+        description: "Catatan versi (boleh dikosongkan)"
+        required: false
         type: string
 
 permissions:
@@ -36,7 +36,7 @@ jobs:
           VERSION: ${{ inputs.version }}
         run: |
           set -euo pipefail
-          if [[ ! "$VERSION" =~ ^V[0-9]+(\.[0-9]+)*$ ]]; then
+          if [[ ! "$VERSION" =~ ^V[0-9]+(\\.[0-9]+)*$ ]]; then
             echo "Format versi salah. Gunakan V1.0, V1.1, V2.0, dan seterusnya."
             exit 1
           fi
@@ -47,22 +47,15 @@ jobs:
             exit 1
           fi
           SOURCE_SHA="$(git rev-parse origin/main)"
-          if [[ -d "versions/$VERSION" ]]; then
-            if [[ ! -f "versions/$VERSION/VERSION-INFO.md" ]]; then
-              echo "Folder versi sudah ada tetapi metadata tidak lengkap. Dihentikan untuk pemeriksaan manual."
-              exit 1
-            fi
-            echo "snapshot_exists=true" >> "$GITHUB_OUTPUT"
-            echo "source_sha=existing" >> "$GITHUB_OUTPUT"
-          else
-            echo "snapshot_exists=false" >> "$GITHUB_OUTPUT"
-            echo "source_sha=$SOURCE_SHA" >> "$GITHUB_OUTPUT"
+          if [[ -e "versions/$VERSION" ]]; then
+            echo "Folder versi $VERSION sudah ada. Proses dihentikan agar tidak menimpa arsip."
+            exit 1
           fi
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "source_sha=$SOURCE_SHA" >> "$GITHUB_OUTPUT"
 
-      - name: Create snapshot from exact source commit
-        if: steps.prepare.outputs.snapshot_exists == 'false'
+      - name: Archive exact source commit without old version archives
         shell: bash
         env:
           VERSION: ${{ steps.prepare.outputs.version }}
@@ -70,9 +63,11 @@ jobs:
           NOTES: ${{ inputs.notes }}
         run: |
           set -euo pipefail
+          TMP_SOURCE="$(mktemp -d)"
           DEST="versions/$VERSION"
           mkdir -p "$DEST"
-          git archive "$SOURCE_SHA" -- . ':(exclude)versions' ':(exclude)versions/**' | tar -x -C "$DEST"
+          git archive "$SOURCE_SHA" | tar -x -C "$TMP_SOURCE"
+          rsync -a --exclude='versions/' "$TMP_SOURCE/" "$DEST/"
           cat > "$DEST/VERSION-INFO.md" <<EOF
           # SIMPATIK Official Version $VERSION
 
@@ -82,11 +77,10 @@ jobs:
 
           ## Release notes
 
-          $NOTES
+          ${NOTES:-Tidak ada catatan tambahan.}
           EOF
 
       - name: Commit snapshot to main
-        if: steps.prepare.outputs.snapshot_exists == 'false'
         shell: bash
         env:
           VERSION: ${{ steps.prepare.outputs.version }}
@@ -99,12 +93,12 @@ jobs:
           git commit -m "Archive official SIMPATIK $VERSION"
           git fetch origin main
           if [[ "$(git rev-parse origin/main)" != "$SOURCE_SHA" ]]; then
-            echo "main berubah saat snapshot dibuat. Push dibatalkan demi keamanan."
+            echo "main berubah selama snapshot dibuat. Push dibatalkan untuk melindungi perubahan terbaru."
             exit 1
           fi
           git push origin HEAD:main
 
-      - name: Verify snapshot exists on remote main
+      - name: Verify snapshot on remote main
         shell: bash
         env:
           VERSION: ${{ steps.prepare.outputs.version }}
@@ -113,7 +107,8 @@ jobs:
           git fetch origin main
           git checkout origin/main
           test -f "versions/$VERSION/VERSION-INFO.md"
-          echo "Snapshot arsip terverifikasi di main."
+          test -d "versions/$VERSION"
+          echo "Snapshot arsip terverifikasi."
 
       - name: Create and push official tag
         shell: bash
@@ -133,4 +128,4 @@ jobs:
           NOTES: ${{ inputs.notes }}
         run: |
           set -euo pipefail
-          gh release create "$TAG" --title "SIMPATIK $VERSION" --notes "$NOTES"
+          gh release create "$TAG" --title "SIMPATIK $VERSION" --notes "${NOTES:-Tidak ada catatan tambahan.}"
