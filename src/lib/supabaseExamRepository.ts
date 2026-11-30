@@ -165,7 +165,7 @@ export async function insertSupabaseExamQuestion(input: {
 }
 
 export async function insertSupabaseExam(input: {
-  title: string; subject: string; className: string; academicYear: string; semester: string;
+  title: string; examType: string; subject: string; className: string; academicYear: string; semester: string;
   duration: number; questionIds: string[]; questions: ExamBankQuestion[]; ownerUid: string;
 }) {
   const [subjectRow, classRow, yearRow] = await Promise.all([
@@ -181,7 +181,7 @@ export async function insertSupabaseExam(input: {
   if (!selected.length) throw new Error('Pilih minimal satu soal.');
   const { data: exam, error: examError } = await supabase.from('ujian').insert({
     judul: input.title,
-    jenis: input.title,
+    jenis: input.examType,
     mode: 'simpatik',
     tahun_ajaran_id: yearRow.data.id,
     semester: input.semester,
