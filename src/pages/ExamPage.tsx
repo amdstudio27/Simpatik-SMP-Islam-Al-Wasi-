@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import * as XLSX from 'xlsx';
-import { addDoc, collection, deleteDoc, doc, getDoc, getDocs, onSnapshot, query, setDoc, updateDoc, where } from 'firebase/firestore';
+import { supabase } from '../lib/supabase';
+import { loadSupabaseExamTeacherData, insertSupabaseExamQuestion, insertSupabaseExam, setSupabaseExamStatus, deleteSupabaseExam } from '../lib/supabaseExamRepository';
 import { deleteOfflineRecord, readOfflineRecord, readOfflineRecords, saveOfflineRecord } from '../lib/examOffline';
 import {
   buildAttemptCreatePayload,
@@ -11,9 +12,7 @@ import {
   normalizeStudentAnswerIndex,
   type AnswerKeyRecord,
 } from '../lib/examGrading';
-import { signInAnonymously, signOut } from 'firebase/auth';
 import { BookOpen, Clock3, Plus, ClipboardList, Trophy, ArrowLeft, ChevronRight, CheckCircle2, Link as LinkIcon, Play, Save, Copy, ExternalLink, RefreshCw, FileSpreadsheet, Archive, Trash2, RotateCcw } from 'lucide-react';
-import { db, auth } from '../firebase/config';
 import { useData } from '../context/DataContext';
 import { getClassLevel, SCHOOL_CLASSES } from '../lib/classes';
 import { useAuth } from '../context/AuthContext';
@@ -40,7 +39,7 @@ function classDisplayName(value: string) {
   return labels[level] || value.trim();
 }
 export const ExamPage: React.FC<{ onBack?: () => void; studentMode?: boolean; hideBanner?: boolean }> = ({ onBack, studentMode = false, hideBanner = false }) => {
-  const { classes, settings } = useData();
+  const { classes, settings, students } = useData();
   const { firebaseUser, currentUser } = useAuth();
   const isVerifiedExamAdmin = firebaseUser?.email?.toLowerCase() === 'amiruddin@smpialwasi-maros.sch.id';
   const canManageExamQuestions = Boolean(firebaseUser && !firebaseUser.isAnonymous && ['super_admin', 'kepala_sekolah', 'operator', 'guru', 'wali_kelas'].includes(currentUser?.role || ''));
@@ -100,140 +99,68 @@ export const ExamPage: React.FC<{ onBack?: () => void; studentMode?: boolean; hi
 
   useEffect(() => {
     let active = true;
-    let unQ = () => {};
-    let unE = () => {};
-    let unA = () => {};
-    let unS = () => {};
+    let channel: ReturnType<typeof supabase.channel> | null = null;
     const setNetwork = () => setIsOnline(navigator.onLine);
-    window.addEventListener('online', setNetwork);
-    window.addEventListener('offline', setNetwork);
-
-    const initialize = async () => {
+    const load = async () => {
       try {
-        const [cachedQuestions, cachedExams, session, cachedIdentity, cachedBundle] = await Promise.all([
-          readOfflineRecord<Question[]>('cache:questions'),
-          readOfflineRecord<Exam[]>('cache:exams'),
-          readOfflineRecord<any>('session:active'),
-          readOfflineRecord<any>('student:identity'),
-          linkedExamId ? readOfflineRecord<any>('cache:exam:' + linkedExamId) : Promise.resolve(null)
-        ]);
-        if (!active) return;
-        if (linkedExamId) setSection('student');
-        if (cachedQuestions) setQuestions(cachedQuestions);
-        if (cachedExams) setExams(cachedExams);
-        if (cachedBundle?.exam && Array.isArray(cachedBundle.questions)) {
-          setExams(current => current.some(item => item.id === cachedBundle.exam.id) ? current : [...current, cachedBundle.exam]);
-          setQuestions(current => [...current.filter(item => !cachedBundle.questions.some((q: Question) => q.id === item.id)), ...cachedBundle.questions]);
+        if (!navigator.onLine) {
+          const [cachedQuestions,cachedExams] = await Promise.all([
+            readOfflineRecord<Question[]>('cache:questions'),
+            readOfflineRecord<Exam[]>('cache:exams'),
+          ]);
+          if (active && cachedQuestions) setQuestions(cachedQuestions);
+          if (active && cachedExams) setExams(cachedExams);
+          if (active && cachedQuestions?.length && cachedExams?.length) setOfflineReady(true);
+          if (active) setMessage('Offline: data ujian yang tersimpan di perangkat ditampilkan. Hasil terbaru akan dimuat saat internet kembali.');
+          return;
         }
-        if (!studentMode && session?.exam && session?.attemptId && session?.deadlineAt && (!linkedExamId || session.exam.id === linkedExamId)) {
-          setActiveExam(session.exam);
-          setAnswers(session.answers || {});
-          setStudentAnswerKeys(session.studentAnswerKeys || await readOfflineRecord<Record<string, AnswerKeyRecord | null>>('exam:keys:' + session.exam.id) || {});
-          setStudentGrade(await readOfflineRecord<any>('grade:' + session.attemptId));
-          setAttemptId(session.attemptId);
-          setOwnerUid(session.ownerUid || '');
-          setStartedAt(session.startedAt || new Date(session.deadlineAt - (session.exam?.duration || 60) * 60 * 1000).toISOString());
-          setStudentId(session.studentId || '');
-          setVerifiedStudentName(session.studentName || cachedIdentity?.studentName || '');
-          setStudentClass(session.className || '');
-          setDeadlineAt(session.deadlineAt);
-          setSecondsLeft(Math.max(0, Math.ceil((session.deadlineAt - Date.now()) / 1000)));
-          setSection('take');
-          setMessage('Ujian sebelumnya dipulihkan dari penyimpanan perangkat.');
-        }
-        setOfflineReady(Boolean(cachedQuestions?.length && cachedExams?.length));
-        await auth.authStateReady();
-        let studentClassForQuery = '';
-        let studentClassNameForQuery = '';
-        if (studentMode) {
-          if (!auth.currentUser) {
+        if (!canManageExamQuestions) {
+          if (active) {
             setRosterLoadState('error');
-            setMessage('Sesi siswa belum siap. Kembali ke SIMPATIK for Students dan buka kembali menu ujian tanpa keluar dari akun.');
-            return;
+            setMessage('Akses kelola ujian hanya untuk staf sekolah.');
           }
-          const savedIdentity = localStorage.getItem('simpatik_student_identity');
-          if (!savedIdentity) { setRosterLoadState('error'); setMessage('Sesi siswa tidak ditemukan. Silakan masuk kembali menggunakan NISN.'); return; }
-          const identity = JSON.parse(savedIdentity) as { id: string; name: string; className: string };
-          if (session?.exam?.id && session.studentId === identity.id && session.attemptId) setSavedActiveExamId(session.exam.id);
-          if (!identity.id || !identity.name || !identity.className) { setRosterLoadState('error'); setMessage('Identitas siswa tidak valid. Silakan masuk kembali.'); return; }
-          studentClassForQuery = identity.className.trim();
-          studentClassNameForQuery = identity.className;
-          const verifiedStudent = { id: identity.id, name: identity.name, className: identity.className, status: 'Aktif' };
-          setExamStudents([verifiedStudent]); setStudentId(verifiedStudent.id); setSelectedRosterStudentId(verifiedStudent.id);
-          setStudentClass(verifiedStudent.className); setVerifiedStudentName(verifiedStudent.name); setRosterLoadState('ready');
+          return;
         }
-        if (cachedIdentity && !studentMode && auth.currentUser?.uid === cachedIdentity.ownerUid) {
-          setStudentId(cachedIdentity.studentId || '');
-          setSelectedRosterStudentId(cachedIdentity.studentId || '');
-          setStudentClass(cachedIdentity.className || '');
-          setVerifiedStudentName(cachedIdentity.studentName || '');
-        }
-        if (!navigator.onLine) { setRosterLoadState('error'); setMessage('Daftar siswa belum tersedia saat offline. Hubungkan internet dan hubungi admin sekolah.'); return; }
-
-        if (!studentMode && !isVerifiedExamAdmin && !auth.currentUser) await signInAnonymously(auth);
-        if (!active || !auth.currentUser) return;
-
+        const data = await loadSupabaseExamTeacherData();
         if (!active) return;
-
-        if (!studentMode) {
-          unS = onSnapshot(collection(db, 'studentExamDirectory'), snap => {
-            const rows = snap.docs.map(d => ({ ...d.data(), id: d.id } as ExamStudent));
-            const validRows = rows.filter(s => s.name && s.className && s.status === 'Aktif');
-            setExamStudents(validRows);
-            setRosterLoadState(validRows.length ? 'ready' : 'empty');
-            if (!validRows.length) setMessage('Daftar siswa belum tersedia. Hubungi admin sekolah.');
-            else setMessage('');
-          }, e => {
-            console.error('Gagal memuat direktori siswa:', e);
-            setExamStudents([]);
-            setRosterLoadState('error');
-            setMessage('Daftar siswa belum tersedia. Hubungi admin sekolah.');
-          });
-  
-        }
-        
-        const questionsSource = studentMode ? query(collection(db, 'examPublicQuestions'), where('className', '==', studentClassNameForQuery)) : collection(db, 'examPublicQuestions');
-        unQ = onSnapshot(questionsSource, snap => {
-          const rows = snap.docs.map(d => ({ ...d.data(), id: d.id, answer: undefined } as Question));
-          setQuestions(rows);
-          setOfflineReady(true);
-          void saveOfflineRecord('cache:questions', rows);
-        }, e => setMessage('Bank soal belum dapat dibaca: ' + e.message));
-
-        const examsSource = canManageExamQuestions
-          ? collection(db, 'exams')
-          : studentMode
-            ? query(collection(db, 'exams'), where('status', '==', 'Aktif'), where('className', '==', studentClassForQuery))
-            : query(collection(db, 'exams'), where('status', '==', 'Aktif'));
-        unE = onSnapshot(examsSource, snap => {
-          const rows = snap.docs.map(d => ({ ...d.data(), id: d.id } as Exam));
-          setExams(rows);
-          setOfflineReady(true);
-          void saveOfflineRecord('cache:exams', rows);
-        }, e => setMessage('Data ujian belum dapat dibaca: ' + e.message));
-
-        if (canManageExamQuestions) {
-          unA = onSnapshot(collection(db, 'examAttempts'), snap => {
-            setAttempts(snap.docs.map(d => ({ ...d.data(), id: d.id } as Attempt)));
-          }, e => console.warn(e));
-        }
-      } catch (e) {
-        console.warn('Persiapan akses ujian:', e);
-        if (active) { setRosterLoadState('error'); setMessage('Daftar siswa belum tersedia. Hubungi admin sekolah dan periksa koneksi internet.'); }
+        setQuestions(data.questions);
+        setExams(data.exams);
+        setAttempts(data.attempts);
+        const activeStudents = students.filter(item => item.status === 'Aktif' && item.name && item.className).map(item => ({id:String(item.id),name:item.name,className:item.className,status:item.status}));
+        setExamStudents(activeStudents);
+        setRosterLoadState(activeStudents.length ? 'ready' : 'empty');
+        setOfflineReady(true);
+        setMessage('');
+        await Promise.all([
+          saveOfflineRecord('cache:questions',data.questions),
+          saveOfflineRecord('cache:exams',data.exams),
+        ]);
+      } catch (error) {
+        console.error('Memuat data ujian Supabase:',error);
+        if (active) setMessage(error instanceof Error ? error.message : 'Data ujian belum dapat dimuat.');
       }
     };
-
-    void initialize();
+    const onNetwork = () => { setNetwork(); if(navigator.onLine) void load(); };
+    window.addEventListener('online',onNetwork);
+    window.addEventListener('offline',onNetwork);
+    window.addEventListener('focus',()=>{if(navigator.onLine)void load();});
+    void load();
+    if(canManageExamQuestions) {
+      channel = supabase.channel('simpatik-exam-teacher-data')
+        .on('postgres_changes',{event:'*',schema:'public',table:'bank_soal'},()=>void load())
+        .on('postgres_changes',{event:'*',schema:'public',table:'ujian'},()=>void load())
+        .on('postgres_changes',{event:'*',schema:'public',table:'ujian_soal'},()=>void load())
+        .on('postgres_changes',{event:'*',schema:'public',table:'ujian_peserta'},()=>void load())
+        .on('postgres_changes',{event:'*',schema:'public',table:'ujian_jawaban'},()=>void load())
+        .subscribe();
+    }
     return () => {
       active = false;
-      window.removeEventListener('online', setNetwork);
-      window.removeEventListener('offline', setNetwork);
-      unQ();
-      unE();
-      unA();
-      unS();
+      window.removeEventListener('online',onNetwork);
+      window.removeEventListener('offline',onNetwork);
+      channel?.unsubscribe();
     };
-  }, [isVerifiedExamAdmin, canManageExamQuestions, studentMode]);
+  }, [canManageExamQuestions, students, studentMode]);
 
 
 
