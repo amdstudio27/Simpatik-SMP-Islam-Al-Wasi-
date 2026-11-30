@@ -4,7 +4,7 @@ import {
   GraduationCap, KeyRound, LogOut, ShieldCheck, UserRound,
   UserSquare2
 } from 'lucide-react';
-import { supabase } from '../lib/supabase';
+import { supabaseStudent } from '../lib/supabase';
 import { normalizeStudentNisn } from '../lib/studentLookup';
 import { getClassDisplayName } from '../lib/classes';
 import {
@@ -67,7 +67,7 @@ export const StudentPortalPage: React.FC = () => {
         return;
       }
       try {
-        const { data, error } = await supabase
+        const { data, error } = await supabaseStudent
           .from('siswa')
           .select('id,user_id,nama,nis,nisn,jenis_kelamin,status,kelas:kelas(nama)')
           .eq('user_id', user.id)
@@ -101,11 +101,11 @@ export const StudentPortalPage: React.FC = () => {
       }
     };
 
-    const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: authListener } = supabaseStudent.auth.onAuthStateChange((_event, session) => {
       // Hindari deadlock Supabase Auth: query data dijalankan setelah callback selesai.
       setTimeout(() => { void restore(session?.user ?? null); }, 0);
     });
-    void supabase.auth.getSession().then(({ data }) => restore(data.session?.user ?? null));
+    void supabaseStudent.auth.getSession().then(({ data }) => restore(data.session?.user ?? null));
     return () => {
       alive = false;
       authListener.subscription.unsubscribe();
@@ -127,14 +127,14 @@ export const StudentPortalPage: React.FC = () => {
     setMessage('');
     try {
       // Portal siswa memakai sesi terpisah dari login staf pada browser yang sama.
-      await supabase.auth.signOut({ scope: 'local' });
-      const { data, error } = await supabase.functions.invoke('student-login', {
+      await supabaseStudent.auth.signOut({ scope: 'local' });
+      const { data, error } = await supabaseStudent.functions.invoke('student-login', {
         body: { nisn: normalizedNisn, tanggalLahir },
       });
       if (error || !data?.token_hash || !data?.siswa) {
         throw new Error('NISN atau tanggal lahir tidak sesuai, atau akun belum disetujui.');
       }
-      const { data: verified, error: verifyError } = await supabase.auth.verifyOtp({
+      const { data: verified, error: verifyError } = await supabaseStudent.auth.verifyOtp({
         token_hash: String(data.token_hash),
         type: 'magiclink',
       });
@@ -148,7 +148,7 @@ export const StudentPortalPage: React.FC = () => {
         studentRow: { ...data.siswa, user_id: verified.user.id, status: 'disetujui' },
       });
       if (!profile) {
-        await supabase.auth.signOut({ scope: 'local' });
+        await supabaseStudent.auth.signOut({ scope: 'local' });
         throw new Error('Identitas siswa tidak cocok. Hubungi admin sekolah.');
       }
       localStorage.setItem('simpatik_student_identity', JSON.stringify(profile));
@@ -168,7 +168,7 @@ export const StudentPortalPage: React.FC = () => {
     localStorage.removeItem('simpatik_student_identity');
     setStudent(null);
     setStudentSession(false);
-    void supabase.auth.signOut({ scope: 'local' });
+    void supabaseStudent.auth.signOut({ scope: 'local' });
   };
 
   if (view === 'register') return (
