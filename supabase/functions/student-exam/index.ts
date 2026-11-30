@@ -106,8 +106,8 @@ Deno.serve(async (req: Request) => {
     .eq('kelas_id', student.kelas_id)
     .maybeSingle();
   if (examError || !exam) return errorMessage('Ujian tidak ditemukan untuk kelas siswa.', 404);
-  if (exam.status !== 'aktif') return errorMessage('Ujian belum aktif.', 403);
-  if (!timeValid(exam, now)) return errorMessage('Ujian di luar jadwal.', 403);
+  if (action === 'start' && exam.status !== 'aktif') return errorMessage('Ujian belum aktif.', 403);
+  if (action === 'start' && !timeValid(exam, now)) return errorMessage('Ujian di luar jadwal.', 403);
 
   const { data: questions, error: questionsError } = await admin
     .from('ujian_soal')
@@ -152,7 +152,14 @@ Deno.serve(async (req: Request) => {
       owner_uid: user.id,
       mulai_at: started,
       reset_version: Number(existingParticipant?.reset_version || 0),
-      kontrol: { ...(existingParticipant?.kontrol || {}), blocked: false },
+      kontrol: { ...(existingParticipant?.kontrol || {}), blocked: false, autoSubmitted: false },
+      selesai_at: null,
+      skor: null,
+      total: null,
+      percent: null,
+      grading_issue: null,
+      graded_at: null,
+      submit_payload: null,
       updated_at: new Date(now).toISOString(),
     };
     let participantId = existingParticipant?.id;
