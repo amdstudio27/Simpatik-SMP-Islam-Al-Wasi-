@@ -82,6 +82,9 @@ Deno.serve(async (req: Request) => {
   if (!siswa || siswa.status !== 'disetujui') return json({ error: GAGAL }, 401);
   if (siswa.tanggal_lahir && siswa.tanggal_lahir !== tanggalLahir) return json({ error: GAGAL }, 401);
 
+  const classInfo = Array.isArray(siswa.kelas) ? siswa.kelas[0] : siswa.kelas;
+  if (!classInfo?.nama) return json({ error: 'Data kelas siswa belum lengkap. Hubungi admin sekolah.' }, 409);
+
   const email = `${nisn}@siswa.simpatik.invalid`;
   let authUser: { id: string; email?: string | null; app_metadata?: Record<string, unknown> } | null = null;
 
@@ -130,28 +133,38 @@ Deno.serve(async (req: Request) => {
   }
 
   if (!siswa.user_id) {
-    const { error: linkStudentError } = await admin
+    const { data: linked, error: linkStudentError } = await admin
       .from('siswa')
       .update({ user_id: authUser.id })
       .eq('id', siswa.id)
-      .is('user_id', null);
+      .is('user_id', null)
+      .select('user_id')
+      .maybeSingle();
     if (linkStudentError) {
       console.error('Menghubungkan akun ke data siswa gagal:', linkStudentError.message);
       return json({ error: 'Gagal menghubungkan akun. Hubungi admin sekolah.' }, 500);
     }
+    if (!linked) {
+      const { data: currentLink, error: currentLinkError } = await admin.from('siswa').select('user_id').eq('id', siswa.id).maybeSingle();
+      if (currentLinkError || currentLink?.user_id !== authUser.id) {
+        console.error('Akun siswa sudah terhubung ke pengguna lain atau gagal diverifikasi.');
+        return json({ error: GAGAL }, 401);
+      }
+    }
   }
 
-  const classInfo = Array.isArray(siswa.kelas) ? siswa.kelas[0] : siswa.kelas;
   return json({
     token_hash: tokenHash,
     type: 'magiclink',
     siswa: {
       id: String(siswa.id),
+      user_id: authUser.id,
+      status: 'disetujui',
       name: siswa.nama,
       nis: siswa.nis ?? '',
       nisn: siswa.nisn ?? '',
       gender: siswa.jenis_kelamin ?? '',
-      className: classInfo?.nama ?? '',
+      className: classInfo.nama,
     },
   });
 });
