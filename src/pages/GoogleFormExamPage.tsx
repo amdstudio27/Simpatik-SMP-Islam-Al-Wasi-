@@ -292,55 +292,50 @@ export const GoogleFormExamPage: React.FC = () => {
 
   const saveExam = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (!canManage || !draft.examType || (draft.examType === 'Lainnya' && !draft.title.trim()) || !draft.subject || !draft.className || !validFormUrl) {
-      setNotice('Lengkapi nama ujian, pilihan mata pelajaran atau Tanpa Mata Pelajaran, kelas, dan tautan Google Form yang valid.');
-      return;
+    if(!canManage||!draft.examType||(draft.examType==='Lainnya'&&!draft.title.trim())||!draft.subject||!draft.className||!validFormUrl){
+      setNotice('Lengkapi nama ujian, pilihan mata pelajaran atau Tanpa Mata Pelajaran, kelas, dan tautan Google Form yang valid.');return;
     }
-    if (draft.enableSchedule && draft.startAt && draft.endAt && new Date(draft.endAt) <= new Date(draft.startAt)) {
-      setNotice('Waktu selesai harus lebih akhir daripada waktu mulai.');
-      return;
+    if(draft.enableSchedule&&draft.startAt&&draft.endAt&&new Date(draft.endAt)<=new Date(draft.startAt)){
+      setNotice('Waktu selesai harus lebih akhir daripada waktu mulai.');return;
     }
-    setSaving(true);
-    setNotice('');
-    const payload = {
-      title: draft.examType === 'Lainnya' ? draft.title.trim() : draft.examType,
-      examType: draft.examType,
-      subject: draft.subject === NO_SUBJECT ? '' : draft.subject,
-      className: getClassDisplayName(draft.className),
-      classLevel: getClassLevel(draft.className),
-      formId: getFormId(validFormUrl),
-      formUrl: validFormUrl,
-      enableSchedule: draft.enableSchedule,
-      startAt: draft.enableSchedule ? draft.startAt : '',
-      endAt: draft.enableSchedule ? draft.endAt : '',
-      enableCountdown: draft.enableCountdown,
-      duration: Math.max(1, Math.min(300, Number(draft.duration) || 60)),
-      enablePenalty: draft.enablePenalty,
-      penaltyMinutes: 3,
-      status: draft.status,
-      updatedAt: new Date().toISOString(),
-      updatedBy: firebaseUser?.uid || '',
+    setSaving(true);setNotice('');
+    const payload={
+      id:editingId||undefined,
+      title:draft.examType==='Lainnya'?draft.title.trim():draft.examType,
+      examType:draft.examType,
+      subject:draft.subject===NO_SUBJECT?'':draft.subject,
+      className:getClassDisplayName(draft.className),
+      classLevel:getClassLevel(draft.className),
+      formId:getFormId(validFormUrl),
+      formUrl:validFormUrl,
+      status:draft.status,
+      startAt:draft.enableSchedule&&draft.startAt?draft.startAt:null,
+      endAt:draft.enableSchedule&&draft.endAt?draft.endAt:null,
+      metadata:{
+        className:getClassDisplayName(draft.className),
+        examType:draft.examType,
+        formUrl:validFormUrl,
+        enableSchedule:draft.enableSchedule,
+        enableCountdown:draft.enableCountdown,
+        duration:Math.max(1,Math.min(300,Number(draft.duration)||60)),
+        enablePenalty:draft.enablePenalty,
+        penaltyMinutes:3,
+        updatedBy:firebaseUser?.uid||'',
+      },
     };
-    try {
-      if (editingId) {
-        await updateDoc(doc(db, 'googleFormExams', editingId), payload);
-        setNotice('Perubahan Ujian Form berhasil disimpan.');
-      } else {
-        await addDoc(collection(db, 'googleFormExams'), {
-          ...payload,
-          createdAt: new Date().toISOString(),
-          createdBy: firebaseUser?.uid || '',
-          teacherName: currentUser?.displayName || currentUser?.email || 'Guru',
-        });
-        setNotice('Ujian Form berhasil dibuat.');
-      }
+    try{
+      const response=await saveGoogleFormExam(payload);
+      const row=response.exam,meta=row.metadata||{};
+      const saved:FormExam={id:row.id,title:row.title,examType:String(meta.examType||draft.examType),subject:row.subject||NO_SUBJECT,
+        className:String(meta.className||row.class_level),classLevel:row.class_level,formId:row.form_id,
+        formUrl:String(meta.formUrl||validFormUrl),enableSchedule:Boolean(meta.enableSchedule),startAt:row.start_at||'',endAt:row.end_at||'',
+        enableCountdown:meta.enableCountdown!==false,duration:Number(meta.duration||60),enablePenalty:Boolean(meta.enablePenalty),penaltyMinutes:Number(meta.penaltyMinutes||3),
+        status:row.status,createdAt:row.created_at,createdBy:String(meta.createdBy||'')};
+      setExams(current=>editingId?current.map(item=>item.id===editingId?saved:item):[saved,...current]);
+      setNotice(editingId?'Perubahan Ujian Form berhasil disimpan.':'Ujian Form berhasil dibuat.');
       resetForm();
-    } catch (error) {
-      console.error('Gagal menyimpan Ujian Form:', error);
-      setNotice('Ujian belum tersimpan. Periksa izin Firestore dan koneksi internet.');
-    } finally {
-      setSaving(false);
-    }
+    }catch(error){console.error('Gagal menyimpan Ujian Form Supabase:',error);setNotice(error instanceof Error?error.message:'Ujian belum tersimpan.');}
+    finally{setSaving(false);}
   };
 
   const editExam = (exam: FormExam) => {
