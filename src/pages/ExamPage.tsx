@@ -417,221 +417,112 @@ export const ExamPage: React.FC<{ onBack?: () => void; studentMode?: boolean; hi
   }, [section, activeExam, finishedResult?.attemptId]);
 
   const startExam = async (exam: Exam) => {
-    const student = examStudents.find(s => s.id === studentId);
-    if (!studentId || !verifiedStudentName) { setMessage('Verifikasi ID Ujian siswa terlebih dahulu.'); return; }
+    const student = examStudents.find(item => item.id === studentId);
+    if (!studentId || !verifiedStudentName) { setMessage('Pilih identitas peserta terlebih dahulu.'); return; }
     const completionKey = 'completion:' + exam.id + ':' + studentId;
     const localCompletion = await readOfflineRecord<any>(completionKey);
     const pendingAttempts = await readOfflineRecords<any>('pending:');
     const localPending = pendingAttempts.find(item => item.examId === exam.id && item.studentId === studentId && item.status === 'Selesai');
-    if (localCompletion || localPending) {
-      setCompletedExamNotice(exam.title);
-      return;
-    }
-    if (!navigator.onLine) { setMessage('Koneksi internet diperlukan untuk memulai ujian. Jika ujian sudah selesai, SIMPATIK akan menampilkan pemberitahuan dari data yang tersimpan di perangkat.'); return; }
-    let examQuestions = exam.questionIds.map(id => questions.find(q => q.id === id)).filter(Boolean) as Question[];
-    if (examQuestions.length !== exam.questionIds.length) {
-      const cachedBundle = await readOfflineRecord<{ exam: Exam; questions: Question[] }>('cache:exam:' + exam.id);
-      if (cachedBundle?.exam?.id === exam.id && cachedBundle.questions?.length === exam.questionIds.length) {
-        examQuestions = cachedBundle.questions;
-        setQuestions(current => [...current.filter(item => !examQuestions.some(q => q.id === item.id)), ...examQuestions]);
-      }
-    }
-    if (examQuestions.length !== exam.questionIds.length) { setMessage('Paket soal belum lengkap tersimpan di perangkat. Hubungkan internet sekali untuk memuat seluruh soal.'); return; }
-    await saveOfflineRecord('cache:exam:' + exam.id, { exam, questions: examQuestions });
-    const loadedKeys: Record<string, AnswerKeyRecord | null> = {};
-    for (const questionId of exam.questionIds) {
-      let key = await readOfflineRecord<AnswerKeyRecord>('exam:key:' + questionId);
-      if ((!key || key.answer === undefined || key.answer === null) && navigator.onLine) {
-        const keySnap = await getDoc(doc(db, 'examAnswerKeys', questionId));
-        if (keySnap.exists()) {
-          key = keySnap.data() as AnswerKeyRecord;
-          await saveOfflineRecord('exam:key:' + questionId, key);
-        }
-      }
-      loadedKeys[questionId] = key || null;
-    }
-    setStudentAnswerKeys(loadedKeys);
-    await saveOfflineRecord('exam:keys:' + exam.id, loadedKeys);
+    if (localCompletion || localPending) { setCompletedExamNotice(exam.title); return; }
+    setSaving(true);
     try {
-      await auth.authStateReady();
-      if (!auth.currentUser) {
-        setMessage('Sesi akun siswa tidak tersedia. Silakan kembali ke SIMPATIK for Students dan pastikan akun masih aktif.');
+      if (studentMode) {
+        if (!isOnline) throw new Error('Koneksi internet diperlukan untuk memulai ujian.');
+        const started = await startStudentExam(exam.id);
+        const studentQuestions: Question[] = started.questions.map(question => ({
+          id: question.id, title: started.exam.title, subject: started.exam.subject,
+          className: started.exam.classLevel, academicYear: exam.academicYear, semester: exam.semester,
+          prompt: question.prompt, options: question.options, points: question.points,
+        }));
+        const examForStudent: Exam = { ...exam, questionIds: studentQuestions.map(question=>question.id), duration: started.exam.duration, snapshotIds: studentQuestions.map(question=>question.id) };
+        setQuestions(current=>[...current.filter(question=>!studentQuestions.some(q=>q.id===question.id)),...studentQuestions]);
+        setActiveExam(examForStudent);
+        setAnswers(started.answers || {});
+        setStudentAnswerKeys({});
+        setStudentGrade(null);
+        setAttemptId(started.participantId);
+        setOwnerUid(student?.ownerUid || firebaseUser?.uid || '');
+        setStartedAt(started.startedAt);
+        setDeadlineAt(new Date(started.deadlineAt).getTime());
+        setSecondsLeft(Math.max(0,Math.ceil((new Date(started.deadlineAt).getTime()-Date.now())/1000)));
+        setSavedActiveExamId(exam.id);
+        setCurrentQuestion(0);
+        setSection('take');
+        await saveOfflineRecord('session:active',{exam:examForStudent,attemptId:started.participantId,studentId,studentName:verifiedStudentName,className:studentClass,answers:started.answers||{},deadlineAt:new Date(started.deadlineAt).getTime(),startedAt:started.startedAt,ownerUid:student?.ownerUid||firebaseUser?.uid||''});
         return;
       }
-      const sessionOwnerUid = auth.currentUser.uid;
-      const priorAttemptsQuery = studentMode
-        ? query(collection(db, 'examAttempts'), where('studentId', '==', studentId))
-        : query(collection(db, 'examAttempts'), where('ownerUid', '==', sessionOwnerUid));
-      const priorAttempts = await getDocs(priorAttemptsQuery);
-      const matchingAttempts = priorAttempts.docs.filter(snapshot => {
-        const data = snapshot.data();
-        return data.examId === exam.id && (!data.studentId || data.studentId === studentId);
-      });
-      const finishedDoc = matchingAttempts.find(snapshot => snapshot.data().status === 'Selesai');
-      if (finishedDoc) {
-        const data = finishedDoc.data();
-        await saveOfflineRecord(completionKey, { examId: exam.id, studentId, studentName: verifiedStudentName, completedAt: data.submittedAt || new Date().toISOString() });
-        setCompletedExamNotice(exam.title);
-        return;
+      if (!isOnline) {
+        const cachedBundle=await readOfflineRecord<{exam:Exam;questions:Question[]}>('cache:exam:'+exam.id);
+        if(!cachedBundle?.questions?.length)throw new Error('Paket soal perlu dimuat dari internet sebelum pratinjau.');
       }
-      const localSession = await readOfflineRecord<any>('session:active');
-      const activeDoc = matchingAttempts.find(snapshot => snapshot.data().status === 'Mengerjakan');
-      const activeData = activeDoc?.data();
-      const resumeLocal = Boolean(localSession?.exam?.id === exam.id && localSession?.studentId === studentId && localSession?.attemptId);
-      if (resumeLocal || activeDoc) setSavedActiveExamId(exam.id);
-      const attemptIdToUse = resumeLocal
-        ? localSession.attemptId
-        : activeDoc?.id || crypto.randomUUID();
-      const started = resumeLocal
-        ? (localSession.startedAt || activeData?.startedAt || new Date().toISOString())
-        : (activeData?.startedAt || new Date().toISOString());
-      const endAt = resumeLocal && Number(localSession.deadlineAt) > 0
-        ? Number(localSession.deadlineAt)
-        : new Date(started).getTime() + exam.duration * 60 * 1000;
-      const restoredAnswers = sanitizeAnswersMap(
-        resumeLocal ? (localSession.answers || {}) : (activeData?.answers || {})
-      );
-      const resolvedName = student?.name || verifiedStudentName;
-      const resolvedClass = student?.className || studentClass;
-      if (!activeDoc && !resumeLocal) {
-        const attempt = buildAttemptCreatePayload({
-          examId: exam.id,
-          examTitle: exam.title,
-          studentId,
-          studentName: resolvedName,
-          className: resolvedClass,
-          answers: {},
-          ownerUid: sessionOwnerUid,
-          startedAt: started,
-        });
-        if (navigator.onLine) await setDoc(doc(db, 'examAttempts', attemptIdToUse), attempt);
-      }
-      await saveOfflineRecord('session:active', {
-        exam, attemptId: attemptIdToUse, studentId, className: resolvedClass,
-        answers: restoredAnswers, deadlineAt: endAt, startedAt: started,
-        studentName: resolvedName, ownerUid: activeData?.ownerUid || localSession?.ownerUid || sessionOwnerUid,
-        studentAnswerKeys: loadedKeys
-      });
-      setOwnerUid(activeData?.ownerUid || localSession?.ownerUid || sessionOwnerUid);
-      setStartedAt(started);
-      setAttemptId(attemptIdToUse);
-      setAnswers(restoredAnswers);
-      setStudentGrade(computeExamGrade(exam.questionIds, restoredAnswers, loadedKeys, Object.fromEntries(examQuestions.map(q => [q.id, q.points]))));
-      setCurrentQuestion(0);
-      setActiveExam(exam);
-      setDeadlineAt(endAt);
-      setSecondsLeft(Math.max(0, Math.ceil((endAt - Date.now()) / 1000)));
-      setSection('take');
-      setMessage(activeDoc || resumeLocal
-        ? 'Ujian sebelumnya berhasil dipulihkan. Jawaban yang sudah diisi tetap tersimpan.'
-        : (navigator.onLine ? '' : 'Mode offline aktif. Jawaban disimpan pada perangkat dan akan disinkronkan saat internet kembali.'));
-    } catch (e) { setMessage('Tidak dapat memulai ujian. Pastikan data ujian sudah tersimpan di perangkat.'); }
+      const examQuestions = exam.questionIds.map(id=>questions.find(question=>question.id===id)).filter(Boolean) as Question[];
+      if(examQuestions.length!==exam.questionIds.length)throw new Error('Paket soal tidak lengkap.');
+      const startedAtNow=new Date().toISOString();
+      const deadline=Date.now()+exam.duration*60000;
+      const previewAttemptId='preview-'+crypto.randomUUID();
+      setActiveExam(exam);setAnswers({});setStudentAnswerKeys({});setStudentGrade(null);
+      setAttemptId(previewAttemptId);setOwnerUid(firebaseUser?.uid||'');setStartedAt(startedAtNow);
+      setDeadlineAt(deadline);setSecondsLeft(Math.max(0,Math.ceil((deadline-Date.now())/1000)));
+      setCurrentQuestion(0);setSection('take');
+      await saveOfflineRecord('session:active',{exam,attemptId:previewAttemptId,studentId,studentName:verifiedStudentName,className:studentClass,answers:{},deadlineAt:deadline,startedAt:startedAtNow,ownerUid:firebaseUser?.uid||''});
+      setMessage('Mode pratinjau: pengerjaan ini tidak disimpan sebagai hasil ujian siswa.');
+    } catch(error) { setMessage(error instanceof Error ? error.message : 'Ujian belum dapat dimulai.'); }
+    finally { setSaving(false); }
   };
 
-  const syncSubmittedAttemptToFirestore = async (
-    targetAttemptId: string,
-    createData: { examId: string; examTitle: string; studentId: string; studentName: string; className: string; ownerUid: string; startedAt: string },
-    cleanAnswers: Record<string, number>,
-    submittedAt: string,
-    forced: boolean,
-    grade: { score: number; total: number; percent: number; gradingIssue: string }
-  ) => {
-    const attemptRef = doc(db, 'examAttempts', targetAttemptId);
-    const existingSnap = await getDoc(attemptRef);
-    if (!existingSnap.exists()) {
-      await setDoc(attemptRef, buildAttemptCreatePayload({ ...createData, answers: {} }));
-      await updateDoc(attemptRef, { ...buildAttemptFinishPatch(cleanAnswers, submittedAt, forced), ...grade, gradedAt: new Date().toISOString() });
-      return null;
+  const handleAnswer = (questionId: string, answerIndex: number) => {
+    const updated = { ...answersRef.current, [questionId]: answerIndex };
+    answersRef.current = updated;
+    setAnswers(updated);
+    if (activeExam && attemptId) {
+      const session = { exam: activeExam, attemptId, studentId, studentName: verifiedStudentName, className: studentClass, answers: updated, deadlineAt, startedAt, ownerUid };
+      void saveOfflineRecord('session:active', session);
+      if (studentMode && isOnline) void saveStudentExamAnswers(activeExam.id, updated).catch(error=>setMessage(error instanceof Error ? error.message : 'Jawaban belum tersinkron.'));
     }
-    const existingData = existingSnap.data();
-    if (existingData?.status === 'Mengerjakan') {
-      await updateDoc(attemptRef, { ...buildAttemptFinishPatch(cleanAnswers, submittedAt, forced), ...grade, gradedAt: new Date().toISOString() });
-      return null;
-    }
-    if (typeof existingData?.score === 'number' && typeof existingData?.total === 'number' && !existingData?.gradingIssue) {
-      return {
-        score: existingData.score,
-        total: existingData.total,
-        percent: typeof existingData.percent === 'number' ? existingData.percent : (existingData.total > 0 ? Math.round((existingData.score / existingData.total) * 100) : 0),
-        gradingIssue: typeof existingData.gradingIssue === 'string' ? existingData.gradingIssue : '',
-      };
-    }
-    return null;
   };
 
   const finishExam = async (forced = false) => {
     if (!activeExam || !attemptId || saving) return;
     setSaving(true);
-    const student = examStudents.find(s => s.id === studentId);
     const submittedAt = new Date().toISOString();
     const cleanAnswers = sanitizeAnswersMap(forced ? answersRef.current : answers);
-    const resolvedName = student?.name || verifiedStudentName || 'Siswa';
-    const resolvedClass = student?.className || studentClass;
-    const stableStartedAt = startedAt || new Date(deadlineAt - activeExam.duration * 60 * 1000).toISOString();
-    let stableOwnerUid = ownerUid;
+    const resolvedName = verifiedStudentName || 'Siswa';
+    const resolvedClass = studentClass;
+    const stableStartedAt = startedAt || new Date(deadlineAt-activeExam.duration*60000).toISOString();
+    const pendingRecord = {
+      id: attemptId, examId: activeExam.id, examTitle: activeExam.title, studentId,
+      studentName: resolvedName, className: resolvedClass, ownerUid, answers: cleanAnswers,
+      status: 'Selesai' as const, startedAt: stableStartedAt, submittedAt, autoSubmitted: forced,
+    };
     try {
-      await auth.authStateReady();
-      if (navigator.onLine && !auth.currentUser) await signInAnonymously(auth);
-      const currentUid = auth.currentUser?.uid || '';
-      if (stableOwnerUid && currentUid && stableOwnerUid !== currentUid) throw new Error('Sesi Firebase berubah. Pengiriman dihentikan demi menjaga kepemilikan jawaban.');
-      if (!stableOwnerUid) stableOwnerUid = currentUid;
-      if (stableOwnerUid) setOwnerUid(stableOwnerUid);
-
-      const pendingRecord = {
-        id: attemptId,
-        examId: activeExam.id,
-        examTitle: activeExam.title,
-        studentId,
-        studentName: resolvedName,
-        className: resolvedClass,
-        ownerUid: stableOwnerUid,
-        answers: cleanAnswers,
-        status: 'Selesai' as const,
-        startedAt: stableStartedAt,
-        submittedAt,
-        autoSubmitted: forced,
-      };
-      await saveOfflineRecord('pending:' + attemptId, pendingRecord);
-      await saveOfflineRecord('completion:' + activeExam.id + ':' + studentId, { examId: activeExam.id, studentId, studentName: resolvedName, completedAt: submittedAt });
-      setFinishedResult({ attemptId, title: activeExam.title, studentName: resolvedName, className: resolvedClass });
-
-      if (navigator.onLine) {
-        if (!auth.currentUser) await signInAnonymously(auth);
-        if (!stableOwnerUid) throw new Error('Identitas sesi Firebase belum tersedia.');
-        const alreadyGraded = await syncSubmittedAttemptToFirestore(
-          attemptId,
-          {
-            examId: activeExam.id,
-            examTitle: activeExam.title,
-            studentId,
-            studentName: resolvedName,
-            className: resolvedClass,
-            ownerUid: stableOwnerUid,
-            startedAt: stableStartedAt,
-          },
-          cleanAnswers,
-          submittedAt,
-          forced,
-          computeExamGrade(activeExam.questionIds, cleanAnswers, studentAnswerKeys, Object.fromEntries(currentExamQuestions.map(q => [q.id, q.points])))
-        );
-        if (alreadyGraded) {
-          setFinishedResult(current => current ? { ...current, ...alreadyGraded, gradingError: undefined } : current);
-          setMessage((forced ? 'Waktu habis. ' : '') + 'Jawaban terkirim. Nilai: ' + alreadyGraded.percent + '.');
-        } else {
-          setMessage((forced ? 'Waktu habis. ' : '') + 'Jawaban terkirim dan tersimpan. SIMPATIK admin akan menghitung nilai secara otomatis.');
-        }
-        await deleteOfflineRecord('pending:' + attemptId);      } else {
-        setMessage('Ujian selesai secara offline. Hasil tersimpan di perangkat dan akan dikirim otomatis saat internet kembali.');
+      if (studentMode && isOnline) {
+        const grade = await submitStudentExam(activeExam.id, cleanAnswers);
+        setFinishedResult({ attemptId, title: activeExam.title, studentName: resolvedName, className: resolvedClass, score: grade.score ?? undefined, total: grade.total ?? undefined, percent: grade.percent ?? undefined, gradingIssue: grade.gradingIssue || '' });
+        setStudentGrade({ score: grade.score || 0, total: grade.total || 0, percent: grade.percent || 0, gradingIssue: grade.gradingIssue || '' });
+        await saveOfflineRecord(completionPrefix+activeExam.id+':'+studentId,{examId:activeExam.id,studentId,studentName:resolvedName,completedAt:submittedAt,result:grade});
+        await deleteOfflineRecord('pending:'+attemptId);
+        setMessage(grade.autoSubmitted?'Waktu habis. Jawaban yang tersimpan telah dinilai server.':'Jawaban berhasil dikirim dan dinilai server.');
+      } else if (studentMode) {
+        await saveOfflineRecord('pending:'+attemptId,pendingRecord);
+        await saveOfflineRecord(completionKey,{examId:activeExam.id,studentId,studentName:resolvedName,completedAt:submittedAt,pending:true});
+        setFinishedResult({attemptId,title:activeExam.title,studentName:resolvedName,className:resolvedClass,gradingIssue:'Nilai menunggu sinkronisasi.'});
+        setMessage('Ujian selesai offline. Jawaban tersimpan di perangkat dan akan dikirim saat internet kembali.');
+      } else {
+        setFinishedResult({attemptId,title:activeExam.title,studentName:resolvedName,className:resolvedClass,gradingIssue:'Ini adalah pratinjau guru; hasil tidak disimpan sebagai nilai siswa.'});
+        setMessage('Pratinjau selesai. Tidak ada nilai siswa yang disimpan.');
       }
       await deleteOfflineRecord('session:active');
       setSavedActiveExamId('');
-      setActiveExam(null); setSection('results');
-    } catch (e) {
-      const reason = e instanceof Error ? e.message : 'Sinkronisasi akan dicoba kembali saat internet tersedia.';
-      setFinishedResult(current => current ? { ...current, gradingError: reason } : current);
-      setMessage('Hasil tetap tersimpan di perangkat. ' + reason);
+      setActiveExam(null);
+      setSection('results');
+    } catch(error) {
+      if(studentMode){
+        await saveOfflineRecord('pending:'+attemptId,pendingRecord);
+        setFinishedResult({attemptId,title:activeExam.title,studentName:resolvedName,className:resolvedClass,gradingIssue:'Nilai menunggu sinkronisasi.'});
+        setMessage((error instanceof Error?error.message:'Pengiriman gagal.')+' Jawaban tetap tersimpan di perangkat.');
+      }else setMessage(error instanceof Error?error.message:'Pratinjau gagal diselesaikan.');
       await deleteOfflineRecord('session:active');
-      setActiveExam(null); setSection('results');
+      setActiveExam(null);setSection('results');
     } finally { setSaving(false); }
   };
 
