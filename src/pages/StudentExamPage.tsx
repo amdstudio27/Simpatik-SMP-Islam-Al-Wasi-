@@ -41,7 +41,7 @@ function formatTime(ms: number) {
   return `${String(Math.floor(seconds / 3600)).padStart(2, '0')}:${String(Math.floor((seconds % 3600) / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
 }
 
-export default function StudentExamPage({ student }: { student: StudentProfile }) {
+export default function StudentExamPage({ student, linkedExamId = '' }: { student: StudentProfile; linkedExamId?: string }) {
   const [exams, setExams] = useState<StudentExamListItem[]>([]);
   const [active, setActive] = useState<ActiveStudentExam | null>(null);
   const [result, setResult] = useState<{ exam: StudentExamListItem; result: StudentExamResult; pending: boolean } | null>(null);
@@ -59,8 +59,9 @@ export default function StudentExamPage({ student }: { student: StudentProfile }
   const refreshExams = async () => {
     try {
       const response = await listStudentExams();
-      setExams(response.exams || []);
-      return response.exams || [];
+      const visible = linkedExamId ? (response.exams || []).filter(item => item.id === linkedExamId) : (response.exams || []);
+      setExams(visible);
+      return visible;
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'Daftar ujian belum dapat dimuat.');
       return [];
