@@ -173,14 +173,14 @@ async function fetchAttendance(l: M.Lookups): Promise<{ attendances: AttendanceR
     fetchAll((from, to) => {
       let q = supabase
         .from('absensi')
-        .select('id, siswa_id, mapel_id, tanggal, status, pencatat_id, nama_pencatat, tahun_ajaran, semester, updated_at, siswa:siswa_id(kelas_id)');
+        .select('id, siswa_id, mapel_id, tanggal, status, pencatat_id, nama_pencatat, tahun_ajaran, semester, updated_at, siswa:siswa(kelas_id)');
       if (since) q = q.gte('tanggal', since);
       return q.order('id').range(from, to);
     }),
     fetchAll((from, to) => {
       let q = supabase
         .from('catatan_jurnal_siswa')
-        .select('id, absensi_id, siswa_id, tanggal, mapel_id, catatan, guru_id, nama_guru, created_at, siswa:siswa_id(nama, kelas_id)');
+        .select('id, absensi_id, siswa_id, tanggal, mapel_id, catatan, guru_id, nama_guru, created_at, siswa:siswa(nama, kelas_id)');
       if (since) q = q.gte('tanggal', since);
       return q.order('id').range(from, to);
     }),
@@ -268,7 +268,7 @@ async function fetchBehaviors(l: M.Lookups): Promise<BehaviorRecord[]> {
   const rows = await fetchAll((from, to) =>
     supabase
       .from('catatan_perilaku')
-      .select('id, siswa_id, tanggal, kategori, deskripsi, tindakan_pembinaan, status, poin, created_at, siswa:siswa_id(nama, kelas_id), pencatat:pencatat_id(nama_lengkap)')
+      .select('id, siswa_id, tanggal, kategori, deskripsi, tindakan_pembinaan, status, poin, created_at, siswa:siswa(nama, kelas_id), pencatat:tenaga_pendidik(nama_lengkap)')
       .order('id')
       .range(from, to),
   );
@@ -298,7 +298,7 @@ async function fetchCounselings(l: M.Lookups): Promise<CounselingRecord[]> {
   const rows = await fetchAll((from, to) =>
     supabase
       .from('konseling')
-      .select('id, siswa_id, tanggal, jenis_layanan, ringkasan_masalah, rencana_tindak_lanjut, status_tindak_lanjut, konselor_id, catatan, created_at, siswa:siswa_id(nama, kelas_id), konselor:konselor_id(nama_lengkap)')
+      .select('id, siswa_id, tanggal, jenis_layanan, ringkasan_masalah, rencana_tindak_lanjut, status_tindak_lanjut, konselor_id, catatan, created_at, siswa:siswa(nama, kelas_id), konselor:tenaga_pendidik(nama_lengkap)')
       .order('id')
       .range(from, to),
   );
@@ -329,7 +329,7 @@ async function fetchAssessments(): Promise<Assessment[]> {
   const rows = await fetchAll((from, to) =>
     supabase
       .from('penilaian')
-      .select('id, semester, jenis_penilaian, guru_id, tanggal, kkm, created_at, tahun:tahun_ajaran_id(nama), kelas:kelas_id(nama), mapel:mapel_id(nama), guru:guru_id(nama_lengkap), penilaian_siswa(siswa_id, skor, catatan)')
+      .select('id, semester, jenis_penilaian, guru_id, tanggal, kkm, created_at, tahun:tahun_ajaran(nama), kelas:kelas(nama), mapel:mapel(nama), guru:tenaga_pendidik(nama_lengkap), penilaian_siswa(siswa_id, skor, catatan)')
       .order('id')
       .range(from, to),
   );
