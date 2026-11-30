@@ -254,6 +254,7 @@ export const ExamPage: React.FC<{ onBack?: () => void; studentMode?: boolean; hi
     try {
       const createdId = await insertSupabaseExam({
         title: finalExamTitle,
+        examType: examNameType,
         subject: subject === NO_SUBJECT ? '' : subject,
         className: selectedClassNames[0] || classDisplayName(level),
         academicYear: settings.activeAcademicYear,
@@ -443,7 +444,7 @@ export const ExamPage: React.FC<{ onBack?: () => void; studentMode?: boolean; hi
       const startedAtNow=new Date().toISOString();
       const deadline=Date.now()+exam.duration*60000;
       const previewAttemptId='preview-'+crypto.randomUUID();
-      setActiveExam(exam);setAnswers({});setStudentAnswerKeys({});setStudentGrade(null);
+      setActiveExam(exam);setAnswers({});setStudentGrade(null);
       setAttemptId(previewAttemptId);setOwnerUid(firebaseUser?.uid||'');setStartedAt(startedAtNow);
       setDeadlineAt(deadline);setSecondsLeft(Math.max(0,Math.ceil((deadline-Date.now())/1000)));
       setCurrentQuestion(0);setSection('take');
