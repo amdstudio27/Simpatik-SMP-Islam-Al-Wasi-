@@ -263,14 +263,22 @@ export const ExamPage: React.FC<{ onBack?: () => void; studentMode?: boolean; hi
     if (!questionText.trim() || options.some(o => !o.trim()) || !subject) { setMessage('Lengkapi mapel, pertanyaan, dan semua pilihan jawaban.'); return; }
     setSaving(true);
     try {
-      const questionRef = doc(collection(db, 'examPublicQuestions'));
-      await setDoc(questionRef, { title: title.trim() || 'Bank Soal ' + subject, subject, className: selectedClassNames[0] || level, academicYear: settings.activeAcademicYear, semester: settings.activeSemester, prompt: questionText.trim(), options, points: 1, createdAt: new Date().toISOString() });
-      await setDoc(doc(db, 'examAnswerKeys', questionRef.id), { answer: correct, points: 1, createdAt: new Date().toISOString() });
-      setQuestionText(''); setOptions(['','','','']); setCorrect(0); setMessage('Soal berhasil disimpan ke bank soal.');
-    } catch (e) { setMessage('Gagal menyimpan soal. Pastikan login Firebase aktif.'); }
+      await insertSupabaseExamQuestion({
+        prompt: questionText.trim(),
+        options,
+        answer: correct,
+        subject: subject === NO_SUBJECT ? '' : subject,
+        className: selectedClassNames[0] || classDisplayName(level),
+        title: title.trim() || 'Bank Soal ' + (subject === NO_SUBJECT ? '' : subject),
+        academicYear: settings.activeAcademicYear,
+        semester: settings.activeSemester,
+        ownerUid: firebaseUser?.uid || '',
+      });
+      setQuestionText(''); setOptions(['','','','']); setCorrect(0);
+      setMessage('Soal berhasil disimpan ke bank soal Supabase.');
+    } catch (error) { setMessage(error instanceof Error ? error.message : 'Gagal menyimpan soal ke Supabase.'); }
     finally { setSaving(false); }
   };
-
 
   const createExam = async () => {
     if (!canManageExamQuestions) { setMessage('Login menggunakan akun Google sekolah untuk menerbitkan ujian.'); return; }
@@ -278,41 +286,45 @@ export const ExamPage: React.FC<{ onBack?: () => void; studentMode?: boolean; hi
     if (!finalExamTitle || !subject || !selectedQuestions.length) { setMessage('Isi nama ujian, pilih mata pelajaran atau Tanpa Mata Pelajaran, dan pilih minimal satu soal.'); return; }
     setSaving(true);
     try {
-      const created = await addDoc(collection(db, 'exams'), { title: finalExamTitle, subject: subject === NO_SUBJECT ? '' : subject, className: selectedClassNames[0] || level, academicYear: settings.activeAcademicYear, semester: settings.activeSemester, duration, questionIds: selectedQuestions, status: 'Aktif', createdAt: new Date().toISOString() });
-      setShareLink(makeExamLink(created.id));
-      setMessage('Ujian berhasil dibuat. Bagikan tautan ini kepada siswa.');
+      const createdId = await insertSupabaseExam({
+        title: finalExamTitle,
+        subject: subject === NO_SUBJECT ? '' : subject,
+        className: selectedClassNames[0] || classDisplayName(level),
+        academicYear: settings.activeAcademicYear,
+        semester: settings.activeSemester,
+        duration,
+        questionIds: selectedQuestions,
+        questions,
+        ownerUid: firebaseUser?.uid || '',
+      });
+      setShareLink(makeExamLink(createdId));
+      setMessage('Ujian berhasil dibuat di Supabase. Bagikan tautan ini kepada siswa.');
       setSection('share'); setSelectedQuestions([]);
-    } catch (e) { setMessage('Gagal membuat ujian. Periksa koneksi dan autentikasi Firebase.'); }
+    } catch (error) { setMessage(error instanceof Error ? error.message : 'Gagal membuat ujian di Supabase.'); }
     finally { setSaving(false); }
   };
 
   const archiveExam = async (exam: Exam) => {
     if (!canManageExamQuestions) return;
     try {
-      await updateDoc(doc(db, 'exams', exam.id), { status: 'Arsip', archivedAt: new Date().toISOString() });
+      await setSupabaseExamStatus(exam.id, 'Arsip', new Date().toISOString());
       setMessage('Ujian "' + exam.title + '" dipindahkan ke Arsip Ujian.');
-    } catch {
-      setMessage('Ujian belum berhasil diarsipkan. Periksa koneksi dan hak akses.');
-    }
+    } catch (error) { setMessage(error instanceof Error ? error.message : 'Ujian belum berhasil diarsipkan.'); }
   };
 
   const restoreExam = async (exam: Exam) => {
     if (!canManageExamQuestions) return;
     try {
-      await updateDoc(doc(db, 'exams', exam.id), { status: 'Draft', archivedAt: null });
+      await setSupabaseExamStatus(exam.id, 'Draft', null);
       setMessage('Ujian "' + exam.title + '" dikembalikan ke Kelola Ujian sebagai Draft.');
-    } catch {
-      setMessage('Ujian belum berhasil dipulihkan dari arsip.');
-    }
+    } catch (error) { setMessage(error instanceof Error ? error.message : 'Ujian belum berhasil dipulihkan dari arsip.'); }
   };
 
   const deleteExam = async (exam: Exam) => {
     if (!isVerifiedExamAdmin) { setMessage('Hanya admin utama yang dapat menghapus ujian.'); return; }
     if (!window.confirm('Hapus ujian "' + exam.title + '" beserta seluruh hasil pengerjaannya? Bank soal tidak akan dihapus.')) return;
     try {
-      const attemptSnapshot = await getDocs(query(collection(db, 'examAttempts'), where('examId', '==', exam.id)));
-      await Promise.all(attemptSnapshot.docs.map(item => deleteDoc(item.ref)));
-      await deleteDoc(doc(db, 'exams', exam.id));
+      await deleteSupabaseExam(exam.id);
       await deleteOfflineRecord('cache:exam:' + exam.id);
       const pending = await readOfflineRecords<any>('pending:');
       await Promise.all(pending.filter(item => item.examId === exam.id).map(item => deleteOfflineRecord('pending:' + item.id)));
@@ -320,30 +332,19 @@ export const ExamPage: React.FC<{ onBack?: () => void; studentMode?: boolean; hi
       await Promise.all(completions.filter(item => item.examId === exam.id).map(item => deleteOfflineRecord('completion:' + exam.id + ':' + item.studentId)));
       if (selectedResultExamId === exam.id) setSelectedResultExamId('');
       setSelectedAnswerAttemptId('');
-      setMessage('Ujian dan hasil pengerjaannya berhasil dihapus. Bank soal tetap tersimpan.');
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : 'Penghapusan ujian gagal. Periksa koneksi dan hak akses admin.');
-    }
+      setMessage('Ujian dan hasil pengerjaannya berhasil dihapus dari Supabase. Bank soal tetap tersimpan.');
+    } catch (error) { setMessage(error instanceof Error ? error.message : 'Penghapusan ujian gagal.'); }
   };
 
   const enterGuestMode = async () => {
     const selectedStudent = examStudents.find(s => s.id === selectedRosterStudentId);
     if (!selectedStudent) { setMessage('Pilih nama siswa dari daftar terlebih dahulu.'); return; }
     if (!studentClass || classLevel(selectedStudent.className || '') !== classLevel(studentClass)) { setMessage('Nama siswa tidak sesuai dengan kelas yang dipilih.'); return; }
-    const name = selectedStudent.name;
-    try {
-      await auth.authStateReady();
-      if (auth.currentUser && !auth.currentUser.isAnonymous) await signOut(auth);
-      if (!auth.currentUser) await signInAnonymously(auth);
-      const uid = auth.currentUser?.uid;
-      if (!uid || !auth.currentUser?.isAnonymous) throw new Error('Mode tamu belum tersedia. Coba buka kembali tautan ujian.');
-      await saveOfflineRecord('student:identity', { studentId: selectedStudent.id, studentName: name, className: studentClass, ownerUid: uid });
-      setStudentId(selectedStudent.id);
-      setVerifiedStudentName(name);
-      setMessage('Mode tamu aktif. Silakan mulai ujian.');
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : 'Tidak dapat masuk sebagai tamu. Periksa koneksi internet.');
-    }
+    setStudentId(selectedStudent.id);
+    setVerifiedStudentName(selectedStudent.name);
+    setStudentClass(selectedStudent.className);
+    setOwnerUid(firebaseUser?.uid || '');
+    setMessage('Identitas pratinjau siswa dipilih. Pengerjaan siswa sebenarnya dilakukan melalui portal siswa dengan login Supabase.');
   };
 
   const gradeAttemptsAsTeacher = async (targetAttempts: Attempt[], forceRegrade = false) => {
