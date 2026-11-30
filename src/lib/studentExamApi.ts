@@ -1,4 +1,4 @@
-import { supabase } from './supabase';
+import { supabaseStudent } from './supabase';
 
 export interface StudentExamListItem {
   id: string;
@@ -49,7 +49,7 @@ export interface StudentExamStartResult {
 }
 
 async function invokeStudentExam<T>(action: string, payload: Record<string, unknown> = {}): Promise<T> {
-  const { data, error } = await supabase.functions.invoke('student-exam', {
+  const { data, error } = await supabaseStudent.functions.invoke('student-exam', {
     body: { action, ...payload },
   });
   if (error) {
