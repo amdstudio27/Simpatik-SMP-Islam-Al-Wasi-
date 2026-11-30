@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mapSupabaseExamQuestion, mapSupabaseExamPackage, mapSupabaseExamAttempt } from './supabaseExamRepository';
 
 test('maps Supabase bank question relations and normalizes answer key',()=>{
-  const question=mapSupabaseExamQuestion({id:11,judul_paket:'Paket Matematika',semester:'Ganjil',pertanyaan:'2+2?',opsi:['3','4','5','6'],kunci:'B',bobot:2,mapel:{nama:'Matematika'},kelas:{nama:'VII (Tujuh)'},tahun:{nama:'2026/2027'}});
+  const question=mapSupabaseExamQuestion({id:11,judul_paket:'Paket Matematika',semester:'Ganjil',pertanyaan:'2+2?',opsi:['3','4','5','6'],kunci:'B',bobot:2,mapel:{nama:'Matematika'},kelas:{nama:'VII (Tujuh)'},tahun_ajaran:{nama:'2026/2027'}});
   assert.equal(question.id,'11');assert.equal(question.title,'Paket Matematika');assert.equal(question.subject,'Matematika');assert.equal(question.className,'VII (Tujuh)');assert.equal(question.academicYear,'2026/2027');assert.equal(question.answer,1);assert.deepEqual(question.options,['3','4','5','6']);assert.equal(question.points,2);
 });
 
