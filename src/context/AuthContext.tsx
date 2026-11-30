@@ -1,15 +1,6 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
-import {
-  GoogleAuthProvider,
-  User as FirebaseUser,
-  browserLocalPersistence,
-  onAuthStateChanged,
-  setPersistence,
-  signInWithPopup,
-  signOut,
-} from 'firebase/auth';
-import { doc, getDoc, setDoc } from 'firebase/firestore';
-import { auth, db } from '../firebase/config';
+import type { User as SupabaseUser } from '@supabase/supabase-js';
+import { supabase } from '../lib/supabase';
 import { UserProfile, UserRole } from '../types';
 import { setGoogleFormsAccessToken } from '../lib/googleForms';
 
@@ -17,9 +8,15 @@ const ADMIN_EMAIL = 'amiruddin@smpialwasi-maros.sch.id';
 const SCHOOL_DOMAIN = '@smpialwasi-maros.sch.id';
 const PROFILE_CACHE_PREFIX = 'simpatik_main_profile_v1_';
 
+type AuthCompatibleUser = {
+  uid: string;
+  email: string | null;
+  isAnonymous: false;
+};
+
 interface AuthContextType {
   currentUser: UserProfile | null;
-  firebaseUser: FirebaseUser | null;
+  firebaseUser: AuthCompatibleUser | null;
   loading: boolean;
   loginWithGoogle: () => Promise<void>;
   logout: () => Promise<void>;
@@ -47,25 +44,30 @@ const AuthContext = createContext<AuthContextType>({
   canInputAttendance: false,
 });
 
-function isAllowedSchoolAccount(user: FirebaseUser): boolean {
+function isAllowedSchoolAccount(user: SupabaseUser): boolean {
   const email = user.email?.toLowerCase() || '';
-  const isGoogleAccount = user.providerData.some(item => item.providerId === 'google.com');
-  return Boolean(user.emailVerified && isGoogleAccount && email.endsWith(SCHOOL_DOMAIN));
+  const isGoogleAccount = user.app_metadata?.provider === 'google' ||
+    (Array.isArray(user.identities) && user.identities.some(identity => identity.provider === 'google'));
+  const isVerified = Boolean(user.email_confirmed_at || user.confirmed_at);
+  return Boolean(isVerified && isGoogleAccount && email.endsWith(SCHOOL_DOMAIN));
 }
 
-function getSafeCachedProfile(user: FirebaseUser): UserProfile | null {
+function getCompatibleUser(user: SupabaseUser): AuthCompatibleUser {
+  return { uid: user.id, email: user.email || null, isAnonymous: false };
+}
+
+function getSafeCachedProfile(user: SupabaseUser): UserProfile | null {
   try {
-    const raw = localStorage.getItem(PROFILE_CACHE_PREFIX + user.uid);
+    const raw = localStorage.getItem(PROFILE_CACHE_PREFIX + user.id);
     if (!raw) return null;
     const cached = JSON.parse(raw) as Partial<UserProfile>;
     const email = (user.email || '').toLowerCase();
-    if (cached.uid !== user.uid || cached.email?.toLowerCase() !== email) return null;
-    // Derive role from the verified school account; never trust the cached role.
+    if (cached.uid !== user.id || cached.email?.toLowerCase() !== email) return null;
     return {
       ...cached,
-      uid: user.uid,
+      uid: user.id,
       email,
-      displayName: user.displayName || cached.displayName || 'Guru SMP Islam Al-Wasi’',
+      displayName: user.user_metadata?.full_name || user.user_metadata?.name || cached.displayName || 'Guru SMP Islam Al-Wasi’',
       role: email === ADMIN_EMAIL ? 'super_admin' : 'guru',
     } as UserProfile;
   } catch {
@@ -75,146 +77,108 @@ function getSafeCachedProfile(user: FirebaseUser): UserProfile | null {
 
 function cacheProfile(profile: UserProfile): void {
   try {
-    // Store profile fields only; no Firebase tokens, credentials, or passwords.
     localStorage.setItem(PROFILE_CACHE_PREFIX + profile.uid, JSON.stringify(profile));
   } catch (error) {
     console.warn('Cache profil SIMPATIK tidak dapat disimpan:', error);
   }
 }
 
-async function buildSchoolProfile(user: FirebaseUser): Promise<UserProfile> {
+function buildSchoolProfile(user: SupabaseUser, previous: Partial<UserProfile> = {}): UserProfile {
   const email = (user.email || '').toLowerCase();
-  const isAdmin = email === ADMIN_EMAIL;
-  const profileRef = doc(db, 'users', user.uid);
-  const profileSnapshot = await getDoc(profileRef);
-  const previous = profileSnapshot.exists() ? profileSnapshot.data() : {};
-  const profile: UserProfile = {
+  return {
     ...previous,
-    uid: user.uid,
+    uid: user.id,
     email,
-    displayName: user.displayName || previous.displayName || 'Guru SMP Islam Al-Wasi’',
-    fullName: previous.fullName || user.displayName || previous.displayName || '',
-    role: isAdmin ? 'super_admin' : 'guru',
-  };
-  await setDoc(profileRef, profile, { merge: true });
-  return profile;
+    displayName: user.user_metadata?.full_name || user.user_metadata?.name || previous.displayName || 'Guru SMP Islam Al-Wasi’',
+    fullName: previous.fullName || user.user_metadata?.full_name || user.user_metadata?.name || previous.displayName || '',
+    role: email === ADMIN_EMAIL ? 'super_admin' : 'guru',
+  } as UserProfile;
 }
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [currentUser, setCurrentUser] = useState<UserProfile | null>(null);
-  const [firebaseUser, setFirebaseUser] = useState<FirebaseUser | null>(null);
+  const [firebaseUser, setFirebaseUser] = useState<AuthCompatibleUser | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
 
   useEffect(() => {
     let active = true;
-    let unsubscribe = () => {};
-    const initializeSession = async () => {
-      try {
-        await setPersistence(auth, browserLocalPersistence);
-      } catch (error) {
-        console.warn('Persistensi login lokal tidak dapat diatur:', error);
-      }
+    const restoreUser = async (user: SupabaseUser | null) => {
       if (!active) return;
-      unsubscribe = onAuthStateChanged(auth, async user => {
-        if (!active) return;
-        setFirebaseUser(user);
-        setCurrentUser(null);
-
-        if (!user) {
+      setFirebaseUser(user ? getCompatibleUser(user) : null);
+      setCurrentUser(null);
+      if (!user) {
+        setLoading(false);
+        return;
+      }
+      if (!isAllowedSchoolAccount(user)) {
+        await supabase.auth.signOut();
+        if (active) {
+          setFirebaseUser(null);
+          setCurrentUser(null);
           setLoading(false);
-          return;
+          alert('Akses SIMPATIK hanya untuk akun Google sekolah yang terverifikasi (@smpialwasi-maros.sch.id).');
         }
-
-        if (user.isAnonymous) {
-          setLoading(false);
-          return;
-        }
-
-        const tokenResult = await user.getIdTokenResult();
-        if (tokenResult.claims.role === 'student' && typeof tokenResult.claims.studentId === 'string') {
-          setLoading(false);
-          return;
-        }
-
-        if (!isAllowedSchoolAccount(user)) {
-          await signOut(auth);
-          if (active) {
-            setFirebaseUser(null);
-            setCurrentUser(null);
-            setLoading(false);
-            alert('Akses SIMPATIK hanya untuk akun Google sekolah yang terverifikasi (@smpialwasi-maros.sch.id).');
-          }
-          return;
-        }
-
-        // Restore cached profile immediately while Firestore is checked.
-        const cachedProfile = getSafeCachedProfile(user);
-        if (active && cachedProfile) setCurrentUser(cachedProfile);
-
-        try {
-          const profile = await buildSchoolProfile(user);
-          if (active) {
-            cacheProfile(profile);
-            setCurrentUser(profile);
-          }
-        } catch (error) {
-          console.error('Gagal memuat profil akun sekolah dari Firestore:', error);
-          // Temporary Firestore/network failures must not turn a valid auth session into logout.
-          if (active && cachedProfile) {
-            setCurrentUser(cachedProfile);
-          } else if (active) {
-            // First-time restore: retain the verified account with a minimal profile.
-            const email = (user.email || '').toLowerCase();
-            const fallbackProfile: UserProfile = {
-              uid: user.uid,
-              email,
-              displayName: user.displayName || 'Guru SMP Islam Al-Wasi’',
-              fullName: user.displayName || '',
-              role: email === ADMIN_EMAIL ? 'super_admin' : 'guru',
-            };
-            cacheProfile(fallbackProfile);
-            setCurrentUser(fallbackProfile);
-          }
-        } finally {
-          if (active) setLoading(false);
-        }
-      });
+        return;
+      }
+      const cached = getSafeCachedProfile(user);
+      if (cached && active) setCurrentUser(cached);
+      const profile = buildSchoolProfile(user, cached || {});
+      if (active) {
+        cacheProfile(profile);
+        setCurrentUser(profile);
+        setLoading(false);
+      }
     };
-    void initializeSession();
+
+    const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
+      if (!active) return;
+      if (event === 'SIGNED_IN' || event === 'INITIAL_SESSION' || event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED') {
+        void restoreUser(session?.user || null);
+        if (session?.provider_token) setGoogleFormsAccessToken(session.provider_token);
+      } else if (event === 'SIGNED_OUT') {
+        setFirebaseUser(null);
+        setCurrentUser(null);
+        setLoading(false);
+        setGoogleFormsAccessToken(null);
+      }
+    });
+
     return () => {
       active = false;
-      unsubscribe();
+      listener.subscription.unsubscribe();
     };
   }, []);
 
   const loginWithGoogle = async () => {
     try {
       setLoading(true);
-      const provider = new GoogleAuthProvider();
-      provider.addScope('https://www.googleapis.com/auth/forms.body.readonly');
-      provider.setCustomParameters({
-        hd: 'smpialwasi-maros.sch.id',
-        prompt: 'select_account',
+      const redirectTo = window.location.origin + window.location.pathname;
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo,
+          scopes: 'https://www.googleapis.com/auth/forms.body.readonly',
+          queryParams: {
+            hd: 'smpialwasi-maros.sch.id',
+            prompt: 'select_account',
+          },
+        },
       });
-      await setPersistence(auth, browserLocalPersistence);
-      const result = await signInWithPopup(auth, provider);
-      if (!isAllowedSchoolAccount(result.user)) {
-        await signOut(auth);
-        throw new Error('Gunakan akun Google sekolah terverifikasi dengan domain @smpialwasi-maros.sch.id.');
-      }
-      setGoogleFormsAccessToken(GoogleAuthProvider.credentialFromResult(result)?.accessToken);
+      if (error) throw error;
     } catch (error) {
-      console.error('Google Sign In Error:', error);
-      alert(error instanceof Error ? error.message : 'Login Google gagal. Periksa koneksi internet dan coba kembali.');
+      console.error('Supabase Google Sign In Error:', error);
+      alert(error instanceof Error ? error.message : 'Login Google gagal. Periksa konfigurasi Supabase dan coba kembali.');
       setLoading(false);
     }
   };
 
   const logout = async () => {
     try {
-      await signOut(auth);
+      const { error } = await supabase.auth.signOut();
+      if (error) throw error;
       setFirebaseUser(null);
       setCurrentUser(null);
+      setGoogleFormsAccessToken(null);
     } catch (error) {
       console.error('Logout error:', error);
       alert('Gagal keluar dari akun. Silakan coba kembali.');
@@ -225,21 +189,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (!firebaseUser || !currentUser) throw new Error('Akun guru belum aktif.');
     const cleaned = { fullName: identity.fullName.trim(), nickname: identity.nickname.trim(), position: identity.position.trim() };
     if (!cleaned.fullName || !cleaned.nickname || !cleaned.position) throw new Error('Lengkapi semua identitas terlebih dahulu.');
-    const profileRef = doc(db, 'users', firebaseUser.uid);
-    await setDoc(profileRef, cleaned, { merge: true });
-    setCurrentUser(previous => {
-      const updated = previous ? { ...previous, ...cleaned } : previous;
-      if (updated) cacheProfile(updated);
-      return updated;
-    });
+    const updated = { ...currentUser, ...cleaned };
+    cacheProfile(updated);
+    setCurrentUser(updated);
   };
 
   const switchRole = (_newRole: UserRole) => {
-    // Hak akses berasal dari identitas Firebase, bukan pilihan lokal pengguna.
+    // Hak akses ditentukan dari akun sekolah; tidak dapat diubah dari pilihan lokal.
   };
 
   const role = currentUser?.role || '';
-  const isAuthenticatedSchoolUser = Boolean(firebaseUser && !firebaseUser.isAnonymous && currentUser);
+  const isAuthenticatedSchoolUser = Boolean(firebaseUser && currentUser);
   const canAccessBK = isAuthenticatedSchoolUser && ['super_admin', 'kepala_sekolah', 'guru_bk'].includes(role);
   const canManageSettings = isAuthenticatedSchoolUser && ['super_admin', 'operator'].includes(role);
   const canManageMasterData = isAuthenticatedSchoolUser && ['super_admin', 'operator', 'kepala_sekolah'].includes(role);
