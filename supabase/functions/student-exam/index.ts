@@ -1,6 +1,6 @@
 // Student exam API. Keys and grading stay on the server; no student REST policy exposes exam tables.
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { computeExamGrade, normalizeAnswerKeyIndex, normalizeStudentAnswerIndex } from '../_shared/examGrading.ts';
+import { computeExamGrade, normalizeAnswerKeyIndex, normalizeStudentAnswerIndex } from './_shared/examGrading.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
