@@ -484,6 +484,7 @@ export const ExamPage: React.FC<{ onBack?: () => void; studentMode?: boolean; hi
   const finishExam = async (forced = false) => {
     if (!activeExam || !attemptId || saving) return;
     setSaving(true);
+    const completionKey = 'completion:' + activeExam.id + ':' + studentId;
     const submittedAt = new Date().toISOString();
     const cleanAnswers = sanitizeAnswersMap(forced ? answersRef.current : answers);
     const resolvedName = verifiedStudentName || 'Siswa';
