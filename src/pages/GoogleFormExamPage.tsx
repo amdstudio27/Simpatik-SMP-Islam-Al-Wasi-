@@ -163,7 +163,7 @@ export const GoogleFormExamPage: React.FC = () => {
     let active=true;
     Promise.all(exams.map(exam=>loadGoogleFormResults(exam.id))).then(responses=>{
       if(!active)return;
-      const rows=responses.flatMap(response=>(response.results||[]).map(row=>({id:row.id,examId:row.exam_id||'',studentId:String(row.student_id),studentName:row.student_name,nisn:row.nisn,className:row.class_name,subject:row.subject,examTitle:row.exam_title,score:Number(row.score),total:Number(row.total),submittedAt:row.submitted_at,formId:row.form_id,responseId:row.response_id,metadata:row.metadata} as GoogleFormResult)));
+      const rows=responses.flatMap(response=>(response.results||[]).map(row=>({id:row.id,examId:row.exam_id||'',studentId:String(row.student_id),studentName:row.student_name,nisn:row.nisn,className:row.class_name,subject:row.subject,examTitle:row.exam_title,score:Number(row.score),total:Number(row.total),percent:Number(row.total)>0?Math.round(Number(row.score)/Number(row.total)*100):0,submittedAt:row.submitted_at,formId:row.form_id,responseId:row.response_id,metadata:row.metadata} as GoogleFormResult)));
       rows.sort((a,b)=>(b.submittedAt||'').localeCompare(a.submittedAt||''));
       setResults(rows);
     }).catch(error=>{if(active)setNotice(error instanceof Error?error.message:'Hasil ujian belum dapat dimuat.');});
