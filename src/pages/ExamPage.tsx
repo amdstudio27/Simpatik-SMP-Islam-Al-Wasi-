@@ -3,6 +3,7 @@ import * as XLSX from 'xlsx';
 import { supabase } from '../lib/supabase';
 import { loadSupabaseExamTeacherData, insertSupabaseExamQuestion, insertSupabaseExam, setSupabaseExamStatus, deleteSupabaseExam } from '../lib/supabaseExamRepository';
 import { deleteOfflineRecord, readOfflineRecord, readOfflineRecords, saveOfflineRecord } from '../lib/examOffline';
+import { startStudentExam, saveStudentExamAnswers, submitStudentExam } from '../lib/studentExamApi';
 import {
   buildAttemptCreatePayload,
   buildAttemptFinishPatch,
@@ -19,7 +20,7 @@ import { useAuth } from '../context/AuthContext';
 import { SCHOOL_SUBJECTS } from '../data/subjects';
 
 type Question = { id: string; title: string; subject: string; className: string; academicYear: string; semester: string; prompt: string; options: string[]; answer?: number; points: number; sourceFormId?: string };
-type Exam = { id: string; title: string; subject: string; className: string; academicYear: string; semester: string; duration: number; questionIds: string[]; formUrl?: string; status: 'Aktif' | 'Draft' | 'Arsip'; createdAt: string; archivedAt?: string };
+type Exam = { id: string; title: string; subject: string; className: string; academicYear: string; semester: string; duration: number; questionIds: string[]; snapshotIds?: string[]; formUrl?: string; status: 'Aktif' | 'Draft' | 'Arsip'; createdAt: string; archivedAt?: string };
 type ExamStudent = { id: string; name: string; className: string; status?: string };
 type Attempt = { id: string; examId: string; examTitle: string; studentId: string; studentName: string; className: string; answers: Record<string, number>; score?: number; total?: number; percent?: number; gradingIssue?: string; gradedAt?: string; status: 'Mengerjakan' | 'Selesai'; startedAt: string; submittedAt?: string };
 
