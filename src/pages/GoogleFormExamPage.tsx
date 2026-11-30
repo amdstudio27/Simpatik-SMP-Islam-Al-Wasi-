@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { addDoc, collection, deleteDoc, doc, getDoc, onSnapshot, setDoc, updateDoc } from 'firebase/firestore';
+import { listGoogleFormExams, saveGoogleFormExam, deleteGoogleFormExam, loadGoogleFormResults, loadGoogleFormParticipantControls, setGoogleFormParticipantControl } from '../lib/googleFormAdminApi';
 import { Archive, ChevronDown, ExternalLink, FilePlus2, Link2, Pencil, Save, Trash2, X, Users, RotateCcw, Ban, MoreVertical, Copy } from 'lucide-react';
-import { db } from '../firebase/config';
 import { useAuth } from '../context/AuthContext';
 import { useData } from '../context/DataContext';
 import { getClassDisplayName, getClassLevel, SCHOOL_CLASSES } from '../lib/classes';
@@ -104,7 +103,7 @@ function getEmbedUrl(value: string) {
 
 export const GoogleFormExamPage: React.FC = () => {
   const { currentUser, firebaseUser } = useAuth();
-  const { subjects } = useData();
+  const { subjects, students } = useData();
   const [exams, setExams] = useState<FormExam[]>([]);
   const [results, setResults] = useState<GoogleFormResult[]>([]);
   const [loading, setLoading] = useState(true);
@@ -130,22 +129,55 @@ export const GoogleFormExamPage: React.FC = () => {
     ['super_admin', 'kepala_sekolah', 'operator', 'guru', 'wali_kelas'].includes(currentUser.role || ''));
 
   useEffect(() => {
-    if (!canManage) {
-      setLoading(false);
-      return;
-    }
-    const stop = onSnapshot(collection(db, 'googleFormExams'), snapshot => {
-      const rows = snapshot.docs.map(item => ({ id: item.id, ...item.data() } as FormExam));
-      rows.sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
-      setExams(rows);
-      setLoading(false);
-    }, error => {
-      console.error('Gagal memuat Ujian Form:', error);
-      setNotice('Data Ujian Form belum dapat dimuat. Periksa koneksi dan aturan akses Firestore.');
-      setLoading(false);
-    });
-    return stop;
-  }, [canManage]);
+    if (!canManage) { setLoading(false); return; }
+    let active = true;
+    const load = async () => {
+      setLoading(true);
+      try {
+        const response = await listGoogleFormExams();
+        if (!active) return;
+        const rows=(response.exams||[]).map(row=>{
+          const meta=row.metadata||{};
+          return {id:row.id,title:row.title,examType:String(meta.examType||'ASAS'),subject:row.subject||NO_SUBJECT,
+            className:String(meta.className||row.class_level),classLevel:row.class_level,formId:row.form_id,
+            formUrl:String(meta.formUrl||'https://docs.google.com/forms/d/'+row.form_id+'/viewform'),
+            enableSchedule:Boolean(meta.enableSchedule),startAt:row.start_at||'',endAt:row.end_at||'',
+            enableCountdown:meta.enableCountdown!==false,duration:Number(meta.duration||60),enablePenalty:Boolean(meta.enablePenalty),
+            penaltyMinutes:Number(meta.penaltyMinutes||3),status:row.status,createdAt:row.created_at,createdBy:String(meta.createdBy||''),
+          } as FormExam;
+        });
+        setExams(rows);
+      } catch(error) { console.error('Memuat ujian Google Form Supabase:',error); setNotice(error instanceof Error?error.message:'Daftar ujian belum dapat dimuat.'); }
+      finally { if(active)setLoading(false); }
+    };
+    const onFocus=()=>void load();
+    void load();window.addEventListener('focus',onFocus);
+    const roster=students.filter(item=>item.status==='Aktif'&&item.name&&item.className).map(item=>({id:String(item.id),name:item.name,className:item.className,status:item.status}));
+    setParticipantStudents(roster);
+    return ()=>{active=false;window.removeEventListener('focus',onFocus);};
+  }, [canManage,students]);
+
+  useEffect(() => {
+    if (!canManage || !exams.length) { setResults([]); return; }
+    let active=true;
+    Promise.all(exams.map(exam=>loadGoogleFormResults(exam.id))).then(responses=>{
+      if(!active)return;
+      const rows=responses.flatMap(response=>(response.results||[]).map(row=>({id:row.id,examId:row.exam_id||'',studentId:String(row.student_id),studentName:row.student_name,nisn:row.nisn,className:row.class_name,subject:row.subject,examTitle:row.exam_title,score:Number(row.score),total:Number(row.total),submittedAt:row.submitted_at,formId:row.form_id,responseId:row.response_id,metadata:row.metadata} as GoogleFormResult)));
+      rows.sort((a,b)=>(b.submittedAt||'').localeCompare(a.submittedAt||''));
+      setResults(rows);
+    }).catch(error=>{if(active)setNotice(error instanceof Error?error.message:'Hasil ujian belum dapat dimuat.');});
+    return ()=>{active=false;};
+  }, [canManage,exams]);
+
+  useEffect(() => {
+    if (!canManage || !participantPanelId) { setParticipantControls([]); return; }
+    let active=true;
+    void loadGoogleFormParticipantControls(participantPanelId).then(response=>{
+      if(active)setParticipantControls((response.participants||[]).map(row=>({id:row.exam_id+'_'+row.student_id,examId:row.exam_id,studentId:String(row.student_id),blocked:row.blocked,resetVersion:row.reset_version,ownerUid:row.owner_uid,startedAt:row.started_at,completedAt:row.completed_at} as ExamParticipantControl)));
+    }).catch(error=>{if(active)setNotice(error instanceof Error?error.message:'Kontrol peserta belum dapat dimuat.');});
+    return ()=>{active=false;};
+  }, [canManage,participantPanelId]);
+
 
   useEffect(() => {
     if (!canManage) return;
