@@ -172,7 +172,10 @@ Deno.serve(async (req: Request) => {
       participantId = inserted.id;
     }
     const endAt = new Date(new Date(started).getTime() + duration * 60 * 1000).toISOString();
-    return json({ participantId: String(participantId), exam: examPayload(exam), questions: safeQuestions, startedAt: started, deadlineAt: endAt });
+    const { data: savedRows } = await admin.from('ujian_jawaban').select('ujian_soal_id,jawaban').eq('peserta_id', participantId);
+    const savedAnswers: Record<string, number> = {};
+    (savedRows || []).forEach(row => { const value = extractAnswer(row.jawaban); if (value !== null) savedAnswers[String(row.ujian_soal_id)] = value; });
+    return json({ participantId: String(participantId), exam: examPayload(exam), questions: safeQuestions, answers: savedAnswers, startedAt: started, deadlineAt: endAt });
   }
 
   if (!existingParticipant || existingParticipant.owner_uid !== user.id) return errorMessage('Sesi pengerjaan tidak ditemukan.', 403);
