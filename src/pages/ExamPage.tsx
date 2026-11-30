@@ -59,7 +59,6 @@ export const ExamPage: React.FC<{ onBack?: () => void; studentMode?: boolean; hi
   const [studentId, setStudentId] = useState('');
   const [activeExam, setActiveExam] = useState<Exam | null>(null);
   const [answers, setAnswers] = useState<Record<string, number>>({});
-  const [studentAnswerKeys, setStudentAnswerKeys] = useState<Record<string, unknown>>({});
   const [studentGrade, setStudentGrade] = useState<{ score: number; total: number; percent: number; gradingIssue: string } | null>(null);
   const [offlineNoticeOpen, setOfflineNoticeOpen] = useState(false);
   const [offlineSaveNoticeOpen, setOfflineSaveNoticeOpen] = useState(false);
@@ -136,7 +135,8 @@ export const ExamPage: React.FC<{ onBack?: () => void; studentMode?: boolean; hi
     const onNetwork = () => { setNetwork(); if(navigator.onLine) void load(); };
     window.addEventListener('online',onNetwork);
     window.addEventListener('offline',onNetwork);
-    window.addEventListener('focus',()=>{if(navigator.onLine)void load();});
+    const onFocus = () => { if (navigator.onLine) void load(); };
+    window.addEventListener('focus',onFocus);
     void load();
     if(canManageExamQuestions) {
       channel = supabase.channel('simpatik-exam-teacher-data')
@@ -151,6 +151,7 @@ export const ExamPage: React.FC<{ onBack?: () => void; studentMode?: boolean; hi
       active = false;
       window.removeEventListener('online',onNetwork);
       window.removeEventListener('offline',onNetwork);
+      window.removeEventListener('focus',onFocus);
       channel?.unsubscribe();
     };
   }, [canManageExamQuestions, students, studentMode]);
@@ -420,8 +421,8 @@ export const ExamPage: React.FC<{ onBack?: () => void; studentMode?: boolean; hi
         setQuestions(current=>[...current.filter(question=>!studentQuestions.some(q=>q.id===question.id)),...studentQuestions]);
         setActiveExam(examForStudent);
         setAnswers(started.answers || {});
-        setStudentAnswerKeys({});
-        setStudentGrade(null);
+        
+        
         setAttemptId(started.participantId);
         setOwnerUid(student?.ownerUid || firebaseUser?.uid || '');
         setStartedAt(started.startedAt);
@@ -584,11 +585,11 @@ export const ExamPage: React.FC<{ onBack?: () => void; studentMode?: boolean; hi
     .filter(s => classLevel(s.className || '') === classLevel(studentClass))
     .sort((a,b)=>a.name.localeCompare(b.name,'id'));
   const studentEntry = () => <div className="mx-auto max-w-xl space-y-4">
-    <div className="text-center"><div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#E3F7EC] text-[#16B364]"><BookOpen size={30}/></div><h2 className="text-2xl font-black text-slate-800">Ruang Ujian Siswa</h2><p className="mt-1 text-sm text-slate-500">{studentMode ? 'Akun siswa terverifikasi. Ujian aktif sesuai kelas Anda.' : 'Masuk sebagai tamu. Tidak perlu login Google atau membuat akun.'}</p></div>
+    <div className="text-center"><div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#E3F7EC] text-[#16B364]"><BookOpen size={30}/></div><h2 className="text-2xl font-black text-slate-800">Ruang Ujian Siswa</h2><p className="mt-1 text-sm text-slate-500">{studentMode ? 'Sesi siswa Supabase terverifikasi.' : 'Pratinjau guru: pilih identitas untuk simulasi pengerjaan.'}</p></div>
     <div className={panel+' space-y-3'}>
       <div className="rounded-xl border border-[#B7E8CD] bg-[#F7FCF9] px-4 py-3"><p className="text-xs font-bold text-[#0B8F4D]">KELAS UJIAN</p><p className="mt-1 text-lg font-black text-slate-800">{studentClass ? classDisplayName(studentClass) : 'Memuat kelas ujian…'}</p></div>
       {!studentMode && <div><label className="mb-1 block text-xs font-bold text-slate-600">Nama siswa</label><select className={field} value={selectedRosterStudentId} onChange={e=>{const found=examStudents.find(s=>s.id===e.target.value);setSelectedRosterStudentId(e.target.value);setVerifiedStudentName(found?.name||'')}} disabled={Boolean(studentId)||!studentClass}><option value="">Pilih nama siswa</option>{rosterNames.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select></div>}
-      {studentId?<div className="rounded-xl border border-[#B7E8CD] bg-[#F7FCF9] p-3"><p className="text-xs font-bold text-[#0B8F4D]">IDENTITAS SISWA TERVERIFIKASI DARI DATA SIMPATIK</p><p className="mt-1 font-extrabold">{verifiedStudentName}</p><p className="text-sm text-slate-500">{studentClass}</p>{!studentMode && <button className="mt-3 text-xs font-bold text-rose-600" onClick={()=>{setStudentId('');setSelectedRosterStudentId('');setVerifiedStudentName('');void deleteOfflineRecord('student:identity');}}>Ganti identitas</button>}</div>:<button className={btn+' w-full'} disabled={!selectedRosterStudentId||!studentClass||!examStudents.length} onClick={()=>void enterGuestMode()}>Lanjutkan sebagai siswa</button>}
+      {studentId?<div className="rounded-xl border border-[#B7E8CD] bg-[#F7FCF9] p-3"><p className="text-xs font-bold text-[#0B8F4D]">IDENTITAS SISWA TERVERIFIKASI DARI DATA SIMPATIK</p><p className="mt-1 font-extrabold">{verifiedStudentName}</p><p className="text-sm text-slate-500">{studentClass}</p>{!studentMode && <button className="mt-3 text-xs font-bold text-rose-600" onClick={()=>{setStudentId('');setSelectedRosterStudentId('');setVerifiedStudentName('');void deleteOfflineRecord('student:identity');}}>Ganti identitas</button>}</div>:<button className={btn+' w-full'} disabled={!selectedRosterStudentId||!studentClass||!examStudents.length} onClick={()=>void enterGuestMode()}>Mulai pratinjau</button>}
       {rosterLoadState === 'loading' && <p role="status" className="rounded-xl bg-slate-50 p-3 text-xs text-slate-600">Memuat daftar siswa…</p>}
       {(rosterLoadState === 'empty' || rosterLoadState === 'error') && <p role="alert" className="rounded-xl bg-amber-50 p-3 text-xs text-amber-800">Daftar siswa belum tersedia, hubungi admin sekolah.</p>}
     </div>
