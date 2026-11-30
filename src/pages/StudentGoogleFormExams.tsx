@@ -1,8 +1,6 @@
 import React, { useEffect, useMemo, useState, useRef } from 'react';
-import { collection, doc, getDoc, onSnapshot, query, setDoc, updateDoc, where } from 'firebase/firestore';
 import { CalendarClock, CheckCircle2, FileText, ShieldAlert, Timer } from 'lucide-react';
-import { auth, db } from '../firebase/config';
-import { simpatikApi } from '../lib/backendApi';
+import { listStudentGoogleFormExams, createStudentGoogleFormToken } from '../lib/googleFormStudentApi';
 import { getClassLevel } from '../lib/classes';
 
 type StudentFormExam = {
@@ -12,7 +10,10 @@ type StudentFormExam = {
   subject: string;
   className: string;
   classLevel: string;
+  formId?: string;
   formUrl: string;
+  result?: { score:number; total:number; submitted_at:string; response_id:string } | null;
+  control?: { blocked:boolean; reset_version:number; started_at:string|null; completed_at:string|null } | null;
   enableSchedule?: boolean;
   startAt?: string;
   endAt?: string;
@@ -114,24 +115,40 @@ export const StudentGoogleFormExams: React.FC<{
   const activeKey = activeExamStorageKey(studentId);
 
   useEffect(() => {
-    if (!classLevel) { setLoading(false); return; }
-    const q = query(collection(db, 'googleFormExams'), where('classLevel', '==', classLevel), where('status', '==', 'Aktif'));
-    const stop = onSnapshot(q, snapshot => {
-      const nowValue = Date.now();
-      const rows = snapshot.docs.map(item => ({ id: item.id, ...item.data() } as StudentFormExam))
-        .filter(item => {
-          const scheduleOn = item.enableSchedule ?? Boolean(item.startAt || item.endAt);
-          return !scheduleOn || ((!item.startAt || new Date(item.startAt).getTime() <= nowValue) && (!item.endAt || new Date(item.endAt).getTime() >= nowValue));
-        });
-      setExams(rows);
-      if (examRoomId && rows.some(item => item.id === examRoomId)) setSelectedId(examRoomId);
-      setLoading(false);
-    }, error => {
-      console.error('Gagal memuat daftar Ujian Form siswa:', error);
-      setLoading(false);
-    });
-    return stop;
-  }, [classLevel, examRoomId]);
+    if(!classLevel){setLoading(false);return;}
+    let active=true;
+    const load=async()=>{
+      setLoading(true);
+      try{
+        const response=await listStudentGoogleFormExams();
+        if(!active)return;
+        const rows=(response.exams||[]).map(row=>({...row} as StudentFormExam));
+        setExams(rows);
+        if(examRoomId&&rows.some(item=>item.id===examRoomId))setSelectedId(examRoomId);
+        setParticipantBlocked(Boolean(rows.find(item=>item.id===selectedId)?.control?.blocked));
+        setParticipantResetVersion(Number(rows.find(item=>item.id===selectedId)?.control?.reset_version||0));
+      }catch(error){console.error('Gagal memuat daftar Ujian Form Supabase:',error);if(active)setOpenError(error instanceof Error?error.message:'Daftar ujian belum dapat dimuat.');}
+      finally{if(active)setLoading(false);}
+    };
+    const onFocus=()=>void load();
+    void load();window.addEventListener('focus',onFocus);
+    return()=>{active=false;window.removeEventListener('focus',onFocus);};
+  },[classLevel,examRoomId,selectedId]);
+
+  useEffect(()=>{
+    if(!selected){setParticipantBlocked(false);setParticipantResetVersion(0);return;}
+    const control=selected.control;
+    setParticipantBlocked(Boolean(control?.blocked));
+    const version=Number(control?.reset_version||0);
+    setParticipantResetVersion(version);
+    const saved=readAttempt(attemptStorageKey(selected.id,studentId,nisn));
+    if(saved&&version>Number(saved.resetVersion||0)){
+      try{localStorage.removeItem(attemptStorageKey(selected.id,studentId,nisn));localStorage.removeItem(activeExamStorageKey(studentId));}
+      catch(error){console.warn('Status ujian lokal gagal direset:',error);}
+      setAttempt(null);
+    }
+  },[selected?.id,studentId,nisn,selected?.control?.blocked,selected?.control?.reset_version]);
+
 
   useEffect(() => {
     if (!selected || !studentId || !auth.currentUser) { setParticipantBlocked(false); setParticipantResetVersion(0); return; }
@@ -178,8 +195,11 @@ export const StudentGoogleFormExams: React.FC<{
   }, [selected?.id, studentId, nisn, examRoom]);
 
   useEffect(() => {
-    setAttempt(selected && storageKey ? readAttempt(storageKey) : null);
-  }, [selectedId, storageKey]);
+    if(!selected||!storageKey){setAttempt(null);return;}
+    const stored=readAttempt(storageKey);
+    if(selected.result){setAttempt({...stored,startedAt:stored?.startedAt||new Date(selected.result.submitted_at).getTime(),lockUntil:0,violations:stored?.violations||0,lastExitAt:stored?.lastExitAt||0,completedAt:new Date(selected.result.submitted_at).getTime(),resetVersion:Number(selected.control?.reset_version||0)});return;}
+    setAttempt(stored);
+  }, [selectedId, storageKey, selected?.result?.submitted_at, selected?.control?.reset_version]);
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
