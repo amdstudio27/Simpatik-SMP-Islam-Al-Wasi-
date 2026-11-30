@@ -112,3 +112,7 @@ Setelah migrasi 005, 006, dan 007, Security/Performance Advisor tidak menunjukka
 | `google-form-student` | true | Daftar ujian siswa, token, status |
 | `google-form-webhook` | false | Hasil Google Form melalui shared secret; secret belum diset pemilik |
 
+
+- Migrasi 011 membuka wrapper RPC webhook di schema public dengan execute hanya untuk service_role; 012 menambahkan guard owner_uid agar token webhook tidak dapat dipakai bila kontrol peserta kehilangan pemilik.
+- `admin-exam-participant-control` Edge Function telah dideploy (JWT staf): blokir, buka blokir (memulai ulang sesi), dan reset jawaban/hasil peserta ujian SIMPATIK.
+- `server.ts` kini tidak memakai Firebase Admin dan menandai endpoint lama sebagai 410 Gone, dengan penjelasan pengganti Supabase Edge Function. `server/examGradingService.ts` dan test lama dihapus; Firebase dependencies/config/rules masih dipertahankan sampai pengujian manual dan cleanup tahap akhir.
