@@ -121,7 +121,7 @@ export function mapSupabaseExamAttempt(row: any, exams: ExamPackage[]): ExamAtte
 
 export async function loadSupabaseExamTeacherData() {
   const [questionResult, examResult, attemptResult] = await Promise.all([
-    supabase.from('bank_soal').select('id,judul_paket,kelas_id,tahun_ajaran_id,semester,sumber_form_id,pertanyaan,opsi,kunci,bobot,aktif,mapel:mapel(nama),kelas:kelas(nama),tahun:tahun_ajaran(nama)').order('created_at',{ascending:false}),
+    supabase.from('bank_soal').select('id,judul_paket,kelas_id,tahun_ajaran_id,semester,sumber_form_id,pertanyaan,opsi,kunci,bobot,aktif,mapel:mapel(nama),kelas:kelas(nama),tahun_ajaran:tahun_ajaran(nama)').order('created_at',{ascending:false}),
     supabase.from('ujian').select('id,judul,jenis,mode,tahun_ajaran_id,semester,mapel_id,kelas_id,durasi_menit,mulai,selesai,instruksi,status,pengaturan,dibuat_oleh,created_at,kelas:kelas(nama),mapel:mapel(nama),tahun:tahun_ajaran(nama),ujian_soal(id,urutan,bank_soal_id,pertanyaan_snapshot,opsi_snapshot,kunci_snapshot,tipe_soal,bobot)').eq('mode','simpatik').order('created_at',{ascending:false}),
     supabase.from('ujian_peserta').select('id,ujian_id,siswa_id,status,owner_uid,mulai_at,selesai_at,skor,total,percent,grading_issue,graded_at,submit_payload,ujian:ujian(judul,kelas_id,kelas:kelas(nama)),siswa:siswa(nama,nisn,kelas:kelas(nama))').order('updated_at',{ascending:false}),
   ]);
