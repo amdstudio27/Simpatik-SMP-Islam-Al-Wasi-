@@ -209,7 +209,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       clearCachedData();
       setFirebaseUser(null);
       setCurrentUser(null);
-      setGoogleFormsAccessToken(null);
+      setGoogleFormsAccessToken(undefined);
     } catch (error) {
       console.error('Logout error:', error);
       alert('Gagal keluar dari akun. Silakan coba kembali.');
