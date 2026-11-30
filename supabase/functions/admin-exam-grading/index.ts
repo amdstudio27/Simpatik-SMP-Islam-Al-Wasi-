@@ -5,6 +5,7 @@ import { computeExamGrade, normalizeAnswerKeyIndex, normalizeStudentAnswerIndex 
 const corsHeaders = { 'Access-Control-Allow-Origin':'*', 'Access-Control-Allow-Headers':'authorization, x-client-info, apikey, content-type', 'Access-Control-Allow-Methods':'POST, OPTIONS' };
 const json=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{...corsHeaders,'Content-Type':'application/json'}});
 const allowedRoles=new Set(['admin','super_admin','kepala_sekolah','operator','guru','wali_kelas','guru_bk']);
+function answerKeyValue(raw: unknown): unknown { return raw && typeof raw === 'object' && 'answer' in (raw as Record<string,unknown>) ? (raw as Record<string,unknown>).answer : raw; }
 
 Deno.serve(async(req:Request)=>{
   if(req.method==='OPTIONS') return new Response('ok',{headers:corsHeaders});
@@ -33,7 +34,7 @@ Deno.serve(async(req:Request)=>{
   const qids=questionRows.map(row=>String(row.id));
   const keyMap:Record<string,{answer:unknown;points:unknown}>={};
   const points:Record<string,number>={};
-  questionRows.forEach(row=>{keyMap[String(row.id)]={answer:row.kunci_snapshot,points:row.bobot};points[String(row.id)]=Number(row.bobot||1);});
+  questionRows.forEach(row=>{keyMap[String(row.id)]={answer:answerKeyValue(row.kunci_snapshot),points:row.bobot};points[String(row.id)]=Number(row.bobot||1);});
   let count=0;
   for(const attempt of attempts){
     const raw=attempt.submit_payload&&typeof attempt.submit_payload==='object'?attempt.submit_payload:{};
