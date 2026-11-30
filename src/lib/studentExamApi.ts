@@ -31,9 +31,9 @@ export interface StudentExamQuestion {
   points: number;
 }
 export interface StudentExamResult {
-  score: number | null;
-  total: number | null;
-  percent: number | null;
+  score?: number | null;
+  total?: number | null;
+  percent?: number | null;
   gradingIssue?: string | null;
   autoSubmitted?: boolean;
   alreadySubmitted?: boolean;
