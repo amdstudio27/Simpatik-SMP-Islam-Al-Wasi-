@@ -187,54 +187,26 @@ export const ExamPage: React.FC<{ onBack?: () => void; studentMode?: boolean; hi
   const selectedResultAttempts = selectedResultExam?.attempts || [];
 
   useEffect(() => {
-    let cancelled = false;
-    const loadAnswerDetails = async () => {
-      if (!selectedAnswerAttemptId || !selectedResultExam) {
-        setAnswerDetails([]);
-        return;
-      }
-      const attempt = selectedResultAttempts.find(item => item.id === selectedAnswerAttemptId);
-      const exam = exams.find(item => item.id === selectedResultExam.id);
-      if (!attempt || !exam) {
-        setAnswerDetails([]);
-        return;
-      }
-      const rows = await Promise.all(exam.questionIds.map(async (qid, index) => {
-        const question = questions.find(item => item.id === qid);
-        let key: AnswerKeyRecord | null = null;
-        try {
-          key = await readOfflineRecord<AnswerKeyRecord>('exam:key:' + qid);
-        } catch {
-          key = null;
-        }
-        if (!key || key.answer === undefined || key.answer === null) {
-          try {
-            const keySnap = await getDoc(doc(db, 'examAnswerKeys', qid));
-            if (keySnap.exists()) key = keySnap.data() as AnswerKeyRecord;
-          } catch {
-            key = null;
-          }
-        }
-        const given = normalizeStudentAnswerIndex(attempt.answers?.[qid]);
-        const correctIndex = normalizeAnswerKeyIndex(key?.answer);
-        const correct = given === null || correctIndex === null ? null : given === correctIndex;
-        const points = Math.max(0, Number(question?.points ?? key?.points ?? 1) || 0);
-        return {
-          id: qid,
-          number: index + 1,
-          prompt: question?.prompt || 'Soal tidak ditemukan',
-          studentAnswer: given === null ? 'Belum dijawab' : String.fromCharCode(65 + given) + '. ' + (question?.options?.[given] || ''),
-          correctAnswer: correctIndex === null ? 'Kunci belum tersedia' : String.fromCharCode(65 + correctIndex) + '. ' + (question?.options?.[correctIndex] || ''),
-          correct,
-          points,
-          earned: correct === true ? points : 0,
-        };
-      }));
-      if (!cancelled) setAnswerDetails(rows);
-    };
-    void loadAnswerDetails();
-    return () => { cancelled = true; };
+    if (!selectedAnswerAttemptId || !selectedResultExam) { setAnswerDetails([]); return; }
+    const attempt = selectedResultAttempts.find(item => item.id === selectedAnswerAttemptId);
+    const exam = exams.find(item => item.id === selectedResultExam.id);
+    if (!attempt || !exam) { setAnswerDetails([]); return; }
+    const rows = exam.questionIds.map((qid,index) => {
+      const question = questions.find(item => item.id === qid);
+      const given = normalizeStudentAnswerIndex(attempt.answers?.[qid]);
+      const correctIndex = normalizeAnswerKeyIndex(question?.answer);
+      const correct = given === null || correctIndex === null ? null : given === correctIndex;
+      const points = Math.max(0, Number(question?.points || 1));
+      return {
+        id: qid, number: index+1, prompt: question?.prompt || 'Soal tidak ditemukan',
+        studentAnswer: given === null ? 'Belum dijawab' : String.fromCharCode(65+given)+'. '+(question?.options?.[given]||''),
+        correctAnswer: correctIndex === null ? 'Kunci belum tersedia' : String.fromCharCode(65+correctIndex)+'. '+(question?.options?.[correctIndex]||''),
+        correct, points, earned: correct === true ? points : 0,
+      };
+    });
+    setAnswerDetails(rows);
   }, [selectedAnswerAttemptId, selectedResultExamId, attempts, exams, questions]);
+
   const availableExams = exams.filter(e => e.status === 'Aktif' && classLevel(e.className) === classLevel(studentClass || level) && (!linkedExamId || e.id === linkedExamId));
   const questionPackages = useMemo(() => {
     const groups = new Map<string, { key: string; title: string; questions: Question[] }>();
@@ -349,89 +321,21 @@ export const ExamPage: React.FC<{ onBack?: () => void; studentMode?: boolean; hi
 
   const gradeAttemptsAsTeacher = async (targetAttempts: Attempt[], forceRegrade = false) => {
     if (!canManageExamQuestions || !targetAttempts.length) return;
+    const toGrade = targetAttempts.filter(item => item.status === 'Selesai' && (forceRegrade || typeof item.score !== 'number' || Boolean(item.gradingIssue)));
+    if (!toGrade.length) { if(forceRegrade)setMessage('Tidak ada pengerjaan selesai yang perlu diperiksa ulang.'); return; }
     setRegrading(true);
     try {
-      const keyCache = new Map<string, AnswerKeyRecord | null>();
-      const examCache = new Map<string, Exam | null>();
-      exams.forEach(exam => examCache.set(exam.id, exam));
-
-      let gradedCount = 0;
-      for (const item of targetAttempts) {
-        if (item.status !== 'Selesai' && item.status !== 'Mengerjakan') continue;
-
-        let exam = examCache.get(item.examId) || null;
-        if (!exam) {
-          try {
-            const examSnap = await getDoc(doc(db, 'exams', item.examId));
-            if (examSnap.exists()) {
-              exam = { ...examSnap.data(), id: examSnap.id } as Exam;
-              examCache.set(item.examId, exam);
-            }
-          } catch {
-            // Continue if exam lookup fails
-          }
-        }
-        if (!exam || !Array.isArray(exam.questionIds) || !exam.questionIds.length) continue;
-
-        const keyMap: Record<string, AnswerKeyRecord | null> = {};
-        const packagePoints: Record<string, number> = {};
-        for (const qid of exam.questionIds) {
-          const packageQuestion = questions.find(question => question.id === String(qid));
-          if (packageQuestion && Number.isFinite(Number(packageQuestion.points)) && Number(packageQuestion.points) > 0) {
-            packagePoints[String(qid)] = Number(packageQuestion.points);
-          }
-          const keyId = String(qid);
-          if (!keyCache.has(keyId)) {
-            let loadedKey: AnswerKeyRecord | null = null;
-            try {
-              loadedKey = await readOfflineRecord<AnswerKeyRecord>('exam:key:' + keyId);
-            } catch {
-              loadedKey = null;
-            }
-            if (!loadedKey || loadedKey.answer === undefined || loadedKey.answer === null) {
-              try {
-                const keySnap = await getDoc(doc(db, 'examAnswerKeys', keyId));
-                if (keySnap.exists()) {
-                  loadedKey = keySnap.data() as AnswerKeyRecord;
-                } else if (isVerifiedExamAdmin) {
-                  const legacySnap = await getDoc(doc(db, 'examQuestions', keyId));
-                  if (legacySnap.exists() && legacySnap.data()?.answer !== undefined) {
-                    loadedKey = legacySnap.data() as AnswerKeyRecord;
-                  }
-                }
-                if (loadedKey?.answer !== undefined && loadedKey?.answer !== null) {
-                  await saveOfflineRecord('exam:key:' + keyId, loadedKey);
-                }
-              } catch {
-                loadedKey = null;
-              }
-            }
-            keyCache.set(keyId, loadedKey);
-          }
-          keyMap[keyId] = keyCache.get(keyId) || null;
-        }
-
-        const grade = computeExamGrade(exam.questionIds, item.answers || {}, keyMap, packagePoints);
-        await updateDoc(doc(db, 'examAttempts', item.id), {
-          score: grade.score,
-          total: grade.total,
-          percent: grade.percent,
-          gradingIssue: grade.gradingIssue,
-          gradedAt: new Date().toISOString(),
-        });
-        gradedCount += 1;
+      for (const item of toGrade) {
+        const { data, error } = await supabase.functions.invoke('admin-exam-grading', { body: { examId: item.examId, attemptId: item.id } });
+        if (error || data?.error) throw new Error(data?.error || 'Penilaian server gagal.');
       }
-
-      if (forceRegrade) {
-        setMessage(gradedCount ? `${gradedCount} pengerjaan selesai diperiksa ulang.` : 'Tidak ada pengerjaan selesai yang perlu diperiksa.');
-      }
+      const refreshed = await loadSupabaseExamTeacherData();
+      setQuestions(refreshed.questions); setExams(refreshed.exams); setAttempts(refreshed.attempts);
+      if (forceRegrade) setMessage(`${toGrade.length} pengerjaan selesai diperiksa ulang oleh server.`);
     } catch (error) {
-      if (forceRegrade) {
-        setMessage(error instanceof Error ? error.message : 'Pemeriksaan nilai belum berhasil.');
-      }
-    } finally {
-      setRegrading(false);
-    }
+      if (forceRegrade) setMessage(error instanceof Error ? error.message : 'Pemeriksaan nilai belum berhasil.');
+      else console.warn('Penilaian ulang server:',error);
+    } finally { setRegrading(false); }
   };
 
   const exportExamResults = async () => {
