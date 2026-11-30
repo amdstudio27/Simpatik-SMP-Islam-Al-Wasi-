@@ -23,13 +23,14 @@ type FormExam = {
   status: 'Draft' | 'Aktif' | 'Arsip';
   createdAt?: string;
   createdBy?: string;
+  counts?: {results:number;participants:number};
 };
 
 const NO_SUBJECT = '__NO_SUBJECT__';
 
-type GoogleFormResult = { id: string; examId: string; studentName: string; nisn: string; score: number; total: number; percent: number; submittedAt: string };
+type GoogleFormResult = { id: string; examId: string; studentId: string; studentName: string; nisn: string; className: string; subject: string; examTitle: string; score: number; total: number; percent: number; submittedAt: string; formId: string; responseId: string; metadata?: Record<string,unknown> };
 type ParticipantStudent = { id: string; name?: string; className?: string; status?: string; nisn?: string };
-type ExamParticipantControl = { id: string; examId: string; studentId: string; studentName: string; classLevel: string; blocked: boolean; resetVersion: number; completedAt?: any; updatedAt?: string };
+type ExamParticipantControl = { id: string; examId: string; studentId: string; studentName?: string; classLevel?: string; blocked: boolean; resetVersion: number; ownerUid?: string|null; startedAt?: string|null; completedAt?: string|null; updatedAt?: string };
 
 type FormExamDraft = { title: string; examType: string; subject: string; className: string; formUrl: string; enableSchedule: boolean; startAt: string; endAt: string; enableCountdown: boolean; duration: number; enablePenalty: boolean; status: FormExam['status'] };
 
