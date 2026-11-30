@@ -363,24 +363,10 @@ export const ExamPage: React.FC<{ onBack?: () => void; studentMode?: boolean; hi
         for (let index = 0; index < exam.questionIds.length; index++) {
           const qid = exam.questionIds[index];
           const question = questions.find(item => item.id === qid);
-          let key: AnswerKeyRecord | null = null;
-          try {
-            key = await readOfflineRecord<AnswerKeyRecord>('exam:key:' + qid);
-          } catch {
-            key = null;
-          }
-          if (!key || key.answer === undefined || key.answer === null) {
-            try {
-              const keySnap = await getDoc(doc(db, 'examAnswerKeys', qid));
-              if (keySnap.exists()) key = keySnap.data() as AnswerKeyRecord;
-            } catch {
-              key = null;
-            }
-          }
           const given = normalizeStudentAnswerIndex(attempt.answers?.[qid]);
-          const correctIndex = normalizeAnswerKeyIndex(key?.answer);
+          const correctIndex = normalizeAnswerKeyIndex(question?.answer);
           const isCorrect = given === null || correctIndex === null ? null : given === correctIndex;
-          const points = Math.max(0, Number(question?.points ?? key?.points ?? 1) || 0);
+          const points = Math.max(0, Number(question?.points || 1));
           detailRows.push({
             'Nama Siswa': attempt.studentName,
             'Kelas': attempt.className,
@@ -410,12 +396,12 @@ export const ExamPage: React.FC<{ onBack?: () => void; studentMode?: boolean; hi
   useEffect(() => {
     if (!canManageExamQuestions) return;
     const ungraded = attempts.filter(a => {
-      if (a.status !== 'Mengerjakan' && a.status !== 'Selesai') return false;
-      const signature = JSON.stringify(a.answers || {});
+      if (a.status !== 'Selesai' || (typeof a.score === 'number' && !a.gradingIssue)) return false;
+      const signature = JSON.stringify({ answers: a.answers || {}, issue: a.gradingIssue || '' });
       return autoGradedAttemptsRef.current.get(a.id) !== signature;
     });
     if (!ungraded.length) return;
-    ungraded.forEach(a => autoGradedAttemptsRef.current.set(a.id, JSON.stringify(a.answers || {})));
+    ungraded.forEach(a => autoGradedAttemptsRef.current.set(a.id, JSON.stringify({ answers: a.answers || {}, issue: a.gradingIssue || '' })));
     void gradeAttemptsAsTeacher(ungraded, false);
   }, [section, canManageExamQuestions, attempts, exams]);
 
