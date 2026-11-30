@@ -360,31 +360,25 @@ export const GoogleFormExamPage: React.FC = () => {
   };
 
   const deleteExam = async (exam: FormExam) => {
-    const confirmed = window.confirm('Hapus ujian "' + exam.title + '" dari daftar Ujian Form? Data hasil siswa yang sudah masuk tetap disimpan.');
-    if (!confirmed || !canManage) return;
-    setDeletingId(exam.id);
-    setNotice('');
-    try {
-      await deleteDoc(doc(db, 'googleFormExams', exam.id));
-      if (editingId === exam.id) resetForm();
-      if (previewId === exam.id) setPreviewId('');
-      setNotice('Ujian "' + exam.title + '" berhasil dihapus. Hasil siswa tetap tersimpan.');
-    } catch (error) {
-      console.error('Gagal menghapus Ujian Form:', error);
-      setNotice('Ujian belum dapat dihapus. Periksa izin Firestore dan koneksi internet.');
-    } finally {
-      setDeletingId('');
-    }
+    const confirmed=window.confirm('Hapus ujian "'+exam.title+'" dari daftar Ujian Form? Hasil siswa yang sudah masuk tetap disimpan.');
+    if(!confirmed||!canManage)return;
+    setDeletingId(exam.id);setNotice('');
+    try{
+      await deleteGoogleFormExam(exam.id);
+      setExams(current=>current.filter(item=>item.id!==exam.id));
+      if(editingId===exam.id)resetForm();if(previewId===exam.id)setPreviewId('');
+      setResults(current=>current.filter(item=>item.examId!==exam.id));
+      setNotice('Ujian "'+exam.title+'" berhasil dihapus. Hasil siswa tetap tersimpan di Supabase.');
+    }catch(error){console.error('Gagal menghapus ujian Google Form:',error);setNotice(error instanceof Error?error.message:'Ujian belum dapat dihapus.');}
+    finally{setDeletingId('');}
   };
 
   const changeStatus = async (exam: FormExam, status: FormExam['status']) => {
-    try {
-      await updateDoc(doc(db, 'googleFormExams', exam.id), { status, updatedAt: new Date().toISOString() });
-      setNotice(status === 'Arsip' ? 'Ujian dipindahkan ke arsip.' : 'Status ujian diperbarui.');
-    } catch (error) {
-      console.error('Gagal mengubah status Ujian Form:', error);
-      setNotice('Status ujian belum dapat diperbarui.');
-    }
+    try{
+      await saveGoogleFormExam({id:exam.id,formId:exam.formId,title:exam.title,classLevel:exam.classLevel,subject:exam.subject===NO_SUBJECT?'':exam.subject,status,startAt:exam.enableSchedule?exam.startAt||null:null,endAt:exam.enableSchedule?exam.endAt||null:null,metadata:{className:exam.className,examType:exam.examType,formUrl:exam.formUrl,enableSchedule:exam.enableSchedule,enableCountdown:exam.enableCountdown,duration:exam.duration,enablePenalty:exam.enablePenalty,penaltyMinutes:exam.penaltyMinutes,createdBy:exam.createdBy}});
+      setExams(current=>current.map(item=>item.id===exam.id?{...item,status}:item));
+      setNotice(status==='Arsip'?'Ujian dipindahkan ke arsip.':'Status ujian diperbarui.');
+    }catch(error){console.error('Gagal mengubah status Ujian Form Supabase:',error);setNotice(error instanceof Error?error.message:'Status ujian belum dapat diperbarui.');}
   };
 
   if (!canManage) {
