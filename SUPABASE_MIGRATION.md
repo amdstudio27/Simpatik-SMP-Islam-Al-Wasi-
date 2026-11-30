@@ -129,3 +129,20 @@ Repo `SIMPATIK for Students` dan `SIMPATIK for Counseling` nantinya tidak membua
 - Repo Counseling memakai role `guru_bk`; tabel terkait: `konseling`, `catatan_perilaku`, `siswa`, `kelas`. RLS pada `konseling` membatasi akses hanya admin dan guru_bk; jangan melonggarkan policy untuk mengatasi error.
 - Data umum yang relevan untuk kedua repo: `kelas`, `rombel`, `tahun_ajaran`, `mapel`, `siswa`. Baca policy/RLS terlebih dahulu sebelum membuat modul baru.
 
+
+
+## Langkah manual pemilik (wajib sebelum tes login/webhook)
+
+### Google login guru
+1. Supabase Dashboard → **Authentication → Providers → Google**. Aktifkan provider; isi OAuth Client ID dan Client Secret dari Google Cloud Console.
+2. Supabase Dashboard → **Authentication → URL Configuration**. Tambahkan URL GitHub Pages dan URL Render yang dipakai sekolah ke Redirect URLs. Jangan menebak URL Render; gunakan URL service yang aktif.
+3. Google Cloud Console → OAuth consent screen. Untuk impor Google Forms, pastikan scope read-only `https://www.googleapis.com/auth/forms.body.readonly` disetujui. Aplikasi tidak membaca jawaban siswa dari Forms API.
+
+### Render
+4. Render → service SIMPATIK → Environment: isi `SUPABASE_URL` dan `SUPABASE_SERVICE_ROLE_KEY` (server-only), `ALLOWED_ORIGINS` dengan URL PWA yang tepat. Jangan pernah mengisi key ini di variabel `VITE_*`.
+
+### Google Forms hasil webhook
+5. Supabase Dashboard → Edge Functions → Secrets: buat `GOOGLE_FORM_WEBHOOK_SECRET` dengan string acak panjang.
+6. Apps Script terikat pada Google Form → Project Settings → Script Properties: `SUPABASE_WEBHOOK_URL` = `https://kionzmyjgcjxbzuxacfp.supabase.co/functions/v1/google-form-webhook`, `SIMPATIK_WEBHOOK_SECRET` = secret langkah 5, dan (opsional) `TOKEN_ITEM_TITLE` sesuai judul kolom token di form.
+7. Pastikan Form adalah Quiz, punya kolom token peserta yang di-prefill, kemudian jalankan `installFormSubmitTrigger` satu kali dan berikan izin. Tes dengan siswa uji; jangan gunakan data siswa nyata untuk tes pertama.
+
