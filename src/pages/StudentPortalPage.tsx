@@ -13,7 +13,7 @@ import {
   type StudentProfile,
 } from '../lib/studentAuth';
 import { RegistrationPage } from './MasterDataPage';
-import { ExamPage } from './ExamPage';
+import StudentExamPage from './StudentExamPage';
 import { StudentGoogleFormExams } from './StudentGoogleFormExams';
 
 type StudentView = 'home' | 'register' | 'login';
@@ -35,7 +35,8 @@ export const StudentPortalPage: React.FC = () => {
   const [student, setStudent] = useState<StudentProfile | null>(null);
   const [studentSession, setStudentSession] = useState(false);
   const [sessionChecking, setSessionChecking] = useState(true);
-  const [activeMenu, setActiveMenu] = useState<StudentMenu>('dashboard');
+  const linkedExamId = new URLSearchParams(window.location.search).get('ujian') || '';
+  const [activeMenu, setActiveMenu] = useState<StudentMenu>(() => linkedExamId ? 'ujian-semester' : 'dashboard');
   const examRoomId = new URLSearchParams(window.location.search).get('examRoom') || '';
 
   useEffect(() => {
@@ -226,7 +227,7 @@ export const StudentPortalPage: React.FC = () => {
       if (activeMenu === 'ujian-semester' || activeMenu === 'ujian-sekolah') return (
         <section className="rounded-2xl border border-[#D9EEE2] bg-white p-3 shadow-sm sm:p-5">
           <div className="mb-4"><h2 className="font-extrabold text-slate-800">{activeLabel}</h2><p className="mt-1 text-xs text-slate-500">Pilih ujian yang tersedia untuk kelas {student.className}.</p></div>
-          <StudentExamPage student={student} />
+          <StudentExamPage student={student} linkedExamId={linkedExamId} />
         </section>
       );
       return (
