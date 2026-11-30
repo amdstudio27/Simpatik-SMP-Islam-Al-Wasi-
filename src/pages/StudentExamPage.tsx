@@ -50,7 +50,7 @@ export default function StudentExamPage({ student }: { student: StudentProfile }
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [now, setNow] = useState(Date.now());
-  const [isOnline, setIsOnline] = useState(isOnline);
+  const [isOnline, setIsOnline] = useState(navigator.onLine);
   const [syncing, setSyncing] = useState(false);
   const submittedRef = useRef(false);
   const activeRef = useRef<ActiveStudentExam | null>(null);
