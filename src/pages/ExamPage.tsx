@@ -484,7 +484,7 @@ export const ExamPage: React.FC<{ onBack?: () => void; studentMode?: boolean; hi
         const grade = await submitStudentExam(activeExam.id, cleanAnswers);
         setFinishedResult({ attemptId, title: activeExam.title, studentName: resolvedName, className: resolvedClass, score: grade.score ?? undefined, total: grade.total ?? undefined, percent: grade.percent ?? undefined, gradingIssue: grade.gradingIssue || '' });
         setStudentGrade({ score: grade.score || 0, total: grade.total || 0, percent: grade.percent || 0, gradingIssue: grade.gradingIssue || '' });
-        await saveOfflineRecord(completionPrefix+activeExam.id+':'+studentId,{examId:activeExam.id,studentId,studentName:resolvedName,completedAt:submittedAt,result:grade});
+        await saveOfflineRecord(completionKey,{examId:activeExam.id,studentId,studentName:resolvedName,completedAt:submittedAt,result:grade});
         await deleteOfflineRecord('pending:'+attemptId);
         setMessage(grade.autoSubmitted?'Waktu habis. Jawaban yang tersimpan telah dinilai server.':'Jawaban berhasil dikirim dan dinilai server.');
       } else if (studentMode) {
