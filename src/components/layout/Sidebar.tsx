@@ -45,6 +45,9 @@ const academicItems: { tab: NavTab; label: string; icon: React.ElementType }[] =
 ];
 
 export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({ activeTab, onNavigate }) => {
+  const { currentUser } = useAuth();
+  const canManageSpmb = ['super_admin','operator','kepala_sekolah'].includes(currentUser?.role || '');
+  const visibleAcademicItems = academicItems.filter(item => item.tab !== 'spmb' || canManageSpmb);
   const [settingsOpen, setSettingsOpen] = React.useState(activeTab === 'account' || activeTab === 'settings');
   const itemClass = (tab: NavTab) =>
     `flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-xs font-semibold leading-5 transition-colors ${
@@ -100,6 +103,8 @@ interface MobileSidebarProps {
 
 export const MobileSidebar: React.FC<MobileSidebarProps> = ({ activeTab, onNavigate, isOpen, onClose }) => {
   const { currentUser, firebaseUser, logout } = useAuth();
+  const canManageSpmb = ['super_admin','operator','kepala_sekolah'].includes(currentUser?.role || '');
+  const visibleAcademicItems = academicItems.filter(item => item.tab !== 'spmb' || canManageSpmb);
   const [settingsOpen, setSettingsOpen] = React.useState(activeTab === 'account' || activeTab === 'settings');
   if (!isOpen) return null;
 
