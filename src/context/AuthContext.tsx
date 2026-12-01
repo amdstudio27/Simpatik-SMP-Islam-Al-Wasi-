@@ -11,13 +11,16 @@ type AuthCompatibleUser = {
   uid: string;
   email: string | null;
   isAnonymous: false;
+  displayName: string | null;
+  photoURL: string | null;
+  getIdToken: () => Promise<string>;
 };
 
 interface AuthContextType {
   currentUser: UserProfile | null;
   firebaseUser: AuthCompatibleUser | null;
   loading: boolean;
-  loginWithGoogle: () => Promise<void>;
+  loginWithEmailPassword: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
   updateTeacherIdentity: (identity: { fullName: string; nickname: string; position: string }) => Promise<void>;
   switchRole: (role: UserRole) => void;
@@ -32,7 +35,7 @@ const AuthContext = createContext<AuthContextType>({
   currentUser: null,
   firebaseUser: null,
   loading: true,
-  loginWithGoogle: async () => {},
+  loginWithEmailPassword: async () => {},
   logout: async () => {},
   updateTeacherIdentity: async () => {},
   switchRole: () => {},
@@ -45,14 +48,24 @@ const AuthContext = createContext<AuthContextType>({
 
 function isAllowedSchoolAccount(user: SupabaseUser): boolean {
   const email = user.email?.toLowerCase() || '';
-  const isGoogleAccount = user.app_metadata?.provider === 'google' ||
-    (Array.isArray(user.identities) && user.identities.some(identity => identity.provider === 'google'));
+  const provider = user.app_metadata?.provider;
+  const hasEmailPasswordIdentity = provider === 'email' ||
+    (Array.isArray(user.identities) && user.identities.some(identity => identity.provider === 'email'));
   const isVerified = Boolean(user.email_confirmed_at || user.confirmed_at);
-  return Boolean(isVerified && isGoogleAccount && email.endsWith(SCHOOL_DOMAIN));
+  return Boolean(isVerified && hasEmailPasswordIdentity && email.endsWith(SCHOOL_DOMAIN));
 }
 
 function getCompatibleUser(user: SupabaseUser): AuthCompatibleUser {
-  return { uid: user.id, email: user.email || null, isAnonymous: false };
+  return {
+    uid: user.id,
+    email: user.email || null,
+    isAnonymous: false,
+    displayName: user.user_metadata?.full_name || user.user_metadata?.name || null,
+    photoURL: user.user_metadata?.avatar_url || user.user_metadata?.picture || null,
+    getIdToken: async () => {
+      throw new Error('Token Firebase tidak tersedia untuk login staf berbasis Supabase. Fitur sinkronisasi Firebase lama perlu dimigrasikan.');
+    },
+  };
 }
 
 function normalizeDbRole(value: unknown): UserRole | null {
@@ -122,7 +135,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           setFirebaseUser(null);
           setAuthUser(null);
           setLoading(false);
-          alert('Akses SIMPATIK hanya untuk akun Google sekolah yang terverifikasi (@smpialwasi-maros.sch.id).');
+          alert('Akses SIMPATIK hanya untuk akun email sekolah yang terdaftar dan terverifikasi (@smpialwasi-maros.sch.id).');
         }
         return;
       }
@@ -133,7 +146,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         ]);
         if (profileError) throw profileError;
         if (teacherError) throw teacherError;
-        if (!dbProfile) throw new Error('Profil staf belum terbentuk di Supabase. Silakan keluar dan login kembali; jika tetap terjadi, hubungi administrator.');
+        if (!dbProfile) throw new Error('Profil staf belum terbentuk di Supabase. Hubungi administrator SIMPATIK.');
         const serverRole = normalizeDbRole(dbProfile.peran);
         if (!serverRole) throw new Error('Peran akun belum valid. Hubungi administrator SIMPATIK.');
         const cached = getSafeCachedProfile(user, serverRole);
@@ -164,7 +177,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (!active) return;
       if (event === 'SIGNED_IN' || event === 'INITIAL_SESSION' || event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED') {
         void restoreUser(session?.user || null);
-        if (session?.provider_token) setGoogleFormsAccessToken(session.provider_token);
       } else if (event === 'SIGNED_OUT') {
         setFirebaseUser(null);
         setAuthUser(null);
@@ -179,26 +191,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
   }, []);
 
-  const loginWithGoogle = async () => {
+  const loginWithEmailPassword = async (emailInput: string, password: string) => {
+    const email = emailInput.trim().toLowerCase();
+    if (!email.endsWith(SCHOOL_DOMAIN)) throw new Error('Gunakan email resmi sekolah (@smpialwasi-maros.sch.id).');
+    if (!password) throw new Error('Password harus diisi.');
     try {
       setLoading(true);
-      const redirectTo = window.location.origin + window.location.pathname;
-      const { error } = await supabase.auth.signInWithOAuth({
-        provider: 'google',
-        options: {
-          redirectTo,
-          scopes: 'https://www.googleapis.com/auth/forms.body.readonly',
-          queryParams: {
-            hd: 'smpialwasi-maros.sch.id',
-            prompt: 'select_account',
-          },
-        },
-      });
+      setGoogleFormsAccessToken(null);
+      const { error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) throw error;
     } catch (error) {
-      console.error('Supabase Google Sign In Error:', error);
-      alert(error instanceof Error ? error.message : 'Login Google gagal. Periksa konfigurasi Supabase dan coba kembali.');
       setLoading(false);
+      console.error('SIMPATIK email/password sign-in error:', error);
+      throw error;
     }
   };
 
@@ -251,7 +256,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         currentUser: effectiveUser,
         firebaseUser,
         loading,
-        loginWithGoogle,
+        loginWithEmailPassword,
         logout,
         updateTeacherIdentity,
         switchRole,
