@@ -52,18 +52,56 @@ drop trigger if exists spmb_set_nomor_pendaftaran on public.spmb_pendaftar;
 create trigger spmb_set_nomor_pendaftaran before insert or update on public.spmb_pendaftar
 for each row execute function private.spmb_set_nomor_pendaftaran();
 
+create or replace function public.spmb_submit_pendaftaran(p_data jsonb)
+returns text language plpgsql security definer set search_path=''
+as $$
+declare
+  v_key uuid;
+  v_berkas jsonb;
+  v_nomor text;
+  v_nama text;
+  v_tahun text;
+  v_asal text;
+  v_gender text;
+begin
+  if jsonb_typeof(p_data) <> 'object' then raise exception 'Data pendaftaran tidak valid.'; end if;
+  v_nama := trim(coalesce(p_data->>'nama_lengkap',''));
+  v_tahun := trim(coalesce(p_data->>'tahun_ajaran',''));
+  v_asal := trim(coalesce(p_data->>'asal_sekolah',''));
+  v_gender := trim(coalesce(p_data->>'jenis_kelamin',''));
+  v_key := (p_data->>'submission_key')::uuid;
+  v_berkas := coalesce(p_data->'berkas','{}'::jsonb);
+  if length(v_nama) not between 3 and 120 then raise exception 'Nama lengkap wajib diisi (3-120 karakter).'; end if;
+  if length(v_asal) not between 2 and 200 then raise exception 'Asal sekolah wajib diisi.'; end if;
+  if v_tahun not in ('2027/2028','2028/2029','2029/2030') then raise exception 'Tahun ajaran pendaftaran tidak valid.'; end if;
+  if v_gender not in ('L','P') then raise exception 'Jenis kelamin tidak valid.'; end if;
+  if coalesce(p_data->>'tanggal_lahir','') = '' then raise exception 'Tanggal lahir wajib diisi.'; end if;
+  if jsonb_typeof(v_berkas) <> 'object' then raise exception 'Data berkas tidak valid.'; end if;
+  if not (v_berkas ? 'kartu-keluarga' and v_berkas ? 'akta-kelahiran' and v_berkas ? 'foto') then raise exception 'Berkas wajib belum lengkap.'; end if;
+  if exists (select 1 from jsonb_each_text(v_berkas) f
+    where f.key not in ('kartu-keluarga','akta-kelahiran','foto','rapor')
+    or f.value !~ ('^' || v_key::text || '/(kartu-keluarga|akta-kelahiran|foto|rapor)[.](jpg|jpeg|png|webp|pdf)$')
+  ) then raise exception 'Path berkas tidak valid.'; end if;
+  insert into public.spmb_pendaftar (submission_key,tahun_ajaran,nama_lengkap,nisn,nik,jenis_kelamin,tempat_lahir,tanggal_lahir,agama,
+    alamat,asal_sekolah,nama_ayah,pekerjaan_ayah,no_hp_ayah,nama_ibu,pekerjaan_ibu,no_hp_ibu,nama_wali,pekerjaan_wali,no_hp_wali,alamat_wali,email_pendaftar,berkas)
+  values (v_key,v_tahun,v_nama,nullif(trim(p_data->>'nisn'),''),nullif(trim(p_data->>'nik'),''),v_gender,
+    nullif(trim(p_data->>'tempat_lahir'),''),(p_data->>'tanggal_lahir')::date,coalesce(nullif(trim(p_data->>'agama'),''),'Islam'),
+    nullif(trim(p_data->>'alamat'),''),v_asal,nullif(trim(p_data->>'nama_ayah'),''),nullif(trim(p_data->>'pekerjaan_ayah'),''),nullif(trim(p_data->>'no_hp_ayah'),''),
+    nullif(trim(p_data->>'nama_ibu'),''),nullif(trim(p_data->>'pekerjaan_ibu'),''),nullif(trim(p_data->>'no_hp_ibu'),''),
+    nullif(trim(p_data->>'nama_wali'),''),nullif(trim(p_data->>'pekerjaan_wali'),''),nullif(trim(p_data->>'no_hp_wali'),''),
+    nullif(trim(p_data->>'alamat_wali'),''),nullif(trim(p_data->>'email_pendaftar'),''),v_berkas)
+  returning nomor_pendaftaran into v_nomor;
+  return v_nomor;
+end;
+$$;
+revoke all on function public.spmb_submit_pendaftaran(jsonb) from public,authenticated;
+grant execute on function public.spmb_submit_pendaftaran(jsonb) to anon;
+
 alter table public.spmb_pendaftar enable row level security;
 revoke all on public.spmb_pendaftar from anon, authenticated;
 revoke insert on table public.spmb_pendaftar from anon;
-grant insert (submission_key,tahun_ajaran,nama_lengkap,nisn,nik,jenis_kelamin,tempat_lahir,tanggal_lahir,agama,alamat,asal_sekolah,nama_ayah,pekerjaan_ayah,no_hp_ayah,nama_ibu,pekerjaan_ibu,no_hp_ibu,nama_wali,pekerjaan_wali,no_hp_wali,alamat_wali,email_pendaftar,berkas) on table public.spmb_pendaftar to anon;
 grant select, update on public.spmb_pendaftar to authenticated;
 grant usage, select on sequence public.spmb_pendaftar_id_seq to anon, authenticated;
-drop policy if exists spmb_public_submit on public.spmb_pendaftar;
-create policy spmb_public_submit on public.spmb_pendaftar for insert to anon
-with check (length(trim(nama_lengkap)) between 2 and 120
-  and length(trim(asal_sekolah)) between 2 and 200
-  and length(trim(tahun_ajaran)) between 4 and 12
-  and submission_key is not null);
 drop policy if exists spmb_staff_read on public.spmb_pendaftar;
 create policy spmb_staff_read on public.spmb_pendaftar for select to authenticated
 using ((select private.peran_saya()) in ('admin','operator','kepala_sekolah'));
