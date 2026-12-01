@@ -18,7 +18,6 @@ type StaffProfile = {
 };
 
 const roles: { value: UserRole; label: string }[] = [
-  { value: 'super_admin', label: 'Administrator' },
   { value: 'kepala_sekolah', label: 'Kepala Sekolah' },
   { value: 'operator', label: 'Operator' },
   { value: 'wali_kelas', label: 'Guru Wali' },
@@ -110,10 +109,10 @@ export const StaffRoleManager: React.FC<{ onPrincipalNameChange?: (name: string)
             return <article key={member.id} className="rounded-2xl border border-slate-200 p-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0"><p className="font-bold text-slate-800">{name}</p><p className="mt-1 break-all text-xs text-slate-500">{member.teacher?.email || 'Email tidak tersedia'}</p><p className="mt-1 text-xs text-slate-400">{member.teacher?.jabatan || 'Jabatan belum dilengkapi'}{isSelf ? ' · Akun Anda' : ''}</p></div>
-                <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-bold text-emerald-700">{role === 'super_admin' ? 'Admin' : roles.find(item=>item.value===role)?.label || role}</span>
+                <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-bold text-emerald-700">{role === 'super_admin' ? 'Administrator utama' : roles.find(item=>item.value===role)?.label || role}</span>
               </div>
               <div className="mt-3 grid gap-2 sm:grid-cols-[1fr_auto]">
-                <label className="grid gap-1 text-xs font-semibold text-slate-600">Atur peran<select value={roleDraft[member.id] || role} disabled={isSelf || savingId === member.id} onChange={event => setRoleDraft(current => ({ ...current, [member.id]: event.target.value as UserRole }))} className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-semibold disabled:bg-slate-50 disabled:text-slate-400">{roles.map(item=><option key={item.value} value={item.value}>{item.label}</option>)}</select></label>
+                <label className="grid gap-1 text-xs font-semibold text-slate-600">Atur peran<select value={roleDraft[member.id] || role} disabled={isSelf || savingId === member.id} onChange={event => setRoleDraft(current => ({ ...current, [member.id]: event.target.value as UserRole }))} className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-semibold disabled:bg-slate-50 disabled:text-slate-400">{role === 'super_admin' && <option value='super_admin' disabled>Administrator utama (ditetapkan khusus)</option>}{roles.map(item=><option key={item.value} value={item.value}>{item.label}</option>)}</select></label>
                 <button type="button" onClick={() => void saveRole(member)} disabled={isSelf || savingId === member.id || (roleDraft[member.id] || role) === role} className="self-end flex items-center justify-center gap-2 rounded-xl bg-[#087F49] px-4 py-2.5 text-xs font-bold text-white disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500"><Save size={15}/>{savingId===member.id?'Menyimpan…':'Simpan Peran'}</button>
               </div>
               {isSelf && <p className="mt-2 text-[11px] text-amber-700">Peran administrator akun Anda dikunci untuk mencegah perubahan yang tidak disengaja.</p>}
