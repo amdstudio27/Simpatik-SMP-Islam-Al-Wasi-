@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
-  ArrowLeft, ArrowRight, Bell, BookOpen, CalendarDays, ClipboardCheck,
-  GraduationCap, KeyRound, LogOut, ShieldCheck, UserRound,
+  ArrowLeft, Bell, BookOpen, CalendarDays, ClipboardCheck,
+  GraduationCap, KeyRound, LogOut, ShieldCheck,
   UserSquare2
 } from 'lucide-react';
 import { browserLocalPersistence, onAuthStateChanged, setPersistence, signInAnonymously, signInWithCustomToken, signOut } from 'firebase/auth';
@@ -15,11 +15,10 @@ import {
   type StudentProfile,
 } from '../lib/studentAuth';
 import { SIMPATIK_API_BASE_URL, simpatikApi } from '../lib/backendApi';
-import { RegistrationPage } from './MasterDataPage';
 import { ExamPage } from './ExamPage';
 import { StudentGoogleFormExams } from './StudentGoogleFormExams';
 
-type StudentView = 'home' | 'register' | 'login';
+type StudentView = 'home' | 'login';
 type StudentMenu = 'dashboard' | 'profil' | 'biodata' | 'tahsin' | 'bacaan-sholat' | 'ujian-semester' | 'ujian-sekolah' | 'ujian-form' | 'keamanan';
 
 const menuTitles: Record<StudentMenu, string> = {
@@ -200,14 +199,6 @@ export const StudentPortalPage: React.FC = () => {
     void signOut(auth);
   };
 
-  if (view === 'register') return (
-    <div className="min-h-screen bg-[#F7FBF8] px-3 py-5 sm:px-6">
-      <div className="mx-auto max-w-2xl">
-        <button type="button" onClick={() => setView('home')} aria-label="Kembali" className="mb-4 flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-br from-[#0B8F4D] to-[#087640] text-white shadow"><ArrowLeft size={20}/></button>
-        <RegistrationPage type="siswa" studentPortal />
-      </div>
-    </div>
-  );
 
   if (studentSession && student) {
     if (sessionChecking) return <main className="flex min-h-screen items-center justify-center bg-[#F7FBF8] p-5 text-center text-sm font-semibold text-slate-500">Memulihkan sesi siswa…</main>;
@@ -346,10 +337,7 @@ export const StudentPortalPage: React.FC = () => {
           <p className="mx-auto mt-3 max-w-xs text-sm leading-6 text-white/90">Selamat datang siswa-siswi terbaik SMP Islam Al-Wasi’</p>
         </header>
         <div className="grid gap-3 p-5 sm:p-6">
-          <button type="button" onClick={() => { setMessage(''); setView('register'); }} className="group flex w-full items-center gap-4 rounded-2xl border border-[#D9EEE2] p-4 text-left transition hover:border-[#0B8F4D] hover:bg-[#F5FCF7]">
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#E3F7EC] text-[#087F49]"><UserRound size={23}/></span>
-            <span className="min-w-0 flex-1"><span className="block font-bold text-slate-800">Mendaftar</span><span className="mt-1 block text-xs leading-5 text-slate-500">Isi NISN, nama lengkap, dan pilih kelas. Tunggu persetujuan admin.</span></span><ArrowRight className="text-[#087F49]" size={19}/>
-          </button>
+          <a href={`${import.meta.env.BASE_URL}?spmb=1`} className="block rounded-2xl border border-[#D9EEE2] bg-[#F5FCF7] p-4 text-center text-sm font-semibold text-[#087F49]">Pendaftaran siswa baru dilakukan melalui formulir SPMB sekolah.</a>
           <button type="button" onClick={() => { setMessage(''); setView('login'); }} className="group flex w-full items-center gap-4 rounded-2xl border border-[#D9EEE2] p-4 text-left transition hover:border-[#0B8F4D] hover:bg-[#F5FCF7]">
             <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#E3F7EC] text-[#087F49]"><KeyRound size={23}/></span>
             <span className="min-w-0 flex-1"><span className="block font-bold text-slate-800">Masuk</span><span className="mt-1 block text-xs leading-5 text-slate-500">Untuk siswa yang sudah disetujui admin. Masuk menggunakan NISN.</span></span><ArrowRight className="text-[#087F49]" size={19}/>
