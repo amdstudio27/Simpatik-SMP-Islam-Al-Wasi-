@@ -11,6 +11,7 @@ import { db, handleFirestoreError, OperationType } from '../firebase/config';
 import { studentNisnHash } from '../lib/studentLookup';
 import { SCHOOL_CLASSES } from '../lib/classes';
 import { supabase } from '../lib/supabase';
+import { loadSupabaseStudents } from '../lib/supabaseDataRepository';
 import { SCHOOL_SUBJECTS } from '../data/subjects';
 import { useAuth } from './AuthContext';
 import {
@@ -130,6 +131,26 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [students, setStudents] = useState<Student[]>(() => loadLocal('students', initialStudents));
   const [teachers, setTeachers] = useState<Teacher[]>(() => loadLocal('teachers', initialTeachers));
   const [classes, setClasses] = useState<string[]>([...SCHOOL_CLASSES]);
+
+  // Read the canonical student directory from Supabase independently of the UI login bypass.
+  // A blocked/empty response never replaces the existing local list with an empty array.
+  useEffect(() => {
+    let active = true;
+    const loadStudentsFromSupabase = async () => {
+      try {
+        const list = await loadSupabaseStudents();
+        if (!active || list.length === 0) return;
+        setStudents(list);
+        saveLocal('students', list);
+      } catch (error) {
+        if (active) {
+          console.warn('Gagal memuat data siswa dari Supabase; data lokal dipertahankan:', error);
+        }
+      }
+    };
+    void loadStudentsFromSupabase();
+    return () => { active = false; };
+  }, []);
 
   // Read canonical class levels from Supabase independently of staff login.
   // The public SELECT policy on public.kelas allows this read during temporary login bypass.
