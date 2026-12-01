@@ -13,7 +13,7 @@ import { AttendancePage } from './pages/AttendancePage';
 import { JournalPage } from './pages/JournalPage';
 import { AssessmentPage } from './pages/AssessmentPage';
 import { GradeSummaryPage } from './pages/GradeSummaryPage';
-import { MasterDataPage, RegistrationPage } from './pages/MasterDataPage';
+import { MasterDataPage } from './pages/MasterDataPage';
 import { ReportsPage } from './pages/ReportsPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { ExamPage } from './pages/ExamPage';
@@ -128,8 +128,6 @@ function AppContent() {
   const sharedExamLink = new URLSearchParams(window.location.search).has('ujian');
   if (sharedExamLink) return <ExamPage studentMode />;
 
-  const registrationType = new URLSearchParams(window.location.search).get('daftar');
-  if (registrationType === 'guru' || registrationType === 'siswa') return <RegistrationPage type={registrationType} />;
 
   if (!currentUser) return <LoginPage />;
 
