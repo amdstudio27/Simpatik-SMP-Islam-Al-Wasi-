@@ -24,6 +24,8 @@ import { MorePage } from './pages/MorePage';
 import { StudentPortalPage } from './pages/StudentPortalPage';
 import { StudentProfilePage } from './pages/StudentProfilePage';
 import { AccountPage } from './pages/AccountPage';
+import { SpmbPublicPage } from './pages/SpmbPublicPage';
+import { SpmbAdminPage } from './pages/SpmbAdminPage';
 
 function ComingSoonPage({ title, description }: { title: string; description: string }) {
   return (
@@ -121,6 +123,7 @@ function AppContent() {
   const studentPath = /\/students?\/?$/.test(window.location.pathname);
   const legacyStudentLink = new URLSearchParams(window.location.search).get('student') === '1';
   if (studentPath || legacyStudentLink) return <StudentPortalPage />;
+  if (new URLSearchParams(window.location.search).get('spmb') === '1') return <SpmbPublicPage />;
 
   const sharedExamLink = new URLSearchParams(window.location.search).has('ujian');
   if (sharedExamLink) return <ExamPage studentMode />;
@@ -162,6 +165,7 @@ function AppContent() {
       case 'homeroom': return <ComingSoonPage title="Guru Wali" description="Ruang kerja Guru Wali sedang dalam tahap persiapan." />;
       case 'schedule': return <ComingSoonPage title="Jadwal" description="Informasi jadwal kegiatan dan pembelajaran sedang dalam tahap persiapan." />;
       case 'more': return <MorePage />;
+      case 'spmb': return <SpmbAdminPage />;
       default: return <DashboardPage onNavigate={setActiveTab} />;
     }
   };
