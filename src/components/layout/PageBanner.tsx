@@ -9,7 +9,8 @@ import { NavTab } from './Sidebar';
 const pageDetails: Record<NavTab, { title: string; description: string; icon: React.ElementType }> = {
   dashboard: { title: 'Beranda', description: 'Pusat informasi dan aktivitas sekolah', icon: Home },
   settings: { title: 'Profil Sekolah', description: 'Mengenal identitas, visi, misi, dan program sekolah', icon: School },
-  spmb: { title: 'SPMB', description: 'Penerimaan, verifikasi, dan pengelolaan calon murid baru', icon: GraduationCap },\n  account: { title: 'Akun Saya', description: 'Kelola nama lengkap, nama panggilan, dan jabatan akun', icon: UserRound },
+  spmb: { title: 'SPMB', description: 'Penerimaan, verifikasi, dan pengelolaan calon murid baru', icon: GraduationCap },
+  account: { title: 'Akun Saya', description: 'Kelola nama lengkap, nama panggilan, dan jabatan akun', icon: UserRound },
   classes: { title: 'Kelas', description: 'Pengelolaan tingkat dan data kelas', icon: GraduationCap },
   subjects: { title: 'Mapel', description: 'Daftar dan pengelolaan mata pelajaran', icon: BookOpen },
   attendance: { title: 'Presensi Siswa', description: 'Pencatatan dan pemantauan kehadiran siswa', icon: CalendarCheck },
