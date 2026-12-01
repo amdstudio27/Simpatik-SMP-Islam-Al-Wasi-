@@ -115,21 +115,27 @@ export async function saveSupabaseSchoolSetting(values: Record<string, unknown>)
  * Read the student directory from the canonical Supabase table.
  * Only fields needed by the master-student list are selected.
  */
-export async function loadSupabaseStudents(): Promise<Student[]> {
+export async function loadSupabaseStudents(existingStudents: Student[] = []): Promise<Student[]> {
+  // Anonymous test access is intentionally limited to directory fields only.
   const { data, error } = await supabase
     .from(SIMPATIK_TABLES.students)
-    .select('id,nis,nisn,nama,jenis_kelamin,status,kelas(nama,tingkat)')
+    .select('id,nisn,nama,status,kelas_id,kelas(nama,tingkat)')
     .order('nama');
 
   if (error) throw new Error('Gagal membaca data siswa Supabase: ' + error.message);
 
-  return (data || []).map((row: DbRow) => ({
-    id: asText(row.id),
-    nis: asText(row.nis),
-    nisn: asText(row.nisn),
-    name: asText(row.nama),
-    gender: normalizeGender(row.jenis_kelamin),
-    className: classLabel(row.kelas),
-    status: ['menunggu', 'Aktif', 'Lulus', 'Mutasi'].includes(row.status) ? row.status : 'menunggu',
-  }));
+  return (data || []).map((row: DbRow) => {
+    const previous = existingStudents.find(student => student.id === asText(row.id));
+    return {
+      id: asText(row.id),
+      nis: previous?.nis || '',
+      nisn: asText(row.nisn),
+      name: asText(row.nama),
+      gender: previous?.gender || 'L',
+      className: classLabel(row.kelas),
+      status: ['menunggu', 'Aktif', 'Lulus', 'Mutasi'].includes(row.status) ? row.status : 'menunggu',
+      parentPhone: previous?.parentPhone,
+      parentName: previous?.parentName,
+    };
+  });
 }
