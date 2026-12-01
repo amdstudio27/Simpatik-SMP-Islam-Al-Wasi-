@@ -57,14 +57,14 @@ revoke all on public.spmb_pendaftar from anon, authenticated;
 grant insert on public.spmb_pendaftar to anon;
 grant select, update on public.spmb_pendaftar to authenticated;
 grant usage, select on sequence public.spmb_pendaftar_id_seq to anon, authenticated;
-create policy spmb_public_submit on public.spmb_pendaftar for insert to anon
+drop policy if exists spmb_public_submit on public.spmb_pendaftar;\ncreate policy spmb_public_submit on public.spmb_pendaftar for insert to anon
 with check (length(trim(nama_lengkap)) between 2 and 120
   and length(trim(asal_sekolah)) between 2 and 200
   and length(trim(tahun_ajaran)) between 4 and 12
   and submission_key is not null);
-create policy spmb_staff_read on public.spmb_pendaftar for select to authenticated
+drop policy if exists spmb_staff_read on public.spmb_pendaftar;\ncreate policy spmb_staff_read on public.spmb_pendaftar for select to authenticated
 using ((select private.peran_saya()) in ('admin','operator','kepala_sekolah'));
-create policy spmb_staff_update on public.spmb_pendaftar for update to authenticated
+drop policy if exists spmb_staff_update on public.spmb_pendaftar;\ncreate policy spmb_staff_update on public.spmb_pendaftar for update to authenticated
 using ((select private.peran_saya()) in ('admin','operator','kepala_sekolah'))
 with check ((select private.peran_saya()) in ('admin','operator','kepala_sekolah'));
 
@@ -107,11 +107,11 @@ grant execute on function public.spmb_terima_pendaftar(bigint) to authenticated;
 insert into storage.buckets (id,name,public,file_size_limit,allowed_mime_types)
 values ('spmb-berkas','spmb-berkas',false,8388608,array['image/jpeg','image/png','image/webp','application/pdf'])
 on conflict (id) do update set public=false,file_size_limit=8388608,allowed_mime_types=array['image/jpeg','image/png','image/webp','application/pdf'];
-create policy spmb_public_upload_berkas on storage.objects for insert to anon
+drop policy if exists spmb_public_upload_berkas on storage.objects;\ncreate policy spmb_public_upload_berkas on storage.objects for insert to anon
 with check (bucket_id='spmb-berkas'
   and (storage.foldername(name))[1] ~ '^[0-9a-fA-F-]{36}$'
   and storage.filename(name) ~ '^(kartu-keluarga|akta-kelahiran|foto|rapor)\.(jpg|jpeg|png|webp|pdf)$');
-create policy spmb_staff_read_berkas on storage.objects for select to authenticated
+drop policy if exists spmb_staff_read_berkas on storage.objects;\ncreate policy spmb_staff_read_berkas on storage.objects for select to authenticated
 using (bucket_id='spmb-berkas' and (select private.peran_saya()) in ('admin','operator','kepala_sekolah'));
-create policy spmb_staff_delete_berkas on storage.objects for delete to authenticated
+drop policy if exists spmb_staff_delete_berkas on storage.objects;\ncreate policy spmb_staff_delete_berkas on storage.objects for delete to authenticated
 using (bucket_id='spmb-berkas' and (select private.peran_saya()) in ('admin','operator','kepala_sekolah'));
