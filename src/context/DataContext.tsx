@@ -10,6 +10,7 @@ import {
 import { db, handleFirestoreError, OperationType } from '../firebase/config';
 import { studentNisnHash } from '../lib/studentLookup';
 import { SCHOOL_CLASSES } from '../lib/classes';
+import { supabase } from '../lib/supabase';
 import { SCHOOL_SUBJECTS } from '../data/subjects';
 import { useAuth } from './AuthContext';
 import {
@@ -129,6 +130,27 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [students, setStudents] = useState<Student[]>(() => loadLocal('students', initialStudents));
   const [teachers, setTeachers] = useState<Teacher[]>(() => loadLocal('teachers', initialTeachers));
   const [classes, setClasses] = useState<string[]>([...SCHOOL_CLASSES]);
+
+  // Read canonical class levels from Supabase independently of staff login.
+  // The public SELECT policy on public.kelas allows this read during temporary login bypass.
+  useEffect(() => {
+    let active = true;
+    const loadClassesFromSupabase = async () => {
+      const { data, error } = await supabase.from('kelas').select('nama,tingkat').order('tingkat');
+      if (!active) return;
+      if (error) {
+        console.warn('Gagal memuat master kelas Supabase; memakai daftar kelas bawaan:', error.message);
+        return;
+      }
+      const names = (data || []).map((row) => String(row.nama || '').trim()).filter(Boolean);
+      if (names.length) {
+        setClasses(names);
+        saveLocal('classes', names);
+      }
+    };
+    void loadClassesFromSupabase();
+    return () => { active = false; };
+  }, []);
   const [subjects, setSubjects] = useState<string[]>(() => [...SCHOOL_SUBJECTS]);
   const [extracurriculars, setExtracurriculars] = useState<string[]>(() => loadLocal('extracurriculars', ['Pramuka', 'Tahfidz', 'Hadroh', 'Olahraga']));
   const [attendances, setAttendances] = useState<AttendanceRecord[]>(() =>
