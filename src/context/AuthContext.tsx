@@ -13,6 +13,7 @@ type AuthCompatibleUser = {
   isAnonymous: false;
   displayName: string | null;
   photoURL: string | null;
+  getIdToken: () => Promise<string>;
 };
 
 interface AuthContextType {
@@ -61,6 +62,9 @@ function getCompatibleUser(user: SupabaseUser): AuthCompatibleUser {
     isAnonymous: false,
     displayName: user.user_metadata?.full_name || user.user_metadata?.name || null,
     photoURL: user.user_metadata?.avatar_url || user.user_metadata?.picture || null,
+    getIdToken: async () => {
+      throw new Error('Token Firebase tidak tersedia untuk login staf berbasis Supabase. Fitur sinkronisasi Firebase lama perlu dimigrasikan.');
+    },
   };
 }
 
