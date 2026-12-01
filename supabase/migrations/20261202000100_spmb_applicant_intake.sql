@@ -56,13 +56,7 @@ create or replace function public.spmb_submit_pendaftaran(p_data jsonb)
 returns text language plpgsql security definer set search_path=''
 as $$
 declare
-  v_key uuid;
-  v_berkas jsonb;
-  v_nomor text;
-  v_nama text;
-  v_tahun text;
-  v_asal text;
-  v_gender text;
+  v_key uuid; v_berkas jsonb; v_nomor text; v_nama text; v_tahun text; v_asal text; v_gender text; v_tanggal date;
 begin
   if jsonb_typeof(p_data) <> 'object' then raise exception 'Data pendaftaran tidak valid.'; end if;
   v_nama := trim(coalesce(p_data->>'nama_lengkap',''));
@@ -71,11 +65,15 @@ begin
   v_gender := trim(coalesce(p_data->>'jenis_kelamin',''));
   v_key := (p_data->>'submission_key')::uuid;
   v_berkas := coalesce(p_data->'berkas','{}'::jsonb);
+  v_tanggal := (p_data->>'tanggal_lahir')::date;
   if length(v_nama) not between 3 and 120 then raise exception 'Nama lengkap wajib diisi (3-120 karakter).'; end if;
   if length(v_asal) not between 2 and 200 then raise exception 'Asal sekolah wajib diisi.'; end if;
   if v_tahun not in ('2027/2028','2028/2029','2029/2030') then raise exception 'Tahun ajaran pendaftaran tidak valid.'; end if;
   if v_gender not in ('L','P') then raise exception 'Jenis kelamin tidak valid.'; end if;
-  if coalesce(p_data->>'tanggal_lahir','') = '' then raise exception 'Tanggal lahir wajib diisi.'; end if;
+  if v_tanggal is null or v_tanggal > current_date then raise exception 'Tanggal lahir tidak valid.'; end if;
+  if coalesce(p_data->>'no_hp_ayah','')='' and coalesce(p_data->>'no_hp_ibu','')='' and coalesce(p_data->>'no_hp_wali','')='' then
+    raise exception 'Masukkan minimal satu nomor HP orang tua atau wali.';
+  end if;
   if jsonb_typeof(v_berkas) <> 'object' then raise exception 'Data berkas tidak valid.'; end if;
   if not (v_berkas ? 'kartu-keluarga' and v_berkas ? 'akta-kelahiran' and v_berkas ? 'foto') then raise exception 'Berkas wajib belum lengkap.'; end if;
   if exists (select 1 from jsonb_each_text(v_berkas) f
@@ -85,7 +83,7 @@ begin
   insert into public.spmb_pendaftar (submission_key,tahun_ajaran,nama_lengkap,nisn,nik,jenis_kelamin,tempat_lahir,tanggal_lahir,agama,
     alamat,asal_sekolah,nama_ayah,pekerjaan_ayah,no_hp_ayah,nama_ibu,pekerjaan_ibu,no_hp_ibu,nama_wali,pekerjaan_wali,no_hp_wali,alamat_wali,email_pendaftar,berkas)
   values (v_key,v_tahun,v_nama,nullif(trim(p_data->>'nisn'),''),nullif(trim(p_data->>'nik'),''),v_gender,
-    nullif(trim(p_data->>'tempat_lahir'),''),(p_data->>'tanggal_lahir')::date,coalesce(nullif(trim(p_data->>'agama'),''),'Islam'),
+    nullif(trim(p_data->>'tempat_lahir'),''),v_tanggal,coalesce(nullif(trim(p_data->>'agama'),''),'Islam'),
     nullif(trim(p_data->>'alamat'),''),v_asal,nullif(trim(p_data->>'nama_ayah'),''),nullif(trim(p_data->>'pekerjaan_ayah'),''),nullif(trim(p_data->>'no_hp_ayah'),''),
     nullif(trim(p_data->>'nama_ibu'),''),nullif(trim(p_data->>'pekerjaan_ibu'),''),nullif(trim(p_data->>'no_hp_ibu'),''),
     nullif(trim(p_data->>'nama_wali'),''),nullif(trim(p_data->>'pekerjaan_wali'),''),nullif(trim(p_data->>'no_hp_wali'),''),
@@ -101,7 +99,7 @@ alter table public.spmb_pendaftar enable row level security;
 revoke all on public.spmb_pendaftar from anon, authenticated;
 revoke insert on table public.spmb_pendaftar from anon;
 grant select, update on public.spmb_pendaftar to authenticated;
-grant usage, select on sequence public.spmb_pendaftar_id_seq to anon, authenticated;
+revoke usage, select on sequence public.spmb_pendaftar_id_seq from anon, authenticated;
 drop policy if exists spmb_staff_read on public.spmb_pendaftar;
 create policy spmb_staff_read on public.spmb_pendaftar for select to authenticated
 using ((select private.peran_saya()) in ('admin','operator','kepala_sekolah'));
@@ -113,9 +111,7 @@ with check ((select private.peran_saya()) in ('admin','operator','kepala_sekolah
 create or replace function public.spmb_terima_pendaftar(p_pendaftar_id bigint)
 returns bigint language plpgsql security definer set search_path=''
 as $$
-declare
-  v_pendaftar public.spmb_pendaftar%rowtype;
-  v_siswa_id bigint;
+declare v_pendaftar public.spmb_pendaftar%rowtype; v_siswa_id bigint;
 begin
   if coalesce(private.peran_saya(), '') not in ('admin','operator','kepala_sekolah') then
     raise exception 'Akses ditolak: hanya Admin, Operator, atau Kepala Sekolah yang dapat menerima pendaftar.';
@@ -126,6 +122,9 @@ begin
   if v_pendaftar.accepted_student_id is not null then return v_pendaftar.accepted_student_id; end if;
   if v_pendaftar.nisn is not null and trim(v_pendaftar.nisn) <> '' and exists(select 1 from public.siswa s where s.nisn=trim(v_pendaftar.nisn)) then
     raise exception 'NISN sudah tercatat di master siswa. Periksa data duplikat sebelum menerima.';
+  end if;
+  if exists(select 1 from public.siswa s where lower(trim(s.nama))=lower(trim(v_pendaftar.nama_lengkap)) and s.tanggal_lahir=v_pendaftar.tanggal_lahir) then
+    raise exception 'Nama dan tanggal lahir sudah ada di master siswa. Periksa data duplikat.';
   end if;
   insert into public.siswa (nama,nisn,jenis_kelamin,tempat_lahir,tanggal_lahir,agama,alamat,
     nama_ayah,nama_ibu,pekerjaan_ayah,pekerjaan_ibu,nama_wali,no_hp,no_hp_wali,alamat_wali,
