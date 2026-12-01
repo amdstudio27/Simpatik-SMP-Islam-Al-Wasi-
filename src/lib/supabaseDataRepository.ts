@@ -109,3 +109,27 @@ export async function saveSupabaseSchoolSetting(values: Record<string, unknown>)
   if (error) throw error;
   return data;
 }
+
+
+/**
+ * Read the student directory from the canonical Supabase table.
+ * Only fields needed by the master-student list are selected.
+ */
+export async function loadSupabaseStudents(): Promise<Student[]> {
+  const { data, error } = await supabase
+    .from(SIMPATIK_TABLES.students)
+    .select('id,nis,nisn,nama,jenis_kelamin,status,kelas(nama,tingkat)')
+    .order('nama');
+
+  if (error) throw new Error('Gagal membaca data siswa Supabase: ' + error.message);
+
+  return (data || []).map((row: DbRow) => ({
+    id: asText(row.id),
+    nis: asText(row.nis),
+    nisn: asText(row.nisn),
+    name: asText(row.nama),
+    gender: normalizeGender(row.jenis_kelamin),
+    className: classLabel(row.kelas),
+    status: ['menunggu', 'Aktif', 'Lulus', 'Mutasi'].includes(row.status) ? row.status : 'menunggu',
+  }));
+}
