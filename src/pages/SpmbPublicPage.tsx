@@ -43,7 +43,7 @@ export const SpmbPublicPage: React.FC = () => {
     if (form.nama_lengkap.trim().length<3 || !form.asal_sekolah.trim() || !form.alamat.trim() || !form.tanggal_lahir) {
       setError('Lengkapi nama, asal sekolah, alamat, dan tanggal lahir terlebih dahulu.'); return;
     }
-    if (!files['kartu-keluarga'] || !files['akta-kelahiran'] || !files.foto) {
+    if (!form.no_hp_ayah.trim() && !form.no_hp_ibu.trim() && !form.no_hp_wali.trim()) {\n      setError('Masukkan minimal satu nomor HP orang tua atau wali.'); return;\n    }\n    if (!files['kartu-keluarga'] || !files['akta-kelahiran'] || !files.foto) {
       setError('Unggah Kartu Keluarga, Akta Kelahiran, dan Pas Foto.'); return;
     }
     const allFiles=Object.entries(files).filter((entry):entry is [DocumentKey,File]=>Boolean(entry[1]));
