@@ -128,7 +128,8 @@ function AppContent() {
   const registrationType = new URLSearchParams(window.location.search).get('daftar');
   if (registrationType === 'guru' || registrationType === 'siswa') return <RegistrationPage type={registrationType} />;
 
-  if (!currentUser) return <LoginPage />;
+  // Login is temporarily bypassed in this AMD Studio development copy; LoginPage is preserved for later reactivation.
+  if (!currentUser) return <DashboardPage onNavigate={() => {}} />;
 
   const needsTeacherIdentity = !currentUser.fullName?.trim() || !currentUser.nickname?.trim() || !currentUser.position?.trim();
   const saveTeacherIdentity = async () => {
