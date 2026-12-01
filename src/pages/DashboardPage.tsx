@@ -1,8 +1,10 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useData } from '../context/DataContext';
 import { NavTab } from '../components/layout/Sidebar';
 import { getClassLevel } from '../lib/classes';
 import { useAuth } from '../context/AuthContext';
+import { supabase } from '../lib/supabase';
+import type { AttendanceRecord, BehaviorRecord, Student, StudentJournalEntry } from '../types';
 
 type PrayerLevel = 'Lancar' | 'Cukup Lancar' | 'Perlu Bimbingan';
 
@@ -30,11 +32,116 @@ function localDateString() {
 }
 
 export const DashboardPage: React.FC<{ onNavigate: (tab: NavTab) => void }> = ({ onNavigate }) => {
-  const { students, attendances, behaviors, studentJournals, settings } = useData();
+  const { students: localStudents, attendances: localAttendances, behaviors: localBehaviors, studentJournals: localStudentJournals, settings } = useData();
   const { currentUser } = useAuth();
   const [showAbsent, setShowAbsent] = useState(false);
+  const [supabaseDashboard, setSupabaseDashboard] = useState<{
+    students: Student[];
+    attendances: AttendanceRecord[];
+    behaviors: BehaviorRecord[];
+    studentJournals: StudentJournalEntry[];
+  } | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    const loadDashboardData = async () => {
+      const [studentsRes, attendanceRes, behaviorRes, journalRes] = await Promise.all([
+        supabase.from('siswa').select('id,nama,status,kelas(nama,tingkat)').order('nama'),
+        supabase.from('absensi').select('siswa_id,tanggal,status,tahun_ajaran,semester,siswa!inner(id,kelas(nama,tingkat))').order('tanggal', { ascending: false }),
+        supabase.from('catatan_perilaku').select('id,siswa_id,tanggal,kategori,deskripsi,tindakan_pembinaan,status,poin,created_at,siswa!inner(id,nama,kelas(nama,tingkat))').order('tanggal', { ascending: false }),
+        supabase.from('catatan_jurnal_siswa').select('id,siswa_id,tanggal,catatan,created_at,siswa!inner(id,nama,kelas(nama,tingkat))').order('tanggal', { ascending: false }),
+      ]);
+
+      const failed = [studentsRes, attendanceRes, behaviorRes, journalRes].find(result => result.error);
+      if (failed) {
+        console.warn('Dashboard belum dapat membaca data Supabase:', failed.error?.message);
+        return;
+      }
+      if (!active) return;
+
+      const classNameOf = (student: any) => String(student?.kelas?.nama || student?.kelas?.tingkat || '');
+      const currentStudents: Student[] = (studentsRes.data || []).map((row: any) => ({
+        id: String(row.id),
+        nis: '',
+        nisn: '',
+        name: String(row.nama || ''),
+        gender: 'L',
+        className: classNameOf(row),
+        status: ['menunggu', 'Aktif', 'Lulus', 'Mutasi'].includes(row.status) ? row.status : 'menunggu',
+      }));
+
+      const attendanceGroups = new Map<string, AttendanceRecord>();
+      (attendanceRes.data || []).forEach((row: any) => {
+        const studentId = String(row.siswa_id);
+        const className = classNameOf(row.siswa);
+        const date = String(row.tanggal || '');
+        const academicYear = String(row.tahun_ajaran || settings.activeAcademicYear || '');
+        const semester = row.semester === 'Genap' ? 'Genap' : 'Ganjil';
+        const key = [date, academicYear, semester, className].join('|');
+        let group = attendanceGroups.get(key);
+        if (!group) {
+          group = {
+            id: key, date, className, academicYear, semester,
+            records: {}, recordedBy: '', recordedByName: '', updatedAt: String(row.updated_at || ''),
+          };
+          attendanceGroups.set(key, group);
+        }
+        const statusMap: Record<string, 'Hadir' | 'Izin' | 'Sakit' | 'Alpa'> = {
+          hadir: 'Hadir', izin: 'Izin', sakit: 'Sakit', alpa: 'Alpa',
+        };
+        const normalizedStatus = statusMap[String(row.status || '').toLowerCase()];
+        if (normalizedStatus) group.records[studentId] = normalizedStatus;
+      });
+
+      const currentBehaviors: BehaviorRecord[] = (behaviorRes.data || []).map((row: any) => ({
+        id: String(row.id),
+        studentId: String(row.siswa_id),
+        studentName: String(row.siswa?.nama || 'Siswa'),
+        className: classNameOf(row.siswa),
+        date: String(row.tanggal || ''),
+        category: row.kategori,
+        description: String(row.deskripsi || ''),
+        coachingAction: String(row.tindakan_pembinaan || ''),
+        recordedBy: '',
+        status: row.status === 'dalam_pembinaan' ? 'Dalam Pembinaan' : row.status === 'perlu_perhatian' ? 'Perlu Perhatian' : 'Selesai',
+        points: typeof row.poin === 'number' ? row.poin : undefined,
+      }));
+
+      const currentStudentJournals: StudentJournalEntry[] = (journalRes.data || []).map((row: any) => ({
+        id: String(row.id),
+        recordType: 'student_note',
+        sourceAttendanceId: '',
+        studentId: String(row.siswa_id),
+        studentName: String(row.siswa?.nama || 'Siswa'),
+        className: classNameOf(row.siswa),
+        date: String(row.tanggal || ''),
+        subject: 'Mata Pelajaran',
+        note: String(row.catatan || ''),
+        teacherId: '',
+        teacherName: '',
+        createdAt: String(row.created_at || ''),
+      }));
+
+      setSupabaseDashboard({
+        students: currentStudents,
+        attendances: Array.from(attendanceGroups.values()),
+        behaviors: currentBehaviors,
+        studentJournals: currentStudentJournals,
+      });
+    };
+    void loadDashboardData();
+    return () => { active = false; };
+  }, [settings.activeAcademicYear]);
+
+  const students = supabaseDashboard?.students ?? localStudents;
+  const attendances = supabaseDashboard?.attendances ?? localAttendances;
+  const behaviors = supabaseDashboard?.behaviors ?? localBehaviors;
+  const studentJournals = supabaseDashboard?.studentJournals ?? localStudentJournals;
   const today = localDateString();
   const activeStudents = students.filter(student => student.status === 'Aktif');
+  const attendanceRoster = students.filter(student =>
+    attendances.some(record => Object.prototype.hasOwnProperty.call(record.records || {}, student.id))
+  );
 
   const todayRecords = attendances.filter(record =>
     record.date === today &&
@@ -48,7 +155,7 @@ export const DashboardPage: React.FC<{ onNavigate: (tab: NavTab) => void }> = ({
     Object.entries(record.records || {}).forEach(([studentId, status]) => {
       if (status in attendanceTotals) attendanceTotals[status as keyof typeof attendanceTotals]++;
       if (status !== 'Hadir') {
-        const student = activeStudents.find(item => item.id === studentId);
+        const student = students.find(item => item.id === studentId);
         if (student) absentMap.set(studentId, { student, status });
       }
     });
@@ -94,7 +201,7 @@ export const DashboardPage: React.FC<{ onNavigate: (tab: NavTab) => void }> = ({
     .slice(0, 4);
   const absentStudents = Array.from(absentMap.values()).sort((a, b) => a.student.name.localeCompare(b.student.name));
 
-  const attendanceWarnings = activeStudents.map(student => {
+  const attendanceWarnings = attendanceRoster.map(student => {
     const sessions = attendances.filter(record =>
       record.academicYear === settings.activeAcademicYear &&
       record.semester === settings.activeSemester &&
