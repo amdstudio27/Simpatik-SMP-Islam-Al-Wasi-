@@ -7,6 +7,17 @@ import { setGoogleFormsAccessToken } from '../lib/googleForms';
 const ADMIN_EMAIL = 'amiruddin@smpialwasi-maros.sch.id';
 const SCHOOL_DOMAIN = '@smpialwasi-maros.sch.id';
 const PROFILE_CACHE_PREFIX = 'simpatik_main_profile_v1_';
+// Temporary development-only bypass. Set to false to reactivate normal login enforcement.
+const TEMP_LOGIN_BYPASS = true;
+const BYPASS_PROFILE: UserProfile = {
+  uid: 'amd-studio-login-bypass',
+  email: 'development@amd-studio.local',
+  displayName: 'AMD Studio — Mode Pengembangan',
+  fullName: 'AMD Studio — Mode Pengembangan',
+  nickname: 'AMD Studio',
+  position: 'Administrator',
+  role: 'super_admin',
+} as UserProfile;
 
 type AuthCompatibleUser = {
   uid: string;
@@ -96,7 +107,7 @@ function buildSchoolProfile(user: SupabaseUser, previous: Partial<UserProfile> =
 }
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [currentUser, setCurrentUser] = useState<UserProfile | null>(null);
+  const [authUser, setAuthUser] = useState<UserProfile | null>(null);
   const [firebaseUser, setFirebaseUser] = useState<AuthCompatibleUser | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
 
@@ -105,7 +116,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const restoreUser = async (user: SupabaseUser | null) => {
       if (!active) return;
       setFirebaseUser(user ? getCompatibleUser(user) : null);
-      setCurrentUser(null);
+      setAuthUser(null);
       if (!user) {
         setLoading(false);
         return;
@@ -114,18 +125,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         await supabase.auth.signOut();
         if (active) {
           setFirebaseUser(null);
-          setCurrentUser(null);
+          setAuthUser(null);
           setLoading(false);
           alert('Akses SIMPATIK hanya untuk akun Google sekolah yang terverifikasi (@smpialwasi-maros.sch.id).');
         }
         return;
       }
       const cached = getSafeCachedProfile(user);
-      if (cached && active) setCurrentUser(cached);
+      if (cached && active) setAuthUser(cached);
       const profile = buildSchoolProfile(user, cached || {});
       if (active) {
         cacheProfile(profile);
-        setCurrentUser(profile);
+        setAuthUser(profile);
         setLoading(false);
       }
     };
@@ -137,7 +148,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (session?.provider_token) setGoogleFormsAccessToken(session.provider_token);
       } else if (event === 'SIGNED_OUT') {
         setFirebaseUser(null);
-        setCurrentUser(null);
+        setAuthUser(null);
         setLoading(false);
         setGoogleFormsAccessToken(null);
       }
@@ -177,7 +188,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const { error } = await supabase.auth.signOut();
       if (error) throw error;
       setFirebaseUser(null);
-      setCurrentUser(null);
+      setAuthUser(null);
       setGoogleFormsAccessToken(null);
     } catch (error) {
       console.error('Logout error:', error);
@@ -186,30 +197,32 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const updateTeacherIdentity = async (identity: { fullName: string; nickname: string; position: string }) => {
-    if (!firebaseUser || !currentUser) throw new Error('Akun guru belum aktif.');
+    if (!firebaseUser || !effectiveUser) throw new Error('Akun guru belum aktif.');
     const cleaned = { fullName: identity.fullName.trim(), nickname: identity.nickname.trim(), position: identity.position.trim() };
     if (!cleaned.fullName || !cleaned.nickname || !cleaned.position) throw new Error('Lengkapi semua identitas terlebih dahulu.');
-    const updated = { ...currentUser, ...cleaned };
+    const updated = { ...effectiveUser, ...cleaned };
     cacheProfile(updated);
-    setCurrentUser(updated);
+    setAuthUser(updated);
   };
 
   const switchRole = (_newRole: UserRole) => {
     // Hak akses ditentukan dari akun sekolah; tidak dapat diubah dari pilihan lokal.
   };
 
-  const role = currentUser?.role || '';
-  const isAuthenticatedSchoolUser = Boolean(firebaseUser && currentUser);
-  const canAccessBK = isAuthenticatedSchoolUser && ['super_admin', 'kepala_sekolah', 'guru_bk'].includes(role);
-  const canManageSettings = isAuthenticatedSchoolUser && ['super_admin', 'operator'].includes(role);
-  const canManageMasterData = isAuthenticatedSchoolUser && ['super_admin', 'operator', 'kepala_sekolah'].includes(role);
-  const canInputGrades = isAuthenticatedSchoolUser && ['super_admin', 'guru', 'wali_kelas'].includes(role);
-  const canInputAttendance = isAuthenticatedSchoolUser && ['super_admin', 'guru', 'wali_kelas', 'operator'].includes(role);
+  const isBypassActive = TEMP_LOGIN_BYPASS && !authUser;
+  const effectiveUser = authUser || (isBypassActive ? BYPASS_PROFILE : null);
+  const role = effectiveUser?.role || '';
+  const isAuthenticatedSchoolUser = Boolean(firebaseUser && authUser);
+  const canAccessBK = isBypassActive || (isAuthenticatedSchoolUser && ['super_admin', 'kepala_sekolah', 'guru_bk'].includes(role));
+  const canManageSettings = isBypassActive || (isAuthenticatedSchoolUser && ['super_admin', 'operator'].includes(role));
+  const canManageMasterData = isBypassActive || (isAuthenticatedSchoolUser && ['super_admin', 'operator', 'kepala_sekolah'].includes(role));
+  const canInputGrades = isBypassActive || (isAuthenticatedSchoolUser && ['super_admin', 'guru', 'wali_kelas'].includes(role));
+  const canInputAttendance = isBypassActive || (isAuthenticatedSchoolUser && ['super_admin', 'guru', 'wali_kelas', 'operator'].includes(role));
 
   return (
     <AuthContext.Provider
       value={{
-        currentUser,
+        currentUser: effectiveUser,
         firebaseUser,
         loading,
         loginWithGoogle,
