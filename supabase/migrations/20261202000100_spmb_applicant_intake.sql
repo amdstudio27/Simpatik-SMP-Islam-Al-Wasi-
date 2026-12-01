@@ -54,7 +54,7 @@ for each row execute function private.spmb_set_nomor_pendaftaran();
 
 alter table public.spmb_pendaftar enable row level security;
 revoke all on public.spmb_pendaftar from anon, authenticated;
-grant insert on public.spmb_pendaftar to anon;
+revoke insert on table public.spmb_pendaftar from anon;\ngrant insert (submission_key,tahun_ajaran,nama_lengkap,nisn,nik,jenis_kelamin,tempat_lahir,tanggal_lahir,agama,alamat,asal_sekolah,nama_ayah,pekerjaan_ayah,no_hp_ayah,nama_ibu,pekerjaan_ibu,no_hp_ibu,nama_wali,pekerjaan_wali,no_hp_wali,alamat_wali,email_pendaftar,berkas) on table public.spmb_pendaftar to anon;
 grant select, update on public.spmb_pendaftar to authenticated;
 grant usage, select on sequence public.spmb_pendaftar_id_seq to anon, authenticated;
 drop policy if exists spmb_public_submit on public.spmb_pendaftar;\ncreate policy spmb_public_submit on public.spmb_pendaftar for insert to anon
