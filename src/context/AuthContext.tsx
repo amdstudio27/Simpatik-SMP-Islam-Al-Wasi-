@@ -4,20 +4,8 @@ import { supabase } from '../lib/supabase';
 import { UserProfile, UserRole } from '../types';
 import { setGoogleFormsAccessToken } from '../lib/googleForms';
 
-const ADMIN_EMAIL = 'amiruddin@smpialwasi-maros.sch.id';
 const SCHOOL_DOMAIN = '@smpialwasi-maros.sch.id';
 const PROFILE_CACHE_PREFIX = 'simpatik_main_profile_v1_';
-// Temporary development-only bypass. Set to false to reactivate normal login enforcement.
-const TEMP_LOGIN_BYPASS = true;
-const BYPASS_PROFILE: UserProfile = {
-  uid: 'amd-studio-login-bypass',
-  email: 'development@amd-studio.local',
-  displayName: 'AMD Studio — Mode Pengembangan',
-  fullName: 'AMD Studio — Mode Pengembangan',
-  nickname: 'AMD Studio',
-  position: 'Administrator',
-  role: 'super_admin',
-} as UserProfile;
 
 type AuthCompatibleUser = {
   uid: string;
@@ -67,7 +55,14 @@ function getCompatibleUser(user: SupabaseUser): AuthCompatibleUser {
   return { uid: user.id, email: user.email || null, isAnonymous: false };
 }
 
-function getSafeCachedProfile(user: SupabaseUser): UserProfile | null {
+function normalizeDbRole(value: unknown): UserRole | null {
+  const role = String(value || '').trim().toLowerCase();
+  if (role === 'admin' || role === 'super_admin') return 'super_admin';
+  if (['kepala_sekolah', 'operator', 'guru', 'wali_kelas', 'guru_bk'].includes(role)) return role as UserRole;
+  return null;
+}
+
+function getSafeCachedProfile(user: SupabaseUser, serverRole: UserRole): UserProfile | null {
   try {
     const raw = localStorage.getItem(PROFILE_CACHE_PREFIX + user.id);
     if (!raw) return null;
@@ -79,7 +74,7 @@ function getSafeCachedProfile(user: SupabaseUser): UserProfile | null {
       uid: user.id,
       email,
       displayName: user.user_metadata?.full_name || user.user_metadata?.name || cached.displayName || 'Guru SMP Islam Al-Wasi’',
-      role: email === ADMIN_EMAIL ? 'super_admin' : 'guru',
+      role: serverRole,
     } as UserProfile;
   } catch {
     return null;
@@ -94,7 +89,7 @@ function cacheProfile(profile: UserProfile): void {
   }
 }
 
-function buildSchoolProfile(user: SupabaseUser, previous: Partial<UserProfile> = {}): UserProfile {
+function buildSchoolProfile(user: SupabaseUser, serverRole: UserRole, previous: Partial<UserProfile> = {}): UserProfile {
   const email = (user.email || '').toLowerCase();
   return {
     ...previous,
@@ -102,7 +97,7 @@ function buildSchoolProfile(user: SupabaseUser, previous: Partial<UserProfile> =
     email,
     displayName: user.user_metadata?.full_name || user.user_metadata?.name || previous.displayName || 'Guru SMP Islam Al-Wasi’',
     fullName: previous.fullName || user.user_metadata?.full_name || user.user_metadata?.name || previous.displayName || '',
-    role: email === ADMIN_EMAIL ? 'super_admin' : 'guru',
+    role: serverRole,
   } as UserProfile;
 }
 
@@ -131,13 +126,37 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
         return;
       }
-      const cached = getSafeCachedProfile(user);
-      if (cached && active) setAuthUser(cached);
-      const profile = buildSchoolProfile(user, cached || {});
-      if (active) {
-        cacheProfile(profile);
-        setAuthUser(profile);
-        setLoading(false);
+      try {
+        const [{ data: dbProfile, error: profileError }, { data: teacher, error: teacherError }] = await Promise.all([
+          supabase.from('profil').select('nama,peran').eq('id', user.id).maybeSingle(),
+          supabase.from('tenaga_pendidik').select('nama_lengkap,nama_panggilan,jabatan,peran,email').eq('id', user.id).maybeSingle(),
+        ]);
+        if (profileError) throw profileError;
+        if (teacherError) throw teacherError;
+        if (!dbProfile) throw new Error('Profil staf belum terbentuk di Supabase. Silakan keluar dan login kembali; jika tetap terjadi, hubungi administrator.');
+        const serverRole = normalizeDbRole(dbProfile.peran);
+        if (!serverRole) throw new Error('Peran akun belum valid. Hubungi administrator SIMPATIK.');
+        const cached = getSafeCachedProfile(user, serverRole);
+        const profile = buildSchoolProfile(user, serverRole, {
+          ...(cached || {}),
+          fullName: teacher?.nama_lengkap || dbProfile.nama || cached?.fullName || '',
+          nickname: teacher?.nama_panggilan || cached?.nickname || '',
+          position: teacher?.jabatan || cached?.position || '',
+        });
+        if (active) {
+          cacheProfile(profile);
+          setAuthUser(profile);
+          setLoading(false);
+        }
+      } catch (error) {
+        console.error('Gagal memuat profil staf Supabase:', error);
+        await supabase.auth.signOut();
+        if (active) {
+          setFirebaseUser(null);
+          setAuthUser(null);
+          setLoading(false);
+          alert(error instanceof Error ? error.message : 'Profil staf gagal dimuat dari Supabase.');
+        }
       }
     };
 
@@ -200,6 +219,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (!firebaseUser || !effectiveUser) throw new Error('Akun guru belum aktif.');
     const cleaned = { fullName: identity.fullName.trim(), nickname: identity.nickname.trim(), position: identity.position.trim() };
     if (!cleaned.fullName || !cleaned.nickname || !cleaned.position) throw new Error('Lengkapi semua identitas terlebih dahulu.');
+    const { data: savedTeacher, error } = await supabase
+      .from('tenaga_pendidik')
+      .update({ nama_lengkap: cleaned.fullName, nama_panggilan: cleaned.nickname, jabatan: cleaned.position })
+      .eq('id', firebaseUser.uid)
+      .select('id')
+      .maybeSingle();
+    if (error) throw error;
+    if (!savedTeacher) throw new Error('Profil tenaga pendidik tidak ditemukan atau akses penyimpanan ditolak.');
     const updated = { ...effectiveUser, ...cleaned };
     cacheProfile(updated);
     setAuthUser(updated);
@@ -209,15 +236,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     // Hak akses ditentukan dari akun sekolah; tidak dapat diubah dari pilihan lokal.
   };
 
-  const isBypassActive = TEMP_LOGIN_BYPASS && !authUser;
-  const effectiveUser = authUser || (isBypassActive ? BYPASS_PROFILE : null);
+  const effectiveUser = authUser;
   const role = effectiveUser?.role || '';
   const isAuthenticatedSchoolUser = Boolean(firebaseUser && authUser);
-  const canAccessBK = isBypassActive || (isAuthenticatedSchoolUser && ['super_admin', 'kepala_sekolah', 'guru_bk'].includes(role));
-  const canManageSettings = isBypassActive || (isAuthenticatedSchoolUser && ['super_admin', 'operator'].includes(role));
-  const canManageMasterData = isBypassActive || (isAuthenticatedSchoolUser && ['super_admin', 'operator', 'kepala_sekolah'].includes(role));
-  const canInputGrades = isBypassActive || (isAuthenticatedSchoolUser && ['super_admin', 'guru', 'wali_kelas'].includes(role));
-  const canInputAttendance = isBypassActive || (isAuthenticatedSchoolUser && ['super_admin', 'guru', 'wali_kelas', 'operator'].includes(role));
+  const canAccessBK = isAuthenticatedSchoolUser && ['super_admin', 'kepala_sekolah', 'guru_bk'].includes(role);
+  const canManageSettings = isAuthenticatedSchoolUser && ['super_admin', 'operator'].includes(role);
+  const canManageMasterData = isAuthenticatedSchoolUser && ['super_admin', 'operator', 'kepala_sekolah'].includes(role);
+  const canInputGrades = isAuthenticatedSchoolUser && ['super_admin', 'guru', 'wali_kelas'].includes(role);
+  const canInputAttendance = isAuthenticatedSchoolUser && ['super_admin', 'guru', 'wali_kelas', 'operator'].includes(role);
 
   return (
     <AuthContext.Provider
