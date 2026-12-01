@@ -44,7 +44,7 @@ function loadGoogleIdentity(): Promise<void> {
   return googleScriptPromise!;
 }
 
-export function setGoogleFormsAccessToken(accessToken?: string): void {
+export function setGoogleFormsAccessToken(accessToken?: string | null): void {
   activeAccessToken = accessToken || '';
 }
 
