@@ -138,7 +138,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     let active = true;
     const loadStudentsFromSupabase = async () => {
       try {
-        const list = await loadSupabaseStudents();
+        const list = await loadSupabaseStudents(students);
         if (!active || list.length === 0) return;
         setStudents(list);
         saveLocal('students', list);
