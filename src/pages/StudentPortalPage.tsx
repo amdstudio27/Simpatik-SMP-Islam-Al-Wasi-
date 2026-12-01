@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
-  ArrowLeft, Bell, BookOpen, CalendarDays, ClipboardCheck,
-  GraduationCap, KeyRound, LogOut, ShieldCheck,
+  ArrowLeft, ArrowRight, Bell, BookOpen, CalendarDays, ClipboardCheck,
+  GraduationCap, KeyRound, LogOut, ShieldCheck, UserRound,
   UserSquare2
 } from 'lucide-react';
 import { browserLocalPersistence, onAuthStateChanged, setPersistence, signInAnonymously, signInWithCustomToken, signOut } from 'firebase/auth';
