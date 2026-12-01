@@ -8,9 +8,10 @@ import { StaffRoleManager } from '../components/settings/StaffRoleManager';
 export const SettingsPage: React.FC = () => {
   const { settings, extracurriculars } = useData();
   const { currentUser } = useAuth();
+  const [assignedPrincipal, setAssignedPrincipal] = React.useState('');
   const schoolName = settings.schoolName || 'SMP Islam Al-Wasi’';
   const schoolNpsn = initialSchoolSetting.npsn;
-  const schoolPrincipal = initialSchoolSetting.principal;
+  const schoolPrincipal = assignedPrincipal || initialSchoolSetting.principal;
   const address = [settings.address, settings.subdistrict, settings.district, settings.province, settings.postalCode]
     .filter(Boolean)
     .join(', ');
@@ -93,7 +94,7 @@ export const SettingsPage: React.FC = () => {
           </div>
         </article>
       </section>
-      {currentUser?.role === 'super_admin' && <StaffRoleManager />}
+      {currentUser?.role === 'super_admin' && <StaffRoleManager onPrincipalNameChange={setAssignedPrincipal} />}
     </div>
   );
 };
