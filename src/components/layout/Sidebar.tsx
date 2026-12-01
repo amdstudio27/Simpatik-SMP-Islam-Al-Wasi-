@@ -137,7 +137,7 @@ export const MobileSidebar: React.FC<MobileSidebarProps> = ({ activeTab, onNavig
             <button type="button" onClick={() => onNavigate('settings')} className={itemClass('settings')}><GraduationCap size={18}/>Profil Sekolah</button>
           </div>}
           <p className="px-3 pb-1 pt-5 text-[10px] font-extrabold uppercase tracking-[0.16em] text-slate-400">Akademik</p>
-          {academicItems.map(({ tab, label, icon: Icon }) => (
+          {visibleAcademicItems.map(({ tab, label, icon: Icon }) => (
             <button key={tab} type="button" onClick={() => onNavigate(tab)} className={itemClass(tab)}>
               <Icon size={19} strokeWidth={1.9}/>{label}
             </button>
