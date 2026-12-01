@@ -2,9 +2,12 @@ import React from 'react';
 import { BookOpen, Building2, GraduationCap, HeartHandshake, MapPin, Phone, School, Sparkles, Target } from 'lucide-react';
 import { useData } from '../context/DataContext';
 import { initialSchoolSetting } from '../data/initialData';
+import { useAuth } from '../context/AuthContext';
+import { StaffRoleManager } from '../components/settings/StaffRoleManager';
 
 export const SettingsPage: React.FC = () => {
   const { settings, extracurriculars } = useData();
+  const { currentUser } = useAuth();
   const schoolName = settings.schoolName || 'SMP Islam Al-Wasi’';
   const schoolNpsn = initialSchoolSetting.npsn;
   const schoolPrincipal = initialSchoolSetting.principal;
@@ -90,6 +93,7 @@ export const SettingsPage: React.FC = () => {
           </div>
         </article>
       </section>
+      {currentUser?.role === 'super_admin' && <StaffRoleManager />}
     </div>
   );
 };
