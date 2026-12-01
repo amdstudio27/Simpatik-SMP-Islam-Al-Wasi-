@@ -11,6 +11,8 @@ type AuthCompatibleUser = {
   uid: string;
   email: string | null;
   isAnonymous: false;
+  displayName: string | null;
+  photoURL: string | null;
 };
 
 interface AuthContextType {
@@ -53,7 +55,13 @@ function isAllowedSchoolAccount(user: SupabaseUser): boolean {
 }
 
 function getCompatibleUser(user: SupabaseUser): AuthCompatibleUser {
-  return { uid: user.id, email: user.email || null, isAnonymous: false };
+  return {
+    uid: user.id,
+    email: user.email || null,
+    isAnonymous: false,
+    displayName: user.user_metadata?.full_name || user.user_metadata?.name || null,
+    photoURL: user.user_metadata?.avatar_url || user.user_metadata?.picture || null,
+  };
 }
 
 function normalizeDbRole(value: unknown): UserRole | null {
