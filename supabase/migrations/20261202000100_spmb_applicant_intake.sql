@@ -80,6 +80,11 @@ begin
     where f.key not in ('kartu-keluarga','akta-kelahiran','foto','rapor')
     or f.value !~ ('^' || v_key::text || '/(kartu-keluarga|akta-kelahiran|foto|rapor)[.](jpg|jpeg|png|webp|pdf)$')
   ) then raise exception 'Path berkas tidak valid.'; end if;
+  if not exists(select 1 from storage.objects where bucket_id='spmb-berkas' and name=v_berkas->>'kartu-keluarga')
+    or not exists(select 1 from storage.objects where bucket_id='spmb-berkas' and name=v_berkas->>'akta-kelahiran')
+    or not exists(select 1 from storage.objects where bucket_id='spmb-berkas' and name=v_berkas->>'foto') then
+    raise exception 'Berkas wajib belum terunggah ke penyimpanan.';
+  end if;
   insert into public.spmb_pendaftar (submission_key,tahun_ajaran,nama_lengkap,nisn,nik,jenis_kelamin,tempat_lahir,tanggal_lahir,agama,
     alamat,asal_sekolah,nama_ayah,pekerjaan_ayah,no_hp_ayah,nama_ibu,pekerjaan_ibu,no_hp_ibu,nama_wali,pekerjaan_wali,no_hp_wali,alamat_wali,email_pendaftar,berkas)
   values (v_key,v_tahun,v_nama,nullif(trim(p_data->>'nisn'),''),nullif(trim(p_data->>'nik'),''),v_gender,
