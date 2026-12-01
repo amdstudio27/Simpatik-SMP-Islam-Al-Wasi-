@@ -28,7 +28,7 @@ const roles: { value: UserRole; label: string }[] = [
 
 const roleFromDb = (role: string): UserRole => role === 'admin' || role === 'super_admin' ? 'super_admin' : roles.some(r => r.value === role) ? role as UserRole : 'guru';
 
-export const StaffRoleManager: React.FC = () => {
+export const StaffRoleManager: React.FC<{ onPrincipalNameChange?: (name: string) => void }> = ({ onPrincipalNameChange }) => {
   const { currentUser } = useAuth();
   const [staff, setStaff] = useState<StaffProfile[]>([]);
   const [roleDraft, setRoleDraft] = useState<Record<string, UserRole>>({});
@@ -53,12 +53,14 @@ export const StaffRoleManager: React.FC = () => {
         .map(profile => ({ ...profile, teacher: teachersById.get(profile.id) }));
       setStaff(staffRows);
       setRoleDraft(Object.fromEntries(staffRows.map(row => [row.id, roleFromDb(row.peran)])));
+      const principal = staffRows.find(row => roleFromDb(row.peran) === 'kepala_sekolah');
+      onPrincipalNameChange?.(principal?.teacher?.nama_lengkap || principal?.nama || '');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Daftar staf gagal dimuat dari Supabase.');
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [onPrincipalNameChange]);
 
   useEffect(() => {
     if (currentUser?.role === 'super_admin') void loadStaff();
