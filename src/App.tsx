@@ -128,7 +128,7 @@ function AppContent() {
   const registrationType = new URLSearchParams(window.location.search).get('daftar');
   if (registrationType === 'guru' || registrationType === 'siswa') return <RegistrationPage type={registrationType} />;
 
-  if (!currentUser) return <LoginPage />;;
+  if (!currentUser) return <LoginPage />;
 
   const needsTeacherIdentity = !currentUser.fullName?.trim() || !currentUser.nickname?.trim() || !currentUser.position?.trim();
   const saveTeacherIdentity = async () => {
