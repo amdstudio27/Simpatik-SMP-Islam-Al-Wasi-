@@ -9,7 +9,7 @@ import {
 export type NavTab =
   | 'dashboard' | 'attendance' | 'journal'
   | 'assessment' | 'exams' | 'grades' | 'master' | 'reports'
-  | 'settings' | 'account' | 'classes' | 'subjects' | 'ils' | 'homeroom' | 'schedule' | 'more' | 'google-form-exams';
+  | 'settings' | 'account' | 'classes' | 'subjects' | 'ils' | 'homeroom' | 'schedule' | 'more' | 'google-form-exams' | 'spmb';
 
 interface SidebarProps {
   activeTab: NavTab;
@@ -39,11 +39,15 @@ const academicItems: { tab: NavTab; label: string; icon: React.ElementType }[] =
   { tab: 'exams', label: 'Ujian', icon: FileText },
   { tab: 'reports', label: 'Laporan', icon: FileText },
   { tab: 'master', label: 'Data Guru & Siswa', icon: Users },
+  { tab: 'spmb', label: 'SPMB', icon: GraduationCap },
   { tab: 'homeroom', label: 'Guru Wali', icon: UserRound },
   { tab: 'schedule', label: 'Jadwal', icon: CalendarDays },
 ];
 
 export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({ activeTab, onNavigate }) => {
+  const { currentUser } = useAuth();
+  const canManageSpmb = ['super_admin','operator','kepala_sekolah'].includes(currentUser?.role || '');
+  const visibleAcademicItems = academicItems.filter(item => item.tab !== 'spmb' || canManageSpmb);
   const [settingsOpen, setSettingsOpen] = React.useState(activeTab === 'account' || activeTab === 'settings');
   const itemClass = (tab: NavTab) =>
     `flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-xs font-semibold leading-5 transition-colors ${
@@ -73,7 +77,7 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({ activeTab, onNav
           <button type="button" onClick={() => onNavigate('settings')} className={itemClass('settings')}><GraduationCap size={15}/>Profil Sekolah</button>
         </div>}
         <p className="px-2.5 pb-0.5 pt-2.5 text-[9px] font-extrabold uppercase tracking-[0.14em] text-slate-400">Akademik</p>
-        {academicItems.map(({ tab, label, icon: Icon }) => (
+        {visibleAcademicItems.map(({ tab, label, icon: Icon }) => (
           <button key={tab} type="button" onClick={() => onNavigate(tab)} className={itemClass(tab)}>
             <Icon size={16} strokeWidth={1.9} />{label}
           </button>
@@ -99,6 +103,8 @@ interface MobileSidebarProps {
 
 export const MobileSidebar: React.FC<MobileSidebarProps> = ({ activeTab, onNavigate, isOpen, onClose }) => {
   const { currentUser, firebaseUser, logout } = useAuth();
+  const canManageSpmb = ['super_admin','operator','kepala_sekolah'].includes(currentUser?.role || '');
+  const visibleAcademicItems = academicItems.filter(item => item.tab !== 'spmb' || canManageSpmb);
   const [settingsOpen, setSettingsOpen] = React.useState(activeTab === 'account' || activeTab === 'settings');
   if (!isOpen) return null;
 
@@ -136,7 +142,7 @@ export const MobileSidebar: React.FC<MobileSidebarProps> = ({ activeTab, onNavig
             <button type="button" onClick={() => onNavigate('settings')} className={itemClass('settings')}><GraduationCap size={18}/>Profil Sekolah</button>
           </div>}
           <p className="px-3 pb-1 pt-5 text-[10px] font-extrabold uppercase tracking-[0.16em] text-slate-400">Akademik</p>
-          {academicItems.map(({ tab, label, icon: Icon }) => (
+          {visibleAcademicItems.map(({ tab, label, icon: Icon }) => (
             <button key={tab} type="button" onClick={() => onNavigate(tab)} className={itemClass(tab)}>
               <Icon size={19} strokeWidth={1.9}/>{label}
             </button>
