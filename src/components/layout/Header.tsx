@@ -23,7 +23,7 @@ const academicItems: [NavTab, string][] = [
 ];
 
 export const Header: React.FC<HeaderProps> = ({ activeTab, onNavigate, embedded = false }) => {
-  const { currentUser, firebaseUser, loading, loginWithGoogle, logout } = useAuth();
+  const { currentUser, firebaseUser, loading, logout } = useAuth();
   const [academicOpen, setAcademicOpen] = useState(false);
   const academicRef = useRef<HTMLDivElement>(null);
   const academicMenuRef = useRef<HTMLDivElement>(null);
@@ -84,7 +84,7 @@ export const Header: React.FC<HeaderProps> = ({ activeTab, onNavigate, embedded 
           {!embedded && (firebaseUser && !firebaseUser.isAnonymous && currentUser ? (
             <button type="button" onClick={() => void logout()} className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-600 transition hover:bg-slate-50"><LogOut size={14}/>Keluar</button>
           ) : (
-            <button type="button" onClick={() => void loginWithGoogle()} disabled={loading} className="rounded-xl bg-[#18B66A] px-3 py-2 text-xs font-bold text-white hover:bg-[#0B9654] disabled:opacity-60">{loading ? 'Memeriksa…' : 'Login'}</button>
+            <button type="button" onClick={() => window.location.assign(import.meta.env.BASE_URL)} disabled={loading} className="rounded-xl bg-[#18B66A] px-3 py-2 text-xs font-bold text-white hover:bg-[#0B9654] disabled:opacity-60">{loading ? 'Memeriksa…' : 'Login Email'}</button>
           ))}
         </div>
       </div>
