@@ -69,9 +69,9 @@ export const SpmbPublicPage: React.FC = () => {
         nama_ibu:form.nama_ibu.trim()||null,pekerjaan_ibu:form.pekerjaan_ibu.trim()||null,no_hp_ibu:form.no_hp_ibu.trim()||null,
         nama_wali:form.nama_wali.trim()||null,pekerjaan_wali:form.pekerjaan_wali.trim()||null,no_hp_wali:form.no_hp_wali.trim()||null,
         alamat_wali:form.alamat_wali.trim()||null,submission_key:key,berkas:paths};
-      const {error:insertError}=await supabase.from('spmb_pendaftar').insert(payload);
-      if (insertError) throw insertError;
-      setSuccess('Pendaftaran berhasil dikirim. Berkas dan data Anda telah diterima oleh SIMPATIK. Simpan informasi ini: ' + key.slice(0,8).toUpperCase());
+      const {data:registrationNumber,error:submitError}=await supabase.rpc('spmb_submit_pendaftaran',{p_data:payload});
+      if (submitError) throw submitError;
+      setSuccess('Pendaftaran berhasil dikirim. Nomor pendaftaran Anda: ' + String(registrationNumber || 'SPMB').toUpperCase());
       setForm(initialForm); setFiles({'kartu-keluarga':null,'akta-kelahiran':null,foto:null,rapor:null});
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Pendaftaran belum berhasil. Silakan coba lagi.');
