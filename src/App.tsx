@@ -69,14 +69,17 @@ function AppContent() {
     url.searchParams.set('page', tab);
 
     if (tab === 'dashboard') {
-      window.history.replaceState({ simpatikTab: 'dashboard' }, '', url);
+      if (window.history.state?.simpatikRoot !== true) {
+        window.history.back();
+      } else {
+        window.history.replaceState({ simpatikTab: 'dashboard', simpatikRoot: true }, '', url);
+      }
+    } else if (window.history.state?.simpatikRoot === true) {
+      // Satu jalur aktif saja: Home -> menu. Pindah sidebar mengganti menu,
+      // bukan menambah menu sebelumnya ke riwayat kembali.
+      window.history.pushState({ simpatikTab: tab, simpatikRoot: false }, '', url);
     } else {
-      // Pilihan menu dari sidebar memulai jalur baru: Home -> menu terpilih.
-      // Menu yang sebelumnya dibuka tidak ikut menjadi tujuan tombol kembali.
-      const homeUrl = new URL(window.location.href);
-      homeUrl.searchParams.set('page', 'dashboard');
-      window.history.replaceState({ simpatikTab: 'dashboard' }, '', homeUrl);
-      window.history.pushState({ simpatikTab: tab }, '', url);
+      window.history.replaceState({ simpatikTab: tab, simpatikRoot: false }, '', url);
     }
 
     setActiveTabState(tab);
@@ -103,6 +106,23 @@ function AppContent() {
     commitNavigation(pendingNavigation);
     setPendingNavigation(null);
   };
+
+  React.useEffect(() => {
+    // Pastikan riwayat aplikasi hanya memiliki satu titik Home dan satu menu aktif.
+    const currentState = window.history.state;
+    if (currentState?.simpatikRoot === true) return;
+
+    const initialTab = (currentState?.simpatikTab || activeTab) as NavTab;
+    const homeUrl = new URL(window.location.href);
+    homeUrl.searchParams.set('page', 'dashboard');
+    window.history.replaceState({ simpatikTab: 'dashboard', simpatikRoot: true }, '', homeUrl);
+
+    if (initialTab !== 'dashboard') {
+      const initialUrl = new URL(window.location.href);
+      initialUrl.searchParams.set('page', initialTab);
+      window.history.pushState({ simpatikTab: initialTab, simpatikRoot: false }, '', initialUrl);
+    }
+  }, []);
 
   React.useEffect(() => {
     const restore = () => {
