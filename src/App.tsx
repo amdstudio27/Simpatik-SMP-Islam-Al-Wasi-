@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import {
-  Home, Users, NotebookPen, FileText
+  Home, Users, NotebookPen, UserRound, FileText
 } from 'lucide-react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { DataProvider } from './context/DataContext';
@@ -60,6 +60,7 @@ function AppContent() {
     { tab: 'dashboard', label: 'Home', icon: Home },
     { tab: 'attendance', label: 'Presensi', icon: Users },
     { tab: 'journal', label: 'Jurnal', icon: NotebookPen },
+    { tab: 'homeroom', label: 'Guru Wali', icon: UserRound },
     { tab: 'exams', label: 'Ujian', icon: FileText },
   ];
 
@@ -185,7 +186,7 @@ function AppContent() {
 
       <MobileSidebar activeTab={activeTab} onNavigate={setActiveTab} isOpen={mobileSidebarOpen} onClose={() => setMobileSidebarOpen(false)} />
 
-      <nav aria-label="Navigasi bawah" className="fixed inset-x-0 bottom-0 z-[100] grid grid-cols-4 border-t border-[#D5EADB] bg-white/95 px-1 pb-[max(env(safe-area-inset-bottom),8px)] pt-2 shadow-[0_-6px_20px_rgba(15,70,40,0.08)] backdrop-blur md:hidden">
+      <nav aria-label="Navigasi bawah" className="fixed inset-x-0 bottom-0 z-[100] grid grid-cols-5 border-t border-[#D5EADB] bg-white/95 px-1 pb-[max(env(safe-area-inset-bottom),8px)] pt-2 shadow-[0_-6px_20px_rgba(15,70,40,0.08)] backdrop-blur md:hidden">
         {mobileNavItems.map(({ tab, label, icon: Icon }) => (
           <button key={tab} type="button" onClick={() => setActiveTab(tab)} aria-current={activeTab === tab ? 'page' : undefined} className={`flex min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-[10px] font-bold transition-colors ${activeTab === tab ? 'text-[#087F49]' : 'text-slate-500'}`}>
             <span className={`flex h-8 w-9 items-center justify-center rounded-xl ${activeTab === tab ? 'bg-[#E3F7EC]' : ''}`}><Icon size={19} strokeWidth={activeTab === tab ? 2.4 : 1.9}/></span>
