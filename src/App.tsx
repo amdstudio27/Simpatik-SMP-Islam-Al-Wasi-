@@ -67,7 +67,18 @@ function AppContent() {
   const commitNavigation = (tab: NavTab) => {
     const url = new URL(window.location.href);
     url.searchParams.set('page', tab);
-    window.history.pushState({ simpatikTab: tab }, '', url);
+
+    if (tab === 'dashboard') {
+      window.history.replaceState({ simpatikTab: 'dashboard' }, '', url);
+    } else {
+      // Pilihan menu dari sidebar memulai jalur baru: Home -> menu terpilih.
+      // Menu yang sebelumnya dibuka tidak ikut menjadi tujuan tombol kembali.
+      const homeUrl = new URL(window.location.href);
+      homeUrl.searchParams.set('page', 'dashboard');
+      window.history.replaceState({ simpatikTab: 'dashboard' }, '', homeUrl);
+      window.history.pushState({ simpatikTab: tab }, '', url);
+    }
+
     setActiveTabState(tab);
     setMobileSidebarOpen(false);
   };
@@ -177,7 +188,7 @@ function AppContent() {
           <HomeTopBar activeTab={activeTab} onNavigate={setActiveTab} onOpenMore={() => setMobileSidebarOpen(open => !open)} onOpenStudentProfile={setSelectedStudentProfileId} />
           <main className="min-h-screen w-full p-0">
             <div className={activeTab === 'dashboard' ? 'w-full' : 'mx-auto w-full max-w-7xl px-4 pt-5 pb-24 md:px-6 md:py-6'}>
-              {activeTab !== 'dashboard' && activeTab !== 'subjects' && <PageBanner activeTab={activeTab} title={activeTab === 'exams' && examSection === 'gform' ? 'Ujian G-Form' : undefined} description={activeTab === 'exams' && examSection === 'gform' ? 'Pengelolaan ujian berbasis Google Forms' : undefined} onBack={() => { if (activeTab === 'exams' && examSection === 'gform') { setExamSection('home'); return; } if (window.history.state?.simpatikTab) window.history.back(); else setActiveTab('dashboard'); }} />}
+              {activeTab !== 'dashboard' && activeTab !== 'subjects' && <PageBanner activeTab={activeTab} title={activeTab === 'exams' && examSection === 'gform' ? 'Ujian G-Form' : undefined} description={activeTab === 'exams' && examSection === 'gform' ? 'Pengelolaan ujian berbasis Google Forms' : undefined} onBack={() => { if (selectedStudentProfileId) { setSelectedStudentProfileId(null); return; } if (activeTab === 'exams' && examSection !== 'home') { setExamSection('home'); return; } setActiveTab('dashboard'); }} />}
               {selectedStudentProfileId ? <StudentProfilePage studentId={selectedStudentProfileId} onBack={() => setSelectedStudentProfileId(null)} /> : renderCurrentPage()}
             </div>
           </main>
