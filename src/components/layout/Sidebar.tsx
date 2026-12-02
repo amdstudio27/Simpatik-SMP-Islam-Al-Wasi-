@@ -34,13 +34,13 @@ const primaryItems: { tab: NavTab; label: string; icon: React.ElementType }[] = 
 const academicItems: { tab: NavTab; label: string; icon: React.ElementType }[] = [
   { tab: 'attendance', label: 'Presensi Siswa', icon: Users },
   { tab: 'journal', label: 'Jurnal Pembelajaran', icon: NotebookPen },
+  { tab: 'homeroom', label: 'Guru Wali', icon: UserRound },
   { tab: 'assessment', label: 'Input Nilai Kelas', icon: ClipboardList },
   { tab: 'grades', label: 'Rekap Nilai', icon: ClipboardCheck },
   { tab: 'exams', label: 'Ujian', icon: FileText },
   { tab: 'reports', label: 'Laporan', icon: FileText },
   { tab: 'master', label: 'Data Guru & Siswa', icon: Users },
   { tab: 'spmb', label: 'SPMB', icon: GraduationCap },
-  { tab: 'homeroom', label: 'Guru Wali', icon: UserRound },
   { tab: 'schedule', label: 'Jadwal', icon: CalendarDays },
 ];
 
