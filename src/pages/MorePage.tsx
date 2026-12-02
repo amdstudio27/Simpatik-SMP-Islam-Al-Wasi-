@@ -14,6 +14,14 @@ export const MorePage: React.FC = () => {
     return url.toString();
   };
 
+  const openSpmbAdmin = () => {
+    const url = new URL(window.location.href);
+    url.search = '';
+    url.hash = '';
+    url.searchParams.set('page', 'spmb');
+    window.location.assign(url.toString());
+  };
+
   const studentUrl = 'https://amiruddin-stack.github.io/Simpatik-for-Students/';
   const counselingUrl = 'https://amiruddin-stack.github.io/Simpatik-for-Counseling/';
 
@@ -135,9 +143,9 @@ export const MorePage: React.FC = () => {
         <span className="min-w-0 flex-1"><span className="block text-sm font-extrabold text-slate-800">SIMPATIK for Counseling</span><span className="mt-1 block text-xs text-slate-500">Layanan Bimbingan dan Konseling sekolah, salin dan bagikan tautan</span></span>
         <ChevronRight size={19} className="shrink-0 text-[#087F49]"/>
       </button>
-      <button type="button" onClick={() => window.location.assign(makeLink('spmb'))} className="flex w-full items-center gap-3 rounded-2xl border border-[#B9DEC8] bg-white p-4 text-left shadow-sm transition hover:border-[#8ED6AE] hover:bg-[#F7FCF9]">
+      <button type="button" onClick={openSpmbAdmin} className="flex w-full items-center gap-3 rounded-2xl border border-[#B9DEC8] bg-white p-4 text-left shadow-sm transition hover:border-[#8ED6AE] hover:bg-[#F7FCF9]">
         <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#E3F7EC] text-[#087F49]"><GraduationCap size={25}/></span>
-        <span className="min-w-0 flex-1"><span className="block text-sm font-extrabold text-slate-800">Simpatik for SPMB</span><span className="mt-1 block text-xs text-slate-500">Buka formulir pendaftaran calon murid baru SMP Islam Al-Wasi’</span><span className="mt-1 block text-[10px] font-semibold text-[#087F49]">Formulir publik · Pengelolaan tetap di SIMPATIK</span></span>
+        <span className="min-w-0 flex-1"><span className="block text-sm font-extrabold text-slate-800">Simpatik for SPMB</span><span className="mt-1 block text-xs text-slate-500">Kelola pendaftaran, verifikasi, dan penerimaan calon murid baru melalui halaman SPMB SIMPATIK</span><span className="mt-1 block text-[10px] font-semibold text-[#087F49]">Pengelolaan internal · Sama seperti menu SPMB di sidebar</span></span>
         <ChevronRight size={19} className="shrink-0 text-[#087F49]"/>
       </button>
       <button type="button" onClick={() => void shareLink(makeLink(''), 'SIMPATIK SMP Islam Al-Wasi’', 'Akses SIMPATIK SMP Islam Al-Wasi’.')} className="flex w-full items-center gap-3 rounded-2xl border border-[#E2E8E5] bg-white p-4 text-left shadow-sm transition hover:border-[#8ED6AE] hover:bg-[#F7FCF9]">
