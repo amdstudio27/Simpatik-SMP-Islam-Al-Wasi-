@@ -121,8 +121,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   useEffect(() => {
     let active = true;
-    const restoreUser = async (user: SupabaseUser | null) => {
-      if (!active) return;
+    let authEventVersion = 0;
+    const restoreUser = async (user: SupabaseUser | null, eventVersion: number) => {
+      if (!active || eventVersion !== authEventVersion) return;
       setFirebaseUser(user ? getCompatibleUser(user) : null);
       setAuthUser(null);
       if (!user) {
@@ -131,7 +132,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
       if (!isAllowedSchoolAccount(user)) {
         await supabase.auth.signOut();
-        if (active) {
+        if (active && eventVersion === authEventVersion) {
           setFirebaseUser(null);
           setAuthUser(null);
           setLoading(false);
@@ -144,6 +145,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           supabase.from('profil').select('nama,peran').eq('id', user.id).maybeSingle(),
           supabase.from('tenaga_pendidik').select('nama_lengkap,nama_panggilan,jabatan,peran,email').eq('id', user.id).maybeSingle(),
         ]);
+        if (!active || eventVersion !== authEventVersion) return;
         if (profileError) throw profileError;
         if (teacherError) throw teacherError;
         if (!dbProfile) throw new Error('Profil staf belum terbentuk di Supabase. Hubungi administrator SIMPATIK.');
@@ -156,15 +158,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           nickname: teacher?.nama_panggilan || cached?.nickname || '',
           position: teacher?.jabatan || cached?.position || '',
         });
-        if (active) {
+        if (active && eventVersion === authEventVersion) {
           cacheProfile(profile);
           setAuthUser(profile);
           setLoading(false);
         }
       } catch (error) {
+        if (!active || eventVersion !== authEventVersion) return;
         console.error('Gagal memuat profil staf Supabase:', error);
         await supabase.auth.signOut();
-        if (active) {
+        if (active && eventVersion === authEventVersion) {
           setFirebaseUser(null);
           setAuthUser(null);
           setLoading(false);
@@ -175,9 +178,30 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
       if (!active) return;
-      if (event === 'SIGNED_IN' || event === 'INITIAL_SESSION' || event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED') {
-        void restoreUser(session?.user || null);
+
+      if (event === 'INITIAL_SESSION') {
+        const eventVersion = ++authEventVersion;
+        if (session?.user) {
+          void restoreUser(session.user, eventVersion);
+          return;
+        }
+
+        // Confirm an empty initial event against persisted auth storage before
+        // allowing AppContent to render the login page.
+        void supabase.auth.getSession().then(({ data, error }) => {
+          if (!active || eventVersion !== authEventVersion) return;
+          if (error) console.warn('Pemeriksaan sesi awal SIMPATIK:', error);
+          void restoreUser(data.session?.user || null, eventVersion);
+        }).catch((error) => {
+          if (!active || eventVersion !== authEventVersion) return;
+          console.warn('Sesi awal SIMPATIK tidak dapat diperiksa:', error);
+          void restoreUser(null, eventVersion);
+        });
+      } else if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED') {
+        const eventVersion = ++authEventVersion;
+        void restoreUser(session?.user || null, eventVersion);
       } else if (event === 'SIGNED_OUT') {
+        authEventVersion += 1;
         setFirebaseUser(null);
         setAuthUser(null);
         setLoading(false);
@@ -187,6 +211,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     return () => {
       active = false;
+      authEventVersion += 1;
       listener.subscription.unsubscribe();
     };
   }, []);
