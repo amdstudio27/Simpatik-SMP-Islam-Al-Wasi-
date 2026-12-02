@@ -15,6 +15,13 @@ const normalizeRole = (value: unknown): UserRole => {
   if (role === 'admin') return 'super_admin';
   return allowed.includes(role as UserRole) ? role as UserRole : 'guru';
 };
+const normalizeStudentStatus = (value: unknown): Student['status'] => {
+  const status = asText(value).trim().toLowerCase();
+  if (status === 'disetujui' || status === 'aktif') return 'Aktif';
+  if (status === 'lulus') return 'Lulus';
+  if (status === 'mutasi') return 'Mutasi';
+  return 'menunggu';
+};
 const normalizeTeacherStatus = (value: unknown): Teacher['status'] => {
   const status = asText(value).trim().toLowerCase();
   return ['cuti', 'nonaktif', 'tidak aktif'].includes(status) ? 'Cuti' : 'Aktif';
@@ -40,7 +47,7 @@ export async function loadSupabaseMasterData() {
   const students: Student[] = (studentsRes.data || []).map((r: DbRow) => ({
     id: asText(r.id), nis: asText(r.nis), nisn: asText(r.nisn), name: asText(r.nama),
     gender: normalizeGender(r.jenis_kelamin), className: classLabel(r.kelas),
-    status: ['menunggu', 'Aktif', 'Lulus', 'Mutasi'].includes(r.status) ? r.status : 'menunggu',
+    status: normalizeStudentStatus(r.status),
     parentPhone: asText(r.no_hp_wali || r.no_hp), parentName: asText(r.nama_wali || r.nama_ayah),
   }));
   const teachers: Teacher[] = (teachersRes.data || []).map((r: DbRow) => ({
@@ -133,7 +140,7 @@ export async function loadSupabaseStudents(existingStudents: Student[] = []): Pr
       name: asText(row.nama),
       gender: previous?.gender || 'L',
       className: classLabel(row.kelas),
-      status: ['menunggu', 'Aktif', 'Lulus', 'Mutasi'].includes(row.status) ? row.status : 'menunggu',
+      status: normalizeStudentStatus(row.status),
       parentPhone: previous?.parentPhone,
       parentName: previous?.parentName,
     };
