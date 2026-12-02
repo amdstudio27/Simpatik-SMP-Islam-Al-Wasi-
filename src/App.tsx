@@ -200,6 +200,41 @@ function AppContent() {
     }
   };
 
+  if (activeTab === 'spmb' && !needsTeacherIdentity) {
+    const returnToMain = () => {
+      const url = new URL(window.location.href);
+      url.searchParams.set('page', 'dashboard');
+      window.location.assign(url.toString());
+    };
+
+    return (
+      <div className="min-h-screen w-full bg-[#F4F8F5] font-sans text-slate-800">
+        <header className="sticky top-0 z-40 border-b border-[#D5EADB] bg-white shadow-sm">
+          <div className="mx-auto flex min-h-[76px] max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+            <div className="flex min-w-0 items-center gap-3">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#E3F7EC] text-[#087F49]">
+                <GraduationCap size={25}/>
+              </div>
+              <div className="min-w-0">
+                <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#087F49]">SIMPATIK · LAYANAN KHUSUS</p>
+                <h1 className="truncate text-lg font-black tracking-tight text-slate-900 sm:text-xl">SIMPATIK FOR SPMB</h1>
+                <p className="hidden text-xs text-slate-500 sm:block">Penerimaan Murid Baru SMP Islam Al-Wasi’</p>
+              </div>
+            </div>
+            <button type="button" onClick={returnToMain} className="inline-flex shrink-0 items-center gap-2 rounded-xl border border-[#B9DEC8] bg-[#F4FAF6] px-3 py-2.5 text-xs font-extrabold text-[#087F49] transition hover:bg-[#E3F7EC] sm:px-4 sm:text-sm">
+              <ArrowLeft size={17}/>
+              <span className="hidden sm:inline">Kembali ke SIMPATIK Utama</span>
+              <span className="sm:hidden">SIMPATIK Utama</span>
+            </button>
+          </div>
+        </header>
+        <main className="mx-auto w-full max-w-7xl px-4 py-5 pb-10 sm:px-6 sm:py-7">
+          <SpmbAdminPage/>
+        </main>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen w-full font-sans text-slate-800" style={{ backgroundColor: '#FFFFFF' }}>
       <div className="flex min-h-screen w-full">
