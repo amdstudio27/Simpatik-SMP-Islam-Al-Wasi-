@@ -135,6 +135,11 @@ export const MorePage: React.FC = () => {
         <span className="min-w-0 flex-1"><span className="block text-sm font-extrabold text-slate-800">SIMPATIK for Counseling</span><span className="mt-1 block text-xs text-slate-500">Layanan Bimbingan dan Konseling sekolah, salin dan bagikan tautan</span></span>
         <ChevronRight size={19} className="shrink-0 text-[#087F49]"/>
       </button>
+      <button type="button" onClick={() => window.location.assign(makeLink('spmb'))} className="flex w-full items-center gap-3 rounded-2xl border border-[#B9DEC8] bg-white p-4 text-left shadow-sm transition hover:border-[#8ED6AE] hover:bg-[#F7FCF9]">
+        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#E3F7EC] text-[#087F49]"><GraduationCap size={25}/></span>
+        <span className="min-w-0 flex-1"><span className="block text-sm font-extrabold text-slate-800">Pendaftaran Murid Baru (SPMB)</span><span className="mt-1 block text-xs text-slate-500">Buka formulir pendaftaran calon murid baru SMP Islam Al-Wasi’</span><span className="mt-1 block text-[10px] font-semibold text-[#087F49]">Formulir publik · Pengelolaan tetap di SIMPATIK</span></span>
+        <ChevronRight size={19} className="shrink-0 text-[#087F49]"/>
+      </button>
       <button type="button" onClick={() => void shareLink(makeLink(''), 'SIMPATIK SMP Islam Al-Wasi’', 'Akses SIMPATIK SMP Islam Al-Wasi’.')} className="flex w-full items-center gap-3 rounded-2xl border border-[#E2E8E5] bg-white p-4 text-left shadow-sm transition hover:border-[#8ED6AE] hover:bg-[#F7FCF9]">
         <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-slate-100 text-slate-600"><Share2 size={23}/></span>
         <span className="min-w-0 flex-1"><span className="block text-sm font-extrabold text-slate-800">Bagikan Web</span><span className="mt-1 block text-xs text-slate-500">Bagikan tautan SIMPATIK kepada orang lain</span></span>
