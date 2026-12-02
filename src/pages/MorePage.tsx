@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
-import { GraduationCap, Share2, ArrowUpRight, ChevronRight, Copy, ArrowLeft, Users, ClipboardCheck, BookOpen, HeartHandshake, ExternalLink } from 'lucide-react';
+import { GraduationCap, Share2, ArrowUpRight, ChevronRight, Copy, ArrowLeft, Users, ClipboardCheck, BookOpen, HeartHandshake, ExternalLink, FileText, PencilLine, Target, NotebookPen, Trophy, Printer, Settings } from 'lucide-react';
 
 export const MorePage: React.FC = () => {
   const [notice, setNotice] = useState('');
   const [showStudentInfo, setShowStudentInfo] = useState(false);
   const [showCounselingInfo, setShowCounselingInfo] = useState(false);
+  const [showReportMenu, setShowReportMenu] = useState(false);
 
   const makeLink = (key: string) => {
     const url = new URL(window.location.href);
@@ -60,6 +61,45 @@ export const MorePage: React.FC = () => {
       }
     }
   };
+
+  if (showReportMenu) {
+    const reportMenus = [
+      { label: 'Input Nilai', icon: PencilLine },
+      { label: 'Capaian Kompetensi', icon: Target },
+      { label: 'Catatan Wali Kelas', icon: NotebookPen },
+      { label: 'Ekstra kurikuler', icon: GraduationCap },
+      { label: 'Prestasi', icon: Trophy },
+      { label: 'Cetak Rapor', icon: Printer },
+      { label: 'Sampul Rapor', icon: BookOpen },
+      { label: 'Pengaturan Rapor', icon: Settings },
+    ];
+    return (
+      <section className="mx-auto max-w-3xl space-y-4">
+        <button type="button" onClick={() => { setShowReportMenu(false); setNotice(''); }} className="inline-flex items-center gap-2 rounded-xl px-2 py-2 text-sm font-bold text-[#087F49] hover:bg-[#E3F7EC]">
+          <ArrowLeft size={18}/> Kembali ke Layanan Lainnya
+        </button>
+        <div className="overflow-hidden rounded-3xl border border-[#D5EADB] bg-white shadow-sm">
+          <div className="flex items-center gap-3 bg-gradient-to-br from-[#087F49] to-[#0B6B42] px-5 py-5 text-white">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/15"><FileText size={27}/></span>
+            <div>
+              <h2 className="text-xl font-extrabold">SIMPATIK For Report</h2>
+              <p className="mt-1 text-xs text-emerald-50">Pengelolaan nilai dan rapor siswa</p>
+            </div>
+          </div>
+          <div className="divide-y divide-[#E8F1EB]">
+            {reportMenus.map(({ label, icon: Icon }) => (
+              <button key={label} type="button" onClick={() => setNotice(`Menu ${label} akan diaktifkan pada tahap pengembangan berikutnya.`)} className="flex w-full items-center gap-3 px-4 py-4 text-left transition hover:bg-[#F7FCF9]">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#E3F7EC] text-[#087F49]"><Icon size={20}/></span>
+                <span className="min-w-0 flex-1 text-sm font-bold text-slate-800">{label}</span>
+                <ChevronRight size={19} className="shrink-0 text-[#087F49]"/>
+              </button>
+            ))}
+          </div>
+          {notice && <p role="status" className="border-t border-[#E8F1EB] bg-[#F4FAF6] px-4 py-3 text-xs font-semibold text-[#087640]">{notice}</p>}
+        </div>
+      </section>
+    );
+  }
 
   if (showCounselingInfo) {
     return (
@@ -146,6 +186,11 @@ export const MorePage: React.FC = () => {
       <button type="button" onClick={openSpmbAdmin} className="flex w-full items-center gap-3 rounded-2xl border border-[#D5EADB] bg-white p-4 text-left shadow-sm transition hover:border-[#8ED6AE] hover:bg-[#F7FCF9]">
         <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#E3F7EC] text-[#087F49]"><GraduationCap size={25}/></span>
         <span className="min-w-0 flex-1"><span className="block text-sm font-extrabold text-slate-800">Simpatik For SPMB</span><span className="mt-1 block text-xs text-slate-500">Kelola pendaftaran, verifikasi, dan penerimaan calon murid baru</span></span>
+        <ChevronRight size={19} className="shrink-0 text-[#087F49]"/>
+      </button>
+      <button type="button" onClick={() => { setShowReportMenu(true); setNotice(''); }} className="flex w-full items-center gap-3 rounded-2xl border border-[#D5EADB] bg-white p-4 text-left shadow-sm transition hover:border-[#8ED6AE] hover:bg-[#F7FCF9]">
+        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#E3F7EC] text-[#087F49]"><FileText size={25}/></span>
+        <span className="min-w-0 flex-1"><span className="block text-sm font-extrabold text-slate-800">Simpatik For Report</span><span className="mt-1 block text-xs text-slate-500">Pengelolaan nilai dan pencetakan rapor siswa</span></span>
         <ChevronRight size={19} className="shrink-0 text-[#087F49]"/>
       </button>
       <button type="button" onClick={() => void shareLink(makeLink(''), 'SIMPATIK SMP Islam Al-Wasi’', 'Akses SIMPATIK SMP Islam Al-Wasi’.')} className="flex w-full items-center gap-3 rounded-2xl border border-[#E2E8E5] bg-white p-4 text-left shadow-sm transition hover:border-[#8ED6AE] hover:bg-[#F7FCF9]">
