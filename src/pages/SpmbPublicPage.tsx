@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowLeft, CheckCircle2, GraduationCap, Loader2, Send } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Loader2, Send } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 
 type FormState = {
