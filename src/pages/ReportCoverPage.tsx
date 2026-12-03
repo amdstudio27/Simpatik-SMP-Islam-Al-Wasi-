@@ -11,7 +11,7 @@ interface ReportStudent {
   asal_sekolah: string | null; anak_ke: number | null; status_dalam_keluarga: string | null;
   alamat_orang_tua: string | null; pekerjaan_wali: string | null; alamat_wali: string | null; tanggal_diterima: string | null;
 }
-const W = 612.283, H = 935.433;
+const W = 612.283, H = 935.433; // Artwork coordinate system; fitted to Letter paper at print time.
 const ASSET_BASE = import.meta.env.BASE_URL;
 const clean = (v: unknown) => v == null || String(v).trim() === '' ? '-' : String(v).trim();
 const level = (v: string) => v.trim().match(/^(VII|VIII|IX)/i)?.[1]?.toUpperCase() || v.trim();
@@ -28,11 +28,11 @@ function SvgText({ x, y, size = 11, bold = false, anchor = 'start', maxWidth, ch
     ? Math.max(8, maxWidth / (value.length * 0.52) * size) : size;
   return <text x={x} y={y} fontSize={fontSize} fontWeight={bold ? 700 : 400} textAnchor={anchor} fontFamily="Arial, Helvetica, sans-serif" fill="#111">{value}</text>;
 }
-function Watermark({ x = 150, y = 370, width = 312, height = 520 }: { x?: number; y?: number; width?: number; height?: number }) {
+function Watermark({ x = 150, y = 207.7, width = 312, height = 520 }: { x?: number; y?: number; width?: number; height?: number }) {
   return <image href={ASSET_BASE + "logo-alwasi.png"} x={x} y={y} width={width} height={height} preserveAspectRatio="xMidYMid meet" opacity="0.16"/>;
 }
 function PageOne({ s }: { s: ReportStudent }) {
-  return <svg viewBox="0 0 612.283 935.433" role="img" aria-label="Halaman 1 sampul rapor">
+  return <svg viewBox="0 0 612.283 935.433" preserveAspectRatio="none" role="img" aria-label="Halaman 1 sampul rapor">
     <rect width={W} height={H} fill="#fff"/>
     <image href={ASSET_BASE + "tut-wuri.webp"} x="255.1" y="102.7" width="102" height="102"/>
     <SvgText x={306.4} y={229.5} size={12} bold anchor="middle">RAPOR PESERTA DIDIK</SvgText>
@@ -67,8 +67,8 @@ const pageTwoRows: Array<[number, number, string, number?, boolean?]> = [
   [74.3,493.7,'E-mail'],[202.1,493.7,':'],[216.6,493.6,'pusat_data@smpialwasi-maros.sch.id',10.5],
 ];
 function PageTwo() {
-  return <svg viewBox="0 0 612.283 935.433" role="img" aria-label="Halaman 2 identitas sekolah">
-    <rect width={W} height={H} fill="#fff"/><Watermark x={150} y={370} width={312} height={520}/>
+  return <svg viewBox="0 0 612.283 935.433" preserveAspectRatio="none" role="img" aria-label="Halaman 2 identitas sekolah">
+    <rect width={W} height={H} fill="#fff"/><Watermark x={150} y={207.7} width={312} height={520}/>
     <SvgText x={306.4} y={120.8} size={12} bold anchor="middle">RAPOR PESERTA DIDIK</SvgText>
     <SvgText x={306.5} y={153} size={12} bold anchor="middle">SEKOLAH MENENGAH PERTAMA</SvgText>
     <SvgText x={306.3} y={183.7} size={12} bold anchor="middle">(SMP)</SvgText>
@@ -93,8 +93,8 @@ const pageThreeRows: Array<[number,number,string,number?]> = [
   [111.4,540.5,'D : Kurang',10],[212,540.5,'= "d – 74',10],
 ];
 function PageThree() {
-  return <svg viewBox="0 0 612.283 935.433" role="img" aria-label="Halaman 3 petunjuk penggunaan">
-    <rect width={W} height={H} fill="#fff"/><Watermark x={150} y={370} width={312} height={520}/>
+  return <svg viewBox="0 0 612.283 935.433" preserveAspectRatio="none" role="img" aria-label="Halaman 3 petunjuk penggunaan">
+    <rect width={W} height={H} fill="#fff"/><Watermark x={150} y={207.7} width={312} height={520}/>
     <SvgText x={306.5} y={95} size={12} bold anchor="middle">PETUNJUK PENGGUNAAN</SvgText>
     {pageThreeRows.map(([x,y,t,size],i)=><SvgText key={i} x={x} y={y} size={size || 11}>{t}</SvgText>)}
   </svg>;
@@ -136,8 +136,8 @@ function PageFour({ s }: { s: ReportStudent }) {
     [74.4,655.4,'17.'],[100.6,655.4,'Alamat Wali Peserta Didik'],[271,655.4,':'],
     [74.4,678.2,'18.'],[100.6,678.2,'Pekerjaan Wali Peserta Didik'],[271,678.2,':'],
   ];
-  return <svg viewBox="0 0 612.283 935.433" role="img" aria-label="Halaman 4 keterangan diri peserta didik">
-    <rect width={W} height={H} fill="#fff"/><Watermark x={150} y={370} width={312} height={520}/>
+  return <svg viewBox="0 0 612.283 935.433" preserveAspectRatio="none" role="img" aria-label="Halaman 4 keterangan diri peserta didik">
+    <rect width={W} height={H} fill="#fff"/><Watermark x={150} y={207.7} width={312} height={520}/>
     <SvgText x={306.5} y={93.4} size={11.5} bold anchor="middle">KETERANGAN TENTANG DIRI PESERTA DIDIK</SvgText>
     {labels.map(([x,y,t],i)=><SvgText key={'l'+i} x={x} y={y} size={11}>{t}</SvgText>)}
     {values.map(([y,t,bold,max],i)=><SvgText key={'v'+i} x={298.2} y={y} size={11} bold={!!bold} maxWidth={max}>{t}</SvgText>)}
@@ -211,7 +211,7 @@ export const ReportCoverPage: React.FC<ReportCoverPageProps> = ({ onBack }) => {
   const printAll=()=>{if(filteredStudents.length)setPrintStudents(filteredStudents);};
   const incomplete=students.filter(s=>missingBiodata(s)>0).length;
   return <section className="mx-auto max-w-6xl space-y-4">
-    <style>{".report-preview-frame{width:min(100%,520px);aspect-ratio:612.283/935.433;margin:0 auto;overflow:hidden;background:#fff;border:1px solid #d7dee5;box-shadow:0 8px 28px rgba(15,23,42,.10)}.report-preview-frame .report-sheet{width:100%;height:100%}.report-preview-frame svg{display:block;width:100%;height:100%}.report-sheet{box-sizing:border-box;width:215.9mm;height:330.2mm;overflow:hidden;background:#fff;color:#111}.report-sheet svg{display:block;width:100%;height:100%}.report-print-root{display:none}@media print{@page{size:215.9mm 330.2mm;margin:0}html,body{margin:0!important;padding:0!important;width:215.9mm!important;background:#fff!important}body *{visibility:hidden!important}.report-print-root,.report-print-root *{visibility:visible!important}.report-print-root{display:block!important;position:absolute!important;left:0!important;top:0!important;width:215.9mm!important}.report-sheet{width:215.9mm!important;height:330.2mm!important;margin:0!important;break-after:page;page-break-after:always}.report-sheet:last-child{break-after:auto;page-break-after:auto}}"} </style>
+    <style>{".report-preview-frame{width:min(100%,520px);aspect-ratio:215.9/279.4;margin:0 auto;overflow:hidden;background:#fff;border:1px solid #d7dee5;box-shadow:0 8px 28px rgba(15,23,42,.10)}.report-preview-frame .report-sheet{width:100%;height:100%}.report-preview-frame svg{display:block;width:100%;height:100%}.report-sheet{box-sizing:border-box;width:215.9mm;height:279.4mm;overflow:hidden;background:#fff;color:#111}.report-sheet svg{display:block;width:100%;height:100%}.report-print-root{display:none}@media print{@page{size:215.9mm 279.4mm;margin:0}html,body{margin:0!important;padding:0!important;width:215.9mm!important;background:#fff!important}body *{visibility:hidden!important}.report-print-root,.report-print-root *{visibility:visible!important}.report-print-root{display:block!important;position:absolute!important;left:0!important;top:0!important;width:215.9mm!important}.report-sheet{width:215.9mm!important;height:279.4mm!important;margin:0!important;break-after:page;page-break-after:always}.report-sheet:last-child{break-after:auto;page-break-after:auto}}"} </style>
     <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
       <button type="button" onClick={onBack} className="inline-flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-bold text-[#1769AA] hover:bg-[#E8F2FB]"><ArrowLeft size={18}/> Kembali ke SIMPATIK for Report</button>
       <div className="flex flex-wrap gap-2">
@@ -241,7 +241,7 @@ export const ReportCoverPage: React.FC<ReportCoverPageProps> = ({ onBack }) => {
         <div className="flex flex-wrap gap-1">{[1,2,3,4].map(p=><button key={p} type="button" onClick={()=>setPreviewPage(p)} className={'rounded-lg px-3 py-2 text-xs font-bold '+(previewPage===p?'bg-[#1769AA] text-white':'bg-slate-100 text-slate-600 hover:bg-slate-200')}>Hal. {p}</button>)}</div>
       </div>
       <div className="report-preview-frame"><ReportSheet student={selectedStudent} page={previewPage}/></div>
-      <p className="mt-3 text-center text-xs text-slate-500">Ukuran cetak mengikuti dokumen acuan: 21,59 × 33,02 cm. Pilih “Simpan sebagai PDF” pada dialog cetak.</p>
+      <p className="mt-3 text-center text-xs text-slate-500">Ukuran kertas cetak: Letter (21,59 × 27,94 cm). Pilih “Simpan sebagai PDF” pada dialog cetak.</p>
     </div>}
     <div className="report-print-root" aria-hidden="true">{printStudents.flatMap(s=>[1,2,3,4].map(p=><ReportSheet key={s.id+'-'+p} student={s} page={p}/>))}</div>
   </section>;
