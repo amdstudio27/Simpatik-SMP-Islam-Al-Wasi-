@@ -645,7 +645,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const updateStudent = async (id: string, partial: Partial<Student>) => {
-    if (!/^\\d+$/.test(id)) throw new Error('ID siswa bukan ID numerik Supabase yang valid.');
+    if (!/^\d+$/.test(id)) throw new Error('ID siswa bukan ID numerik Supabase yang valid.');
     const current = students.find((student) => student.id === id);
     if (!current) throw new Error('Data siswa tidak ditemukan di Supabase.');
     const updatedStudent = { ...current, ...partial, id };
@@ -656,7 +656,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const deleteStudent = async (id: string) => {
-    if (!/^\\d+$/.test(id)) throw new Error('ID siswa bukan ID numerik Supabase yang valid.');
+    if (!/^\d+$/.test(id)) throw new Error('ID siswa bukan ID numerik Supabase yang valid.');
     const current = students.find((student) => student.id === id);
     await deleteSupabaseStudent(id);
     await refreshStudentsFromSupabase();
