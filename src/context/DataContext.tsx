@@ -2,16 +2,14 @@ import React, { createContext, useContext, useEffect, useState } from 'react';
 import {
   collection,
   doc,
-  getDocs,
-  onSnapshot,
   setDoc,
   deleteDoc,
 } from 'firebase/firestore';
-import { db, handleFirestoreError, OperationType } from '../firebase/config';
+import { db } from '../firebase/config';
 import { studentNisnHash } from '../lib/studentLookup';
 import { SCHOOL_CLASSES } from '../lib/classes';
 import { supabase } from '../lib/supabase';
-import { loadSupabaseStudents, loadSupabaseTeachers, saveSupabaseTeacher, deleteSupabaseTeacher, loadSupabaseMasterLists, addSupabaseMasterItem, deleteSupabaseMasterItem } from '../lib/supabaseDataRepository';
+import { loadSupabaseStudents, saveSupabaseStudent, deleteSupabaseStudent, loadSupabaseTeachers, saveSupabaseTeacher, deleteSupabaseTeacher, loadSupabaseMasterLists, addSupabaseMasterItem, deleteSupabaseMasterItem } from '../lib/supabaseDataRepository';
 import { SCHOOL_SUBJECTS } from '../data/subjects';
 import { useAuth } from './AuthContext';
 import {
@@ -110,19 +108,6 @@ async function syncStudentExamDirectoryRecord(student: Student | null, studentId
   if (student.nisn?.trim()) await setDoc(doc(lookup, await studentNisnHash(student.nisn.trim())), {
     studentId, nisn: student.nisn.trim()
   });
-}
-
-async function reconcileStudentExamDirectory(students: Student[], isAdmin: boolean) {
-  if (!isAdmin) return;
-  const active = students.filter(s => s.status === 'Aktif' && s.name?.trim() && s.className?.trim());
-  const directory = collection(db, 'studentExamDirectory');
-  const lookup = collection(db, 'studentLoginLookup');
-  const [existing, existingLookups] = await Promise.all([getDocs(directory), getDocs(lookup)]);
-  const activeIds = new Set(active.map(s => s.id));
-  const activeLookupIds = new Set(await Promise.all(active.filter(s => s.nisn?.trim()).map(s => studentNisnHash(s.nisn.trim()))));
-  await Promise.all(existing.docs.filter(item => !activeIds.has(item.id)).map(item => deleteDoc(item.ref)));
-  await Promise.all(existingLookups.docs.filter(item => !activeLookupIds.has(item.id)).map(item => deleteDoc(item.ref)));
-  await Promise.all(active.map(student => syncStudentExamDirectoryRecord(student, student.id, true)));
 }
 
 export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -327,25 +312,9 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     );
 
     // Daftar tenaga pendidik dibaca dari Supabase, bukan koleksi demo Firestore.
-    const unsubClasses = onSnapshot(collection(db, 'master_classes'), (snapshot) => {
-      setClasses([...SCHOOL_CLASSES]); saveLocal('classes', [...SCHOOL_CLASSES]);
-    }, (error) => console.warn('Firestore classes snapshot:', error.message));
-    // Mata pelajaran dan ekstrakurikuler kini dibaca dari Supabase (lihat useEffect khusus).
+    // Master kelas, mata pelajaran, dan ekstrakurikuler dibaca dari Supabase.
 
-    // Listen to Students
-    const isDirectoryAdmin = currentUser?.role === 'super_admin' && firebaseUser.email?.toLowerCase() === 'amiruddin@smpialwasi-maros.sch.id';
-    const unsubStudents = onSnapshot(
-      collection(db, 'students'),
-      (snapshot) => {
-        const list = snapshot.docs.map((d) => ({ ...d.data(), id: d.id } as Student));
-        setStudents(list);
-        saveLocal('students', list);
-        void reconcileStudentExamDirectory(list, isDirectoryAdmin).catch(error => console.warn('Sinkronisasi direktori ujian:', error));
-      },
-      (error) => {
-        console.warn('Firestore students snapshot offline mode:', error.message);
-      }
-    );
+    // Data siswa bersumber dari Supabase; Firestore hanya dipakai sebagai jembatan direktori ujian.
 
     setIsSyncing(false);
 
@@ -355,8 +324,6 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
       unsubBehaviors();
       unsubCounseling();
       unsubAssessments();
-      unsubStudents();
-      unsubClasses();
     };
   }, [firebaseUser?.uid, firebaseUser?.isAnonymous, currentUser?.role]);
 
@@ -645,43 +612,55 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const addExtracurricular = async (name: string) => { if (name.trim() && !extracurriculars.includes(name.trim())) await saveMasterList('extracurriculars', [...extracurriculars, name.trim()]); };
   const deleteExtracurricular = async (name: string) => { await saveMasterList('extracurriculars', extracurriculars.filter((x) => x !== name)); };
 
-  // Students
-  const addStudent = async (studentData: Omit<Student, 'id'>) => {
-    const newStudent: Student = {
-      ...studentData,
-      id: `std-${Date.now()}`,
-    };
-    setStudents((prev) => {
-      const updated = [...prev, newStudent];
-      saveLocal('students', updated);
-      return updated;
-    });
+  // Students: Supabase is the canonical source; Firestore is retained only
+  // as a compatibility bridge for the existing Students exam directory.
+  const isDirectoryAdmin = currentUser?.role === 'super_admin' &&
+    firebaseUser?.email?.toLowerCase() === 'amiruddin@smpialwasi-maros.sch.id';
 
-    await setDoc(doc(db, 'students', newStudent.id), newStudent);
-    await syncStudentExamDirectoryRecord(newStudent, newStudent.id, currentUser?.role === 'super_admin' && firebaseUser?.email?.toLowerCase() === 'amiruddin@smpialwasi-maros.sch.id');
+  const refreshStudentsFromSupabase = async () => {
+    const list = await loadSupabaseStudents(students);
+    setStudents(list);
+    saveLocal('students', list);
+    return list;
+  };
+
+  const syncExamDirectorySafely = async (
+    student: Student | null,
+    studentId: string,
+    previousNisn?: string,
+  ) => {
+    if (!isDirectoryAdmin) return;
+    try {
+      await syncStudentExamDirectoryRecord(student, studentId, true, previousNisn);
+    } catch (error) {
+      console.warn('Data siswa tersimpan di Supabase, tetapi direktori ujian Students belum tersinkron:', error);
+    }
+  };
+
+  const addStudent = async (studentData: Omit<Student, 'id'>) => {
+    const saved = await saveSupabaseStudent(studentData);
+    const list = await refreshStudentsFromSupabase();
+    const created = list.find((student) => student.id === String(saved.id));
+    if (created) await syncExamDirectorySafely(created, created.id);
   };
 
   const updateStudent = async (id: string, partial: Partial<Student>) => {
-    const current = students.find(s => s.id === id);
-    const updatedStudent = { ...(current || { id, name: '', className: '', status: 'menunggu' }), ...partial, id } as Student;
-    await setDoc(doc(db, 'students', id), partial, { merge: true });
-    await syncStudentExamDirectoryRecord(updatedStudent, id, currentUser?.role === 'super_admin' && firebaseUser?.email?.toLowerCase() === 'amiruddin@smpialwasi-maros.sch.id', current?.nisn);
-    setStudents((prev) => {
-      const updated = prev.map((s) => (s.id === id ? updatedStudent : s));
-      saveLocal('students', updated);
-      return updated;
-    });
+    if (!/^\\d+$/.test(id)) throw new Error('ID siswa bukan ID numerik Supabase yang valid.');
+    const current = students.find((student) => student.id === id);
+    if (!current) throw new Error('Data siswa tidak ditemukan di Supabase.');
+    const updatedStudent = { ...current, ...partial, id };
+    await saveSupabaseStudent(updatedStudent);
+    const list = await refreshStudentsFromSupabase();
+    const savedStudent = list.find((student) => student.id === id) || updatedStudent;
+    await syncExamDirectorySafely(savedStudent, id, current.nisn);
   };
 
   const deleteStudent = async (id: string) => {
-    const current = students.find(s => s.id === id);
-    await deleteDoc(doc(db, 'students', id));
-    await syncStudentExamDirectoryRecord(null, id, currentUser?.role === 'super_admin' && firebaseUser?.email?.toLowerCase() === 'amiruddin@smpialwasi-maros.sch.id', current?.nisn);
-    setStudents((prev) => {
-      const updated = prev.filter((s) => s.id !== id);
-      saveLocal('students', updated);
-      return updated;
-    });
+    if (!/^\\d+$/.test(id)) throw new Error('ID siswa bukan ID numerik Supabase yang valid.');
+    const current = students.find((student) => student.id === id);
+    await deleteSupabaseStudent(id);
+    await refreshStudentsFromSupabase();
+    await syncExamDirectorySafely(null, id, current?.nisn);
   };
 
   // Settings
@@ -700,7 +679,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const refreshData = () => {
-    setStudents(loadLocal('students', initialStudents));
+    void refreshStudentsFromSupabase().catch((error) => console.warn('Refresh data siswa Supabase:', error));
     setAttendances(loadLocal('attendances', initialAttendances));
     setJournals(loadLocal('journals', initialJournals));
     setStudentJournals(loadLocal('student_journals', []));
