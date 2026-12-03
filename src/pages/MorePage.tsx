@@ -27,6 +27,7 @@ export const MorePage: React.FC = () => {
 
   const studentUrl = 'https://amiruddin-stack.github.io/Simpatik-for-Students/';
   const counselingUrl = 'https://amiruddin-stack.github.io/Simpatik-for-Counseling/';
+  const reportUrl = 'https://amdstudio27.github.io/Simpatik-for-report/';
 
   const copyLink = async (url: string, label: string) => {
     try {
@@ -206,7 +207,7 @@ export const MorePage: React.FC = () => {
         <span className="min-w-0 flex-1"><span className="block text-sm font-extrabold text-slate-800">Simpatik For SPMB</span><span className="mt-1 block text-xs text-slate-500">Kelola pendaftaran, verifikasi, dan penerimaan calon murid baru</span></span>
         <ChevronRight size={19} className="shrink-0 text-[#087F49]"/>
       </button>
-      <button type="button" onClick={() => { setShowReportMenu(true); setNotice(''); }} className="flex w-full items-center gap-3 rounded-2xl border border-[#D5EADB] bg-white p-4 text-left shadow-sm transition hover:border-[#8ED6AE] hover:bg-[#F7FCF9]">
+      <button type="button" onClick={() => window.location.assign(reportUrl)} className="flex w-full items-center gap-3 rounded-2xl border border-[#D5EADB] bg-white p-4 text-left shadow-sm transition hover:border-[#8ED6AE] hover:bg-[#F7FCF9]">
         <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#E3F7EC] text-[#087F49]"><FileText size={25}/></span>
         <span className="min-w-0 flex-1"><span className="block text-sm font-extrabold text-slate-800">Simpatik For Report</span><span className="mt-1 block text-xs text-slate-500">Pengelolaan nilai dan pencetakan rapor siswa</span></span>
         <ChevronRight size={19} className="shrink-0 text-[#087F49]"/>
