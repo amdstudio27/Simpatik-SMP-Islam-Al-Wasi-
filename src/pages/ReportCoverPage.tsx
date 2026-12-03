@@ -12,6 +12,7 @@ interface ReportStudent {
   alamat_orang_tua: string | null; pekerjaan_wali: string | null; alamat_wali: string | null; tanggal_diterima: string | null;
 }
 const W = 612.283, H = 935.433;
+const ASSET_BASE = import.meta.env.BASE_URL;
 const clean = (v: unknown) => v == null || String(v).trim() === '' ? '-' : String(v).trim();
 const level = (v: string) => v.trim().match(/^(VII|VIII|IX)/i)?.[1]?.toUpperCase() || v.trim();
 function dateText(v: string | null) {
@@ -28,12 +29,12 @@ function SvgText({ x, y, size = 11, bold = false, anchor = 'start', maxWidth, ch
   return <text x={x} y={y} fontSize={fontSize} fontWeight={bold ? 700 : 400} textAnchor={anchor} fontFamily="Arial, Helvetica, sans-serif" fill="#111">{value}</text>;
 }
 function Watermark({ x = 165, y = 330, size = 280 }: { x?: number; y?: number; size?: number }) {
-  return <image href="/logo-alwasi.png" x={x} y={y} width={size} height={size} preserveAspectRatio="xMidYMid slice" opacity="0.14"/>;
+  return <image href={ASSET_BASE + "logo-alwasi.png"} x={x} y={y} width={size} height={size} preserveAspectRatio="xMidYMid slice" opacity="0.14"/>;
 }
 function PageOne({ s }: { s: ReportStudent }) {
   return <svg viewBox="0 0 612.283 935.433" role="img" aria-label="Halaman 1 sampul rapor">
     <rect width={W} height={H} fill="#fff"/>
-    <image href="/tut-wuri.webp" x="255.1" y="102.7" width="102" height="102"/>
+    <image href={ASSET_BASE + "tut-wuri.webp"} x="255.1" y="102.7" width="102" height="102"/>
     <SvgText x={306.4} y={229.5} size={12} bold anchor="middle">RAPOR PESERTA DIDIK</SvgText>
     <SvgText x={306.6} y={259.5} size={12} bold anchor="middle">SEKOLAH MENENGAH PERTAMA (SMP)</SvgText>
     <SvgText x={306.5} y={323.8} size={18} bold anchor="middle">SMP ISLAM AL-WASI’</SvgText>
