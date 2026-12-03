@@ -78,10 +78,14 @@ export async function loadSupabaseMasterData() {
 
 export async function saveSupabaseStudent(student: Omit<Student, 'id'> & { id?: string }) {
   const classId = await resolveClassId(student.className);
+  const statusMap: Record<Student['status'], string> = {
+    Aktif: 'disetujui', menunggu: 'menunggu', Lulus: 'lulus', Mutasi: 'mutasi',
+  };
   const payload = {
-    nama: student.name, nis: student.nis || null, nisn: student.nisn || null, kelas_id: classId,
-    jenis_kelamin: student.gender === 'L' ? 'Laki-laki' : 'Perempuan', status: student.status === 'Aktif' ? 'disetujui' : student.status.toLowerCase(),
-    no_hp_wali: student.parentPhone || null, nama_wali: student.parentName || null,
+    nama: student.name.trim(), nis: student.nis?.trim() || null, nisn: student.nisn?.trim() || null,
+    kelas_id: classId, jenis_kelamin: student.gender === 'P' ? 'P' : 'L',
+    status: statusMap[student.status], no_hp_wali: student.parentPhone?.trim() || null,
+    nama_wali: student.parentName?.trim() || null,
   };
   const shouldUpdate = isDbNumericId(student.id);
   const query = shouldUpdate
@@ -140,7 +144,7 @@ export async function loadSupabaseStudents(existingStudents: Student[] = []): Pr
   // Anonymous test access is intentionally limited to directory fields only.
   const { data, error } = await supabase
     .from(SIMPATIK_TABLES.students)
-    .select('id,nisn,nama,status,kelas_id,kelas(nama,tingkat)')
+    .select('id,nis,nisn,nama,jenis_kelamin,status,kelas_id,kelas(nama,tingkat),no_hp_wali,no_hp,nama_wali,nama_ayah')
     .order('nama');
 
   if (error) throw new Error('Gagal membaca data siswa Supabase: ' + error.message);
@@ -149,14 +153,14 @@ export async function loadSupabaseStudents(existingStudents: Student[] = []): Pr
     const previous = existingStudents.find(student => student.id === asText(row.id));
     return {
       id: asText(row.id),
-      nis: previous?.nis || '',
+      nis: asText(row.nis),
       nisn: asText(row.nisn),
       name: asText(row.nama),
-      gender: previous?.gender || 'L',
+      gender: normalizeGender(row.jenis_kelamin),
       className: classLabel(row.kelas),
       status: normalizeStudentStatus(row.status),
-      parentPhone: previous?.parentPhone,
-      parentName: previous?.parentName,
+      parentPhone: asText(row.no_hp_wali || row.no_hp),
+      parentName: asText(row.nama_wali || row.nama_ayah),
     };
   });
 }
