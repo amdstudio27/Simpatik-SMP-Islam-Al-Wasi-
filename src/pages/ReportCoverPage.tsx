@@ -32,7 +32,7 @@ function Watermark({ x = 150, y = 207.7, width = 312, height = 520 }: { x?: numb
   return <image href={ASSET_BASE + "logo-alwasi.png"} x={x} y={y} width={width} height={height} preserveAspectRatio="xMidYMid meet" opacity="0.16"/>;
 }
 function PageOne({ s }: { s: ReportStudent }) {
-  return <svg viewBox="0 0 612.283 935.433" preserveAspectRatio="none" role="img" aria-label="Halaman 1 sampul rapor">
+  return <svg viewBox="0 0 612.283 935.433" role="img" aria-label="Halaman 1 sampul rapor">
     <rect width={W} height={H} fill="#fff"/>
     <image href={ASSET_BASE + "tut-wuri.webp"} x="255.1" y="102.7" width="102" height="102"/>
     <SvgText x={306.4} y={229.5} size={12} bold anchor="middle">RAPOR PESERTA DIDIK</SvgText>
@@ -67,7 +67,7 @@ const pageTwoRows: Array<[number, number, string, number?, boolean?]> = [
   [74.3,493.7,'E-mail'],[202.1,493.7,':'],[216.6,493.6,'pusat_data@smpialwasi-maros.sch.id',10.5],
 ];
 function PageTwo() {
-  return <svg viewBox="0 0 612.283 935.433" preserveAspectRatio="none" role="img" aria-label="Halaman 2 identitas sekolah">
+  return <svg viewBox="0 0 612.283 935.433" role="img" aria-label="Halaman 2 identitas sekolah">
     <rect width={W} height={H} fill="#fff"/><Watermark x={150} y={207.7} width={312} height={520}/>
     <SvgText x={306.4} y={120.8} size={12} bold anchor="middle">RAPOR PESERTA DIDIK</SvgText>
     <SvgText x={306.5} y={153} size={12} bold anchor="middle">SEKOLAH MENENGAH PERTAMA</SvgText>
@@ -93,7 +93,7 @@ const pageThreeRows: Array<[number,number,string,number?]> = [
   [111.4,540.5,'D : Kurang',10],[212,540.5,'= "d – 74',10],
 ];
 function PageThree() {
-  return <svg viewBox="0 0 612.283 935.433" preserveAspectRatio="none" role="img" aria-label="Halaman 3 petunjuk penggunaan">
+  return <svg viewBox="0 0 612.283 935.433" role="img" aria-label="Halaman 3 petunjuk penggunaan">
     <rect width={W} height={H} fill="#fff"/><Watermark x={150} y={207.7} width={312} height={520}/>
     <SvgText x={306.5} y={95} size={12} bold anchor="middle">PETUNJUK PENGGUNAAN</SvgText>
     {pageThreeRows.map(([x,y,t,size],i)=><SvgText key={i} x={x} y={y} size={size || 11}>{t}</SvgText>)}
@@ -136,7 +136,7 @@ function PageFour({ s }: { s: ReportStudent }) {
     [74.4,655.4,'17.'],[100.6,655.4,'Alamat Wali Peserta Didik'],[271,655.4,':'],
     [74.4,678.2,'18.'],[100.6,678.2,'Pekerjaan Wali Peserta Didik'],[271,678.2,':'],
   ];
-  return <svg viewBox="0 0 612.283 935.433" preserveAspectRatio="none" role="img" aria-label="Halaman 4 keterangan diri peserta didik">
+  return <svg viewBox="0 0 612.283 935.433" role="img" aria-label="Halaman 4 keterangan diri peserta didik">
     <rect width={W} height={H} fill="#fff"/><Watermark x={150} y={207.7} width={312} height={520}/>
     <SvgText x={306.5} y={93.4} size={11.5} bold anchor="middle">KETERANGAN TENTANG DIRI PESERTA DIDIK</SvgText>
     {labels.map(([x,y,t],i)=><SvgText key={'l'+i} x={x} y={y} size={11}>{t}</SvgText>)}
