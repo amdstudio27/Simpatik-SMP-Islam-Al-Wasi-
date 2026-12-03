@@ -26,6 +26,21 @@ const normalizeTeacherStatus = (value: unknown): Teacher['status'] => {
   const status = asText(value).trim().toLowerCase();
   return ['cuti', 'nonaktif', 'tidak aktif'].includes(status) ? 'Cuti' : 'Aktif';
 };
+
+const mapSupabaseTeacher = (row: DbRow): Teacher => ({
+  id: asText(row.id), nip: asText(row.nip), name: asText(row.nama_lengkap),
+  email: asText(row.email), role: normalizeRole(row.peran), subject: asText(row.bidang),
+  assignedClass: asText(row.kelas_diampu), status: normalizeTeacherStatus(row.status),
+});
+
+/** Canonical staff directory. This table is independent from Supabase Auth accounts. */
+export async function loadSupabaseTeachers(): Promise<Teacher[]> {
+  const { data, error } = await supabase.from(SIMPATIK_TABLES.teachers)
+    .select('id,nip,nama_lengkap,email,peran,bidang,kelas_diampu,status')
+    .order('nama_lengkap');
+  if (error) throw new Error('Gagal membaca daftar tenaga pendidik Supabase: ' + error.message);
+  return (data || []).map((row: DbRow) => mapSupabaseTeacher(row));
+}
 const isDbNumericId = (value?: string) => Boolean(value && /^\d+$/.test(value));
 const isUuid = (value?: string) => Boolean(value && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value));
 
@@ -50,11 +65,7 @@ export async function loadSupabaseMasterData() {
     status: normalizeStudentStatus(r.status),
     parentPhone: asText(r.no_hp_wali || r.no_hp), parentName: asText(r.nama_wali || r.nama_ayah),
   }));
-  const teachers: Teacher[] = (teachersRes.data || []).map((r: DbRow) => ({
-    id: asText(r.id), nip: asText(r.nip), name: asText(r.nama_lengkap), email: asText(r.email),
-    role: normalizeRole(r.peran), subject: asText(r.bidang), assignedClass: asText(r.kelas_diampu),
-    status: normalizeTeacherStatus(r.status),
-  }));
+  const teachers: Teacher[] = (teachersRes.data || []).map((r: DbRow) => mapSupabaseTeacher(r));
   return {
     students, teachers,
     classes: (classesRes.data || []).map((r: DbRow) => asText(r.nama)).filter(Boolean),
