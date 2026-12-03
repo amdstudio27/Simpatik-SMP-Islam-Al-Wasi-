@@ -29,7 +29,7 @@ function SvgText({ x, y, size = 11, bold = false, anchor = 'start', maxWidth, ch
   return <text x={x} y={y} fontSize={fontSize} fontWeight={bold ? 700 : 400} textAnchor={anchor} fontFamily="Arial, Helvetica, sans-serif" fill="#111">{value}</text>;
 }
 function Watermark({ x = 165, y = 330, size = 280 }: { x?: number; y?: number; size?: number }) {
-  return <image href={ASSET_BASE + "logo-alwasi.png"} x={x} y={y} width={size} height={size} preserveAspectRatio="xMidYMid slice" opacity="0.14"/>;
+  return <image href={ASSET_BASE + "logo-rapor.webp"} x={x} y={y} width={size} height={size} preserveAspectRatio="xMidYMid slice" opacity="0.14"/>;
 }
 function PageOne({ s }: { s: ReportStudent }) {
   return <svg viewBox="0 0 612.283 935.433" role="img" aria-label="Halaman 1 sampul rapor">
