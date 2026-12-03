@@ -28,8 +28,8 @@ function SvgText({ x, y, size = 11, bold = false, anchor = 'start', maxWidth, ch
     ? Math.max(8, maxWidth / (value.length * 0.52) * size) : size;
   return <text x={x} y={y} fontSize={fontSize} fontWeight={bold ? 700 : 400} textAnchor={anchor} fontFamily="Arial, Helvetica, sans-serif" fill="#111">{value}</text>;
 }
-function Watermark({ x = 180, y = 340, size = 254 }: { x?: number; y?: number; size?: number }) {
-  return <image href={ASSET_BASE + "logo-rapor.webp"} x={x} y={y} width={size} height={size} preserveAspectRatio="xMidYMid slice" opacity="0.14"/>;
+function Watermark({ x = 150, y = 370, width = 312, height = 520 }: { x?: number; y?: number; width?: number; height?: number }) {
+  return <image href={ASSET_BASE + "logo-alwasi.png"} x={x} y={y} width={width} height={height} preserveAspectRatio="xMidYMid meet" opacity="0.16"/>;
 }
 function PageOne({ s }: { s: ReportStudent }) {
   return <svg viewBox="0 0 612.283 935.433" role="img" aria-label="Halaman 1 sampul rapor">
@@ -43,7 +43,7 @@ function PageOne({ s }: { s: ReportStudent }) {
     <SvgText x={307.2} y={412.6} size={10} anchor="middle">Alamat :Kuri Lompo Desa Nisombalia Kec. Marusu Kab. Maros Sulawesi Selatan</SvgText>
     <SvgText x={307.1} y={425.4} size={10} anchor="middle">Telp. 085 255 889 703 email: pusat_data@smpialwasi-maros.sch.id</SvgText>
     <SvgText x={306.9} y={438.3} size={10} anchor="middle">Web: https://sites.google.com/a/smpialwasi-maros.sch.id/smp-islam-al-wasi/</SvgText>
-    <image href="/logo-alwasi.png" x="250.9" y="465.4" width="110.6" height="110.6" preserveAspectRatio="xMidYMid slice"/>
+    <image href={ASSET_BASE + "logo-alwasi.png"} x="250.9" y="465.4" width="110.6" height="110.6" preserveAspectRatio="xMidYMid slice"/>
     <SvgText x={306.5} y={611.4} size={12} anchor="middle">Nama Peserta Didik</SvgText>
     <rect x="165.54" y="627.2" width="280.35" height="31.47" fill="none" stroke="#111" strokeWidth="1.13"/>
     <SvgText x={305.7} y={646.4} size={12} bold anchor="middle" maxWidth={260}>{s.name.toLocaleUpperCase('id-ID')}</SvgText>
@@ -68,7 +68,7 @@ const pageTwoRows: Array<[number, number, string, number?, boolean?]> = [
 ];
 function PageTwo() {
   return <svg viewBox="0 0 612.283 935.433" role="img" aria-label="Halaman 2 identitas sekolah">
-    <rect width={W} height={H} fill="#fff"/><Watermark x={180} y={340} size={254}/>
+    <rect width={W} height={H} fill="#fff"/><Watermark x={150} y={370} width={312} height={520}/>
     <SvgText x={306.4} y={120.8} size={12} bold anchor="middle">RAPOR PESERTA DIDIK</SvgText>
     <SvgText x={306.5} y={153} size={12} bold anchor="middle">SEKOLAH MENENGAH PERTAMA</SvgText>
     <SvgText x={306.3} y={183.7} size={12} bold anchor="middle">(SMP)</SvgText>
@@ -94,7 +94,7 @@ const pageThreeRows: Array<[number,number,string,number?]> = [
 ];
 function PageThree() {
   return <svg viewBox="0 0 612.283 935.433" role="img" aria-label="Halaman 3 petunjuk penggunaan">
-    <rect width={W} height={H} fill="#fff"/><Watermark x={180} y={340} size={254}/>
+    <rect width={W} height={H} fill="#fff"/><Watermark x={150} y={370} width={312} height={520}/>
     <SvgText x={306.5} y={95} size={12} bold anchor="middle">PETUNJUK PENGGUNAAN</SvgText>
     {pageThreeRows.map(([x,y,t,size],i)=><SvgText key={i} x={x} y={y} size={size || 11}>{t}</SvgText>)}
   </svg>;
@@ -137,7 +137,7 @@ function PageFour({ s }: { s: ReportStudent }) {
     [74.4,678.2,'18.'],[100.6,678.2,'Pekerjaan Wali Peserta Didik'],[271,678.2,':'],
   ];
   return <svg viewBox="0 0 612.283 935.433" role="img" aria-label="Halaman 4 keterangan diri peserta didik">
-    <rect width={W} height={H} fill="#fff"/><Watermark x={180} y={340} size={254}/>
+    <rect width={W} height={H} fill="#fff"/><Watermark x={150} y={370} width={312} height={520}/>
     <SvgText x={306.5} y={93.4} size={11.5} bold anchor="middle">KETERANGAN TENTANG DIRI PESERTA DIDIK</SvgText>
     {labels.map(([x,y,t],i)=><SvgText key={'l'+i} x={x} y={y} size={11}>{t}</SvgText>)}
     {values.map(([y,t,bold,max],i)=><SvgText key={'v'+i} x={298.2} y={y} size={11} bold={!!bold} maxWidth={max}>{t}</SvgText>)}
