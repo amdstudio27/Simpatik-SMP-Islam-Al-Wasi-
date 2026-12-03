@@ -11,7 +11,7 @@ import { db, handleFirestoreError, OperationType } from '../firebase/config';
 import { studentNisnHash } from '../lib/studentLookup';
 import { SCHOOL_CLASSES } from '../lib/classes';
 import { supabase } from '../lib/supabase';
-import { loadSupabaseStudents, loadSupabaseMasterLists, addSupabaseMasterItem, deleteSupabaseMasterItem } from '../lib/supabaseDataRepository';
+import { loadSupabaseStudents, loadSupabaseTeachers, saveSupabaseTeacher, deleteSupabaseTeacher, loadSupabaseMasterLists, addSupabaseMasterItem, deleteSupabaseMasterItem } from '../lib/supabaseDataRepository';
 import { SCHOOL_SUBJECTS } from '../data/subjects';
 import { useAuth } from './AuthContext';
 import {
@@ -22,7 +22,6 @@ import {
   initialJournals,
   initialSchoolSetting,
   initialStudents,
-  initialTeachers,
 } from '../data/initialData';
 import {
   Assessment,
@@ -129,8 +128,30 @@ async function reconcileStudentExamDirectory(students: Student[], isAdmin: boole
 export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { firebaseUser, currentUser } = useAuth();
   const [students, setStudents] = useState<Student[]>(() => loadLocal('students', initialStudents));
-  const [teachers, setTeachers] = useState<Teacher[]>(() => loadLocal('teachers', initialTeachers));
+  // Teacher directory is canonical in Supabase; never hydrate dummy Firebase/local seed names.
+  const [teachers, setTeachers] = useState<Teacher[]>([]);
   const [classes, setClasses] = useState<string[]>([...SCHOOL_CLASSES]);
+
+  // The official staff directory comes only from public.tenaga_pendidik.
+  // An empty table is a valid result and must clear any stale local/Firebase demo list.
+  useEffect(() => {
+    if (!currentUser) {
+      setTeachers([]);
+      return;
+    }
+    let active = true;
+    void loadSupabaseTeachers().then((list) => {
+      if (!active) return;
+      setTeachers(list);
+      saveLocal('teachers', list);
+    }).catch((error) => {
+      if (!active) return;
+      setTeachers([]);
+      saveLocal('teachers', []);
+      console.error('Daftar tenaga pendidik Supabase gagal dimuat:', error);
+    });
+    return () => { active = false; };
+  }, [currentUser?.uid]);
 
   // Read the canonical student directory from Supabase independently of the UI login bypass.
   // A blocked/empty response never replaces the existing local list with an empty array.
@@ -305,9 +326,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     );
 
-    const unsubTeachers = onSnapshot(collection(db, 'teachers'), (snapshot) => {
-      if (!snapshot.empty) { const list = snapshot.docs.map((d) => d.data() as Teacher); setTeachers(list); saveLocal('teachers', list); }
-    }, (error) => console.warn('Firestore teachers snapshot:', error.message));
+    // Daftar tenaga pendidik dibaca dari Supabase, bukan koleksi demo Firestore.
     const unsubClasses = onSnapshot(collection(db, 'master_classes'), (snapshot) => {
       setClasses([...SCHOOL_CLASSES]); saveLocal('classes', [...SCHOOL_CLASSES]);
     }, (error) => console.warn('Firestore classes snapshot:', error.message));
@@ -337,7 +356,6 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
       unsubCounseling();
       unsubAssessments();
       unsubStudents();
-      unsubTeachers();
       unsubClasses();
     };
   }, [firebaseUser?.uid, firebaseUser?.isAnonymous, currentUser?.role]);
@@ -567,18 +585,24 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
+  const refreshTeachersFromSupabase = async () => {
+    const list = await loadSupabaseTeachers();
+    setTeachers(list);
+    saveLocal('teachers', list);
+  };
   const addTeacher = async (data: Omit<Teacher, 'id'>) => {
-    const item: Teacher = { ...data, id: `tch-${Date.now()}` };
-    const updated = [...teachers, item]; setTeachers(updated); saveLocal('teachers', updated);
-    try { await setDoc(doc(db, 'teachers', item.id), item); } catch (e) { console.warn('Saved teacher locally:', e); }
+    await saveSupabaseTeacher(data);
+    await refreshTeachersFromSupabase();
   };
   const updateTeacher = async (id: string, partial: Partial<Teacher>) => {
-    const updated = teachers.map((t) => t.id === id ? { ...t, ...partial } : t); setTeachers(updated); saveLocal('teachers', updated);
-    try { await setDoc(doc(db, 'teachers', id), partial, { merge: true }); } catch (e) { console.warn('Updated teacher locally:', e); }
+    const existing = teachers.find((teacher) => teacher.id === id);
+    if (!existing) throw new Error('Data tenaga pendidik tidak ditemukan di Supabase.');
+    await saveSupabaseTeacher({ ...existing, ...partial, id });
+    await refreshTeachersFromSupabase();
   };
   const deleteTeacher = async (id: string) => {
-    const updated = teachers.filter((t) => t.id !== id); setTeachers(updated); saveLocal('teachers', updated);
-    try { await deleteDoc(doc(db, 'teachers', id)); } catch (e) { console.warn('Deleted teacher locally:', e); }
+    await deleteSupabaseTeacher(id);
+    await refreshTeachersFromSupabase();
   };
   const saveMasterList = async (key: 'classes' | 'subjects' | 'extracurriculars', values: string[]) => {
     if (key === 'classes') {
