@@ -112,7 +112,13 @@ export async function deleteSupabaseTeacher(id: string) {
 }
 
 export async function saveSupabaseSchoolSetting(values: Record<string, unknown>) {
-  const { data, error } = await supabase.from(SIMPATIK_TABLES.schoolSettings).upsert(values).select().single();
+  const { data: current, error: readError } = await supabase
+    .from(SIMPATIK_TABLES.schoolSettings).select('id').order('id').limit(1).maybeSingle();
+  if (readError) throw readError;
+  const query = current?.id
+    ? supabase.from(SIMPATIK_TABLES.schoolSettings).update(values).eq('id', current.id)
+    : supabase.from(SIMPATIK_TABLES.schoolSettings).insert(values);
+  const { data, error } = await query.select().single();
   if (error) throw error;
   return data;
 }
@@ -168,8 +174,12 @@ async function resolveClassId(className: string): Promise<number> {
   const { data, error } = await supabase.from(SIMPATIK_TABLES.classes)
     .select('id,nama,tingkat');
   if (error) throw error;
+  const romanLevels: Record<string, number> = { VII: 7, VIII: 8, IX: 9 };
+  const normalized = className.trim().toUpperCase();
+  const requestedLevel = romanLevels[normalized] ?? Number(normalized);
   const row = (data || []).find((item: DbRow) =>
-    String(item.nama) === className || String(item.tingkat) === className
+    String(item.nama).trim().toLowerCase() === className.trim().toLowerCase() ||
+    (Number.isFinite(requestedLevel) && Number(item.tingkat) === requestedLevel)
   );
   if (!row) throw new Error('Master kelas tidak ditemukan: ' + className);
   return Number(row.id);
@@ -343,9 +353,13 @@ export async function saveSupabaseAssessment(assessment: Assessment): Promise<st
     tanggal: assessment.date || null,
     kkm: assessment.kkm,
   };
-  const { data: savedHeader, error: headerError } = await supabase.from(SIMPATIK_TABLES.assessments)
-    .upsert(header, { onConflict: 'tahun_ajaran_id,semester,kelas_id,mapel_id,jenis_penilaian' })
-    .select('id').single();
+  // The current penilaian schema has no unique key for the header tuple.
+  // Update only by a real numeric database ID; otherwise insert a new header.
+  const existingId = isDbNumericId(assessment.id) ? Number(assessment.id) : null;
+  const headerQuery = existingId
+    ? supabase.from(SIMPATIK_TABLES.assessments).update(header).eq('id', existingId)
+    : supabase.from(SIMPATIK_TABLES.assessments).insert(header);
+  const { data: savedHeader, error: headerError } = await headerQuery.select('id').single();
   if (headerError) throw headerError;
 
   const scoreRows = Object.entries(assessment.scores || {}).map(([studentId, score]) => ({
