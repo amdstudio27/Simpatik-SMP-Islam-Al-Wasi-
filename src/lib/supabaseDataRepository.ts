@@ -161,10 +161,11 @@ export async function loadSupabaseStudents(existingStudents: Student[] = []): Pr
 /* -------------------------------------------------------------------------- */
 
 const numericId = (value: string, label: string): number => {
-  if (!/^\\d+$/.test(String(value || ''))) {
+  const parsed = Number(value);
+  if (!value || !Number.isSafeInteger(parsed) || parsed <= 0) {
     throw new Error(label + ' belum memiliki ID numerik Supabase yang valid: ' + value);
   }
-  return Number(value);
+  return parsed;
 };
 
 const uuidOrNull = (value?: string): string | null =>
