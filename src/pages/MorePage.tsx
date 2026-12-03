@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { ReportCoverPage } from './ReportCoverPage';
 import { GraduationCap, Share2, ArrowUpRight, ChevronRight, Copy, ArrowLeft, Users, ClipboardCheck, BookOpen, HeartHandshake, ExternalLink, FileText, PencilLine, Target, NotebookPen, Trophy, Printer, Settings } from 'lucide-react';
 
 export const MorePage: React.FC = () => {
@@ -6,6 +7,7 @@ export const MorePage: React.FC = () => {
   const [showStudentInfo, setShowStudentInfo] = useState(false);
   const [showCounselingInfo, setShowCounselingInfo] = useState(false);
   const [showReportMenu, setShowReportMenu] = useState(false);
+  const [showReportCover, setShowReportCover] = useState(false);
 
   const makeLink = (key: string) => {
     const url = new URL(window.location.href);
@@ -63,7 +65,9 @@ export const MorePage: React.FC = () => {
   };
 
   if (showReportMenu) {
+    if (showReportCover) return <ReportCoverPage onBack={() => setShowReportCover(false)} />;
     const reportMenus = [
+      { label: 'Sampul Rapor', description: 'Pratinjau dan unduh sampul rapor per siswa atau seluruh kelas dalam PDF', icon: Printer },
       { label: 'Input Nilai', description: 'Pengisian nilai siswa berdasarkan kelas dan mata pelajaran', icon: PencilLine },
       { label: 'Input Capaian Kompetensi', description: 'Pengisian deskripsi capaian kompetensi peserta didik', icon: Target },
     ];
@@ -95,7 +99,7 @@ export const MorePage: React.FC = () => {
             </div>
             <div className="space-y-2">
               {reportMenus.map(({ label, description, icon: Icon }) => (
-                <button key={label} type="button" onClick={() => setNotice('Menu ' + label + ' belum diaktifkan. Halaman penilaian lama masih menyimpan ke Firestore; koneksi Supabase perlu diselesaikan lebih dahulu agar data rapor tidak terpisah.')} className="flex w-full items-center gap-3 rounded-2xl border border-[#D9E9F7] bg-white p-4 text-left transition hover:border-[#8DB9DE] hover:bg-[#F7FAFE]">
+                <button key={label} type="button" onClick={() => label === 'Sampul Rapor' ? setShowReportCover(true) : setNotice('Menu ' + label + ' belum diaktifkan. Halaman penilaian lama masih menyimpan ke Firestore; koneksi Supabase perlu diselesaikan lebih dahulu agar data rapor tidak terpisah.')} className="flex w-full items-center gap-3 rounded-2xl border border-[#D9E9F7] bg-white p-4 text-left transition hover:border-[#8DB9DE] hover:bg-[#F7FAFE]">
                   <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#E8F2FB] text-[#1769AA]"><Icon size={21}/></span>
                   <span className="min-w-0 flex-1">
                     <span className="block text-sm font-extrabold text-slate-800">{label}</span>
