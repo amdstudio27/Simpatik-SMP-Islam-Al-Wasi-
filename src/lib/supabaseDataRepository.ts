@@ -313,9 +313,16 @@ export async function saveSupabaseAttendance(record: AttendanceRecord): Promise<
     }))
     .filter(row => row.absensi_id && row.catatan);
 
+  const attendanceIds = [...savedAttendanceIds.values()];
+  if (attendanceIds.length) {
+    // Replace notes only for the attendance rows included in this save, so
+    // removed/cleared notes do not remain visible as stale student journal entries.
+    const { error: deleteNotesError } = await supabase.from(SIMPATIK_TABLES.studentJournalNotes)
+      .delete().in('absensi_id', attendanceIds);
+    if (deleteNotesError) throw deleteNotesError;
+  }
   if (noteRows.length) {
-    const { error } = await supabase.from(SIMPATIK_TABLES.studentJournalNotes)
-      .upsert(noteRows, { onConflict: 'absensi_id,siswa_id' });
+    const { error } = await supabase.from(SIMPATIK_TABLES.studentJournalNotes).insert(noteRows);
     if (error) throw error;
   }
 }
@@ -451,9 +458,11 @@ export async function saveSupabaseAssessment(assessment: Assessment): Promise<st
     skor: score.score,
     catatan: score.note || null,
   }));
+  const { error: clearScoresError } = await supabase.from(SIMPATIK_TABLES.assessmentStudents)
+    .delete().eq('penilaian_id', Number(savedHeader.id));
+  if (clearScoresError) throw clearScoresError;
   if (scoreRows.length) {
-    const { error } = await supabase.from(SIMPATIK_TABLES.assessmentStudents)
-      .upsert(scoreRows, { onConflict: 'penilaian_id,siswa_id' });
+    const { error } = await supabase.from(SIMPATIK_TABLES.assessmentStudents).insert(scoreRows);
     if (error) throw error;
   }
   return String(savedHeader.id);
