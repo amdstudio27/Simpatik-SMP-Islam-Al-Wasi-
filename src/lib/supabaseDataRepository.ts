@@ -529,7 +529,7 @@ export async function deleteSupabaseMasterItem(kind: 'subjects' | 'extracurricul
 /** Load attendance rows and regroup them into the existing per-class UI model. */
 export async function loadSupabaseAttendances(): Promise<AttendanceRecord[]> {
   const { data, error } = await supabase.from(SIMPATIK_TABLES.attendance)
-    .select('id,siswa_id,mapel_id,tanggal,status,pencatat_id,nama_pencatat,tahun_ajaran,semester,updated_at,siswa(nama,kelas(nama)),mapel(nama)')
+    .select('id,siswa_id,mapel_id,tanggal,status,pencatat_id,nama_pencatat,tahun_ajaran,semester,updated_at,siswa(nama,kelas(nama)),mapel(nama),catatan_jurnal_siswa(siswa_id,catatan)')
     .order('tanggal', { ascending: false });
   if (error) throw error;
   const groups = new Map<string, AttendanceRecord>();
@@ -557,6 +557,10 @@ export async function loadSupabaseAttendances(): Promise<AttendanceRecord[]> {
     const status = asText(row.status).toLowerCase();
     group.records[String(row.siswa_id)] =
       status === 'hadir' ? 'Hadir' : status === 'sakit' ? 'Sakit' : status === 'izin' ? 'Izin' : 'Alpa';
+    for (const note of (row.catatan_jurnal_siswa || []) as DbRow[]) {
+      const noteText = asText(note.catatan).trim();
+      if (noteText) group.notes![String(note.siswa_id)] = noteText;
+    }
   }
   return [...groups.values()];
 }
