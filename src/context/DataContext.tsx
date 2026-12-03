@@ -376,7 +376,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // Assessment headers and student scores
   const saveAssessment = async (assessment: Assessment) => {
-    const id = await saveSupabaseAssessment(assessment);
+    await saveSupabaseAssessment(assessment);
     const [assessmentRows] = await Promise.all([loadSupabaseAssessments()]);
     setAssessments(assessmentRows);
     saveLocal('assessments', assessmentRows);
