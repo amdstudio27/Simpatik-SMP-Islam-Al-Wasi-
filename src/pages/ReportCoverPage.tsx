@@ -110,7 +110,7 @@ export const ReportCoverPage: React.FC<ReportCoverPageProps> = ({ onBack }) => {
   return (
     <section className="mx-auto max-w-6xl space-y-4">
       <style>{`
-        .report-cover-preview { width: min(100%, 520px); aspect-ratio: 210 / 297; margin: 0 auto; background: #fff; color: #111; border: 1px solid #dbe3e8; box-shadow: 0 8px 28px rgba(15, 23, 42, .10); }
+        .report-cover-preview { position: relative; overflow: hidden; width: min(100%, 520px); aspect-ratio: 210 / 297; margin: 0 auto; background: #fff; color: #111; border: 1px solid #dbe3e8; box-shadow: 0 8px 28px rgba(15, 23, 42, .10); }
         .report-cover-sheet { box-sizing: border-box; width: 210mm; height: 297mm; padding: 23mm 19mm 20mm; background: #fff; color: #111; font-family: "Times New Roman", serif; display: flex; }
         .report-cover-inner { width: 100%; display: flex; flex-direction: column; align-items: center; text-align: center; }
         .report-cover-inner h1 { margin: 0; font-size: 23pt; font-weight: 700; letter-spacing: .3px; }
@@ -127,7 +127,7 @@ export const ReportCoverPage: React.FC<ReportCoverPageProps> = ({ onBack }) => {
         .report-ministry { margin-top: auto; font-size: 15pt; line-height: 1.5; font-weight: 700; }
         .report-ministry p { margin: 0; }
         .report-print-root { display: none; }
-        @media print {
+        @media (max-width: 600px) { .report-cover-preview > div { transform: translateX(-50%) scale(.45) !important; left: 50%; position: absolute; top: 0; transform-origin: top center; } }\n        @media (max-width: 380px) { .report-cover-preview > div { transform: translateX(-50%) scale(.38) !important; } }\n        @media print {
           @page { size: A4 portrait; margin: 0; }
           html, body { width: 210mm !important; margin: 0 !important; padding: 0 !important; background: #fff !important; }
           body * { visibility: hidden !important; }
@@ -186,7 +186,7 @@ export const ReportCoverPage: React.FC<ReportCoverPageProps> = ({ onBack }) => {
         <p className="mb-2 text-center text-xs font-bold uppercase tracking-wider text-slate-400">Pratinjau Sampul</p>
         {selectedStudent ? (
           <div className="report-cover-preview">
-            <div style={{ width: '210mm', height: '297mm', transform: 'scale(min(0.62, calc(100vw / 793px)))', transformOrigin: 'top left' }}>
+            <div style={{ width: '210mm', height: '297mm', transform: 'scale(.62)', transformOrigin: 'top left' }}>
               <ReportCover student={selectedStudent} settings={settings}/>
             </div>
           </div>
