@@ -11,7 +11,7 @@ import { db, handleFirestoreError, OperationType } from '../firebase/config';
 import { studentNisnHash } from '../lib/studentLookup';
 import { SCHOOL_CLASSES } from '../lib/classes';
 import { supabase } from '../lib/supabase';
-import { loadSupabaseStudents } from '../lib/supabaseDataRepository';
+import { loadSupabaseStudents, loadSupabaseMasterLists, addSupabaseMasterItem, deleteSupabaseMasterItem } from '../lib/supabaseDataRepository';
 import { SCHOOL_SUBJECTS } from '../data/subjects';
 import { useAuth } from './AuthContext';
 import {
@@ -197,6 +197,27 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
   );
   const [isSyncing, setIsSyncing] = useState(false);
 
+  // Master mata pelajaran dan ekstrakurikuler bersumber dari Supabase.
+  // Jika tabel belum dapat dibaca, daftar bawaan/local tetap dipertahankan.
+  useEffect(() => {
+    if (!currentUser) return;
+    let active = true;
+    void loadSupabaseMasterLists().then((master) => {
+      if (!active) return;
+      if (master.subjects.length) {
+        setSubjects(master.subjects);
+        saveLocal('subjects', master.subjects);
+      }
+      if (master.extracurriculars.length) {
+        setExtracurriculars(master.extracurriculars);
+        saveLocal('extracurriculars', master.extracurriculars);
+      }
+    }).catch((error) => {
+      if (active) console.warn('Gagal memuat master data Supabase; data lokal dipertahankan:', error);
+    });
+    return () => { active = false; };
+  }, [currentUser?.uid]);
+
   // Sync with Firestore only after a verified school account has logged in
   useEffect(() => {
     if (!firebaseUser || firebaseUser.isAnonymous || !currentUser) {
@@ -290,32 +311,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const unsubClasses = onSnapshot(collection(db, 'master_classes'), (snapshot) => {
       setClasses([...SCHOOL_CLASSES]); saveLocal('classes', [...SCHOOL_CLASSES]);
     }, (error) => console.warn('Firestore classes snapshot:', error.message));
-    let subjectMigrationStarted = false;
-    const unsubSubjects = onSnapshot(collection(db, 'master_subjects'), (snapshot) => {
-      setSubjects([...SCHOOL_SUBJECTS]);
-      saveLocal('subjects', [...SCHOOL_SUBJECTS]);
-      const isPrimaryAdmin = currentUser.role === 'super_admin' && firebaseUser.email?.toLowerCase() === 'amiruddin@smpialwasi-maros.sch.id';
-      const storedNames = snapshot.docs.map((item) => String(item.data().name || '').trim()).filter(Boolean);
-      const isCurrent = storedNames.length === SCHOOL_SUBJECTS.length &&
-        SCHOOL_SUBJECTS.every((name) => storedNames.includes(name));
-      if (isPrimaryAdmin && !isCurrent && !subjectMigrationStarted) {
-        subjectMigrationStarted = true;
-        void (async () => {
-          try {
-            await Promise.all(snapshot.docs.map((item) => deleteDoc(item.ref)));
-            await Promise.all(SCHOOL_SUBJECTS.map((name) =>
-              setDoc(doc(db, 'master_subjects', encodeURIComponent(name)), { name })
-            ));
-          } catch (error) {
-            subjectMigrationStarted = false;
-            console.warn('Pembaruan daftar 18 mata pelajaran:', error);
-          }
-        })();
-      }
-    }, (error) => console.warn('Firestore subjects snapshot:', error.message));
-    const unsubExtracurriculars = onSnapshot(collection(db, 'extracurriculars'), (snapshot) => {
-      if (!snapshot.empty) { const list = snapshot.docs.map((d) => String(d.data().name)); setExtracurriculars(list); saveLocal('extracurriculars', list); }
-    }, (error) => console.warn('Firestore extracurriculars snapshot:', error.message));
+    // Mata pelajaran dan ekstrakurikuler kini dibaca dari Supabase (lihat useEffect khusus).
 
     // Listen to Students
     const isDirectoryAdmin = currentUser?.role === 'super_admin' && firebaseUser.email?.toLowerCase() === 'amiruddin@smpialwasi-maros.sch.id';
@@ -343,8 +339,6 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
       unsubStudents();
       unsubTeachers();
       unsubClasses();
-      unsubSubjects();
-      unsubExtracurriculars();
     };
   }, [firebaseUser?.uid, firebaseUser?.isAnonymous, currentUser?.role]);
 
@@ -587,15 +581,38 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     try { await deleteDoc(doc(db, 'teachers', id)); } catch (e) { console.warn('Deleted teacher locally:', e); }
   };
   const saveMasterList = async (key: 'classes' | 'subjects' | 'extracurriculars', values: string[]) => {
-    if (key === 'classes') { setClasses([...SCHOOL_CLASSES]); saveLocal(key, [...SCHOOL_CLASSES]); return; }
-    if (key === 'subjects') { setSubjects(values); saveLocal(key, values); }
-    if (key === 'extracurriculars') { setExtracurriculars(values); saveLocal(key, values); }
-    const collectionName = key === 'subjects' ? 'master_subjects' : 'extracurriculars';
+    if (key === 'classes') {
+      setClasses([...SCHOOL_CLASSES]);
+      saveLocal('classes', [...SCHOOL_CLASSES]);
+      return;
+    }
+    const current = key === 'subjects' ? subjects : extracurriculars;
+    const normalized = [...new Set(values.map((name) => name.trim()).filter(Boolean))];
     try {
-      const snap = await import('firebase/firestore').then(({ getDocs }) => getDocs(collection(db, collectionName)));
-      await Promise.all(snap.docs.map((item) => deleteDoc(item.ref)));
-      await Promise.all(values.map((name) => setDoc(doc(db, collectionName, encodeURIComponent(name)), { name })));
-    } catch (e) { console.warn('Saved master list locally:', e); }
+      for (const name of current.filter((item) => !normalized.includes(item))) {
+        await deleteSupabaseMasterItem(key, name);
+      }
+      for (const name of normalized.filter((item) => !current.includes(item))) {
+        await addSupabaseMasterItem(key, name);
+      }
+      const refreshed = await loadSupabaseMasterLists();
+      setSubjects(refreshed.subjects);
+      setExtracurriculars(refreshed.extracurriculars);
+      saveLocal('subjects', refreshed.subjects);
+      saveLocal('extracurriculars', refreshed.extracurriculars);
+    } catch (error) {
+      console.error('Gagal memperbarui master data Supabase:', error);
+      // Re-read the database after a partial operation so the UI never claims
+      // a local-only change was saved successfully.
+      try {
+        const refreshed = await loadSupabaseMasterLists();
+        setSubjects(refreshed.subjects);
+        setExtracurriculars(refreshed.extracurriculars);
+      } catch (readError) {
+        console.warn('Gagal memuat ulang master data Supabase:', readError);
+      }
+      throw error;
+    }
   };
   const addClass = async (_name: string) => { setClasses([...SCHOOL_CLASSES]); };
   const deleteClass = async (_name: string) => { setClasses([...SCHOOL_CLASSES]); };
@@ -666,8 +683,10 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setBehaviors(loadLocal('behaviors', initialBehaviors));
     setCounselings(loadLocal('counselings', initialCounseling));
     setAssessments(loadLocal('assessments', initialAssessments));
-    setSubjects([...SCHOOL_SUBJECTS]);
-    saveLocal('subjects', [...SCHOOL_SUBJECTS]);
+    void loadSupabaseMasterLists().then((master) => {
+      if (master.subjects.length) setSubjects(master.subjects);
+      if (master.extracurriculars.length) setExtracurriculars(master.extracurriculars);
+    }).catch((error) => console.warn('Refresh master data Supabase:', error));
     setSettings(loadLocal('settings', initialSchoolSetting));
   };
 
