@@ -9,15 +9,10 @@ import { db } from '../firebase/config';
 import { studentNisnHash } from '../lib/studentLookup';
 import { SCHOOL_CLASSES } from '../lib/classes';
 import { supabase } from '../lib/supabase';
-import { loadSupabaseStudents, saveSupabaseStudent, deleteSupabaseStudent, loadSupabaseTeachers, saveSupabaseTeacher, deleteSupabaseTeacher, loadSupabaseMasterLists, addSupabaseMasterItem, deleteSupabaseMasterItem, loadSupabaseSchoolSetting, saveSupabaseSchoolSettingModel } from '../lib/supabaseDataRepository';
+import { loadSupabaseStudents, saveSupabaseStudent, deleteSupabaseStudent, loadSupabaseTeachers, saveSupabaseTeacher, deleteSupabaseTeacher, loadSupabaseMasterLists, addSupabaseMasterItem, deleteSupabaseMasterItem, loadSupabaseSchoolSetting, saveSupabaseSchoolSettingModel, loadSupabaseAttendances, saveSupabaseAttendance, loadSupabaseJournals, saveSupabaseJournal, deleteSupabaseJournal, loadSupabaseStudentJournalNotes, saveSupabaseBehavior, deleteSupabaseBehavior, loadSupabaseBehaviors, saveSupabaseCounseling, deleteSupabaseCounseling, loadSupabaseCounselings, saveSupabaseAssessment, deleteSupabaseAssessment, loadSupabaseAssessments } from '../lib/supabaseDataRepository';
 import { SCHOOL_SUBJECTS } from '../data/subjects';
 import { useAuth } from './AuthContext';
 import {
-  initialAssessments,
-  initialAttendances,
-  initialBehaviors,
-  initialCounseling,
-  initialJournals,
   initialSchoolSetting,
   initialStudents,
 } from '../data/initialData';
@@ -180,24 +175,12 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
   const [subjects, setSubjects] = useState<string[]>(() => [...SCHOOL_SUBJECTS]);
   const [extracurriculars, setExtracurriculars] = useState<string[]>(() => loadLocal('extracurriculars', ['Pramuka', 'Tahfidz', 'Hadroh', 'Olahraga']));
-  const [attendances, setAttendances] = useState<AttendanceRecord[]>(() =>
-    loadLocal('attendances', initialAttendances)
-  );
-  const [journals, setJournals] = useState<Journal[]>(() =>
-    loadLocal('journals', initialJournals)
-  );
-  const [studentJournals, setStudentJournals] = useState<StudentJournalEntry[]>(() =>
-    loadLocal('student_journals', [])
-  );
-  const [behaviors, setBehaviors] = useState<BehaviorRecord[]>(() =>
-    loadLocal('behaviors', initialBehaviors)
-  );
-  const [counselings, setCounselings] = useState<CounselingRecord[]>(() =>
-    loadLocal('counselings', initialCounseling)
-  );
-  const [assessments, setAssessments] = useState<Assessment[]>(() =>
-    loadLocal('assessments', initialAssessments)
-  );
+  const [attendances, setAttendances] = useState<AttendanceRecord[]>([]);
+  const [journals, setJournals] = useState<Journal[]>([]);
+  const [studentJournals, setStudentJournals] = useState<StudentJournalEntry[]>([]);
+  const [behaviors, setBehaviors] = useState<BehaviorRecord[]>([]);
+  const [counselings, setCounselings] = useState<CounselingRecord[]>([]);
+  const [assessments, setAssessments] = useState<Assessment[]>([]);
   const [settings, setSettings] = useState<SchoolSetting>(() =>
     loadLocal('settings', initialSchoolSetting)
   );
@@ -238,332 +221,166 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return () => { active = false; };
   }, [currentUser?.uid]);
 
-  // Sync with Firestore only after a verified school account has logged in
+  // All operational records now load from Supabase. Firebase Auth remains separate.
+  const refreshOperationalData = async () => {
+    const [attendanceRows, journalRows, studentNotes, behaviorRows, counselingRows, assessmentRows] =
+      await Promise.all([
+        loadSupabaseAttendances(),
+        loadSupabaseJournals(),
+        loadSupabaseStudentJournalNotes(),
+        loadSupabaseBehaviors(),
+        loadSupabaseCounselings(),
+        loadSupabaseAssessments(),
+      ]);
+    setAttendances(attendanceRows);
+    setJournals(journalRows);
+    setStudentJournals(studentNotes);
+    setBehaviors(behaviorRows);
+    setCounselings(counselingRows);
+    setAssessments(assessmentRows);
+    saveLocal('attendances', attendanceRows);
+    saveLocal('journals', journalRows);
+    saveLocal('student_journals', studentNotes);
+    saveLocal('behaviors', behaviorRows);
+    saveLocal('counselings', counselingRows);
+    saveLocal('assessments', assessmentRows);
+  };
+
   useEffect(() => {
-    if (!firebaseUser || firebaseUser.isAnonymous || !currentUser) {
+    if (!currentUser) {
       setIsSyncing(false);
       return;
     }
+    let active = true;
     setIsSyncing(true);
+    void refreshOperationalData().catch((error) => {
+      if (active) console.error('Gagal memuat data operasional dari Supabase:', error);
+    }).finally(() => {
+      if (active) setIsSyncing(false);
+    });
+    return () => { active = false; };
+  }, [currentUser?.uid]);
 
-    // Listen to Attendance collection
-    const unsubAttendance = onSnapshot(
-      collection(db, 'attendance'),
-      (snapshot) => {
-        if (!snapshot.empty) {
-          const list = snapshot.docs.map((d) => d.data() as AttendanceRecord);
-          setAttendances(list);
-          saveLocal('attendances', list);
-        }
-      },
-      (error) => {
-        console.warn('Firestore attendance snapshot offline mode:', error.message);
-      }
-    );
-
-    // Listen to Journals
-    const unsubJournals = onSnapshot(
-      collection(db, 'journals'),
-      (snapshot) => {
-        if (!snapshot.empty) {
-          const documents = snapshot.docs.map((d) => d.data() as Journal & Partial<StudentJournalEntry>);
-          const studentNotes = documents.filter((item) => item.recordType === 'student_note') as StudentJournalEntry[];
-          const teacherJournals = documents.filter((item) => item.recordType !== 'student_note') as Journal[];
-          setJournals(teacherJournals);
-          saveLocal('journals', teacherJournals);
-          setStudentJournals(studentNotes);
-          saveLocal('student_journals', studentNotes);
-        }
-      },
-      (error) => {
-        console.warn('Firestore journals snapshot offline mode:', error.message);
-      }
-    );
-
-    // Listen to Behaviors
-    const unsubBehaviors = onSnapshot(
-      collection(db, 'behaviors'),
-      (snapshot) => {
-        if (!snapshot.empty) {
-          const list = snapshot.docs.map((d) => d.data() as BehaviorRecord);
-          setBehaviors(list);
-          saveLocal('behaviors', list);
-        }
-      },
-      (error) => {
-        console.warn('Firestore behaviors snapshot offline mode:', error.message);
-      }
-    );
-
-    // Listen to Counseling
-    const unsubCounseling = onSnapshot(
-      collection(db, 'counseling'),
-      (snapshot) => {
-        if (!snapshot.empty) {
-          const list = snapshot.docs.map((d) => d.data() as CounselingRecord);
-          setCounselings(list);
-          saveLocal('counselings', list);
-        }
-      },
-      (error) => {
-        console.warn('Firestore counseling snapshot offline mode:', error.message);
-      }
-    );
-
-    // Listen to Assessments
-    const unsubAssessments = onSnapshot(
-      collection(db, 'assessments'),
-      (snapshot) => {
-        if (!snapshot.empty) {
-          const list = snapshot.docs.map((d) => d.data() as Assessment);
-          setAssessments(list);
-          saveLocal('assessments', list);
-        }
-      },
-      (error) => {
-        console.warn('Firestore assessments snapshot offline mode:', error.message);
-      }
-    );
-
-    // Daftar tenaga pendidik dibaca dari Supabase, bukan koleksi demo Firestore.
-    // Master kelas, mata pelajaran, dan ekstrakurikuler dibaca dari Supabase.
-
-    // Data siswa bersumber dari Supabase; Firestore hanya dipakai sebagai jembatan direktori ujian.
-
-    setIsSyncing(false);
-
-    return () => {
-      unsubAttendance();
-      unsubJournals();
-      unsubBehaviors();
-      unsubCounseling();
-      unsubAssessments();
-    };
-  }, [firebaseUser?.uid, firebaseUser?.isAnonymous, currentUser?.role]);
-
-  // Save Attendance
+  // Attendance and student journal notes are persisted in Supabase.
   const saveAttendance = async (record: AttendanceRecord) => {
-    setAttendances((prev) => {
-      const idx = prev.findIndex((a) => a.id === record.id);
-      const updated = idx >= 0 ? prev.map((a, i) => (i === idx ? record : a)) : [record, ...prev];
-      saveLocal('attendances', updated);
-      return updated;
-    });
-
-    const noteEntries = Object.entries(record.notes || {}).map(([studentId, rawNote]) => {
-      const note = String(rawNote || '').trim();
-      const student = students.find((item) => item.id === studentId);
-      const id = `student-note-${encodeURIComponent(record.id)}-${encodeURIComponent(studentId)}`;
-      return { id, studentId, studentName: student?.name || studentId, note };
-    });
-
-    setStudentJournals((previous) => {
-      const next = previous.filter((entry) => entry.sourceAttendanceId !== record.id);
-      const additions = noteEntries.filter((entry) => entry.note).map((entry): StudentJournalEntry => ({
-        id: entry.id,
-        recordType: 'student_note',
-        sourceAttendanceId: record.id,
-        studentId: entry.studentId,
-        studentName: entry.studentName,
-        className: record.className,
-        date: record.date,
-        subject: record.subject || 'Mata Pelajaran',
-        note: entry.note,
-        teacherId: record.recordedBy,
-        teacherName: record.recordedByName,
-        createdAt: new Date().toISOString(),
-      }));
-      const updated = [...additions, ...next];
-      saveLocal('student_journals', updated);
-      return updated;
-    });
-
-    try {
-      await setDoc(doc(db, 'attendance', record.id), record);
-      await Promise.all(noteEntries.map((entry) => {
-        if (!entry.note) return deleteDoc(doc(db, 'journals', entry.id));
-        const studentNote: StudentJournalEntry = {
-          id: entry.id,
-          recordType: 'student_note',
-          sourceAttendanceId: record.id,
-          studentId: entry.studentId,
-          studentName: entry.studentName,
-          className: record.className,
-          date: record.date,
-          subject: record.subject || 'Mata Pelajaran',
-          note: entry.note,
-          teacherId: record.recordedBy,
-          teacherName: record.recordedByName,
-          createdAt: new Date().toISOString(),
-        };
-        return setDoc(doc(db, 'journals', entry.id), studentNote);
-      }));
-      try {
-        await setDoc(doc(db, 'attendance_history', `${record.id}-${Date.now()}`), { ...record, submittedAt: new Date().toISOString() });
-      } catch (historyError) {
-        console.warn('Attendance history could not be saved:', historyError);
-      }
-    } catch (e) {
-      console.warn('Saved attendance to local storage (offline mode):', e);
-    }
+    await saveSupabaseAttendance(record);
+    const [attendanceRows, noteRows] = await Promise.all([
+      loadSupabaseAttendances(),
+      loadSupabaseStudentJournalNotes(),
+    ]);
+    setAttendances(attendanceRows);
+    setStudentJournals(noteRows);
+    saveLocal('attendances', attendanceRows);
+    saveLocal('student_journals', noteRows);
   };
 
-  // Journals
+  // Teacher journals
   const addJournal = async (journalData: Omit<Journal, 'id' | 'createdAt'>) => {
-    const newJournal: Journal = {
-      ...journalData,
-      id: `jrn-${Date.now()}`,
-      createdAt: new Date().toISOString(),
-    };
-    setJournals((prev) => {
-      const updated = [newJournal, ...prev];
-      saveLocal('journals', updated);
-      return updated;
+    const newJournal: Journal = { ...journalData, id: '', createdAt: new Date().toISOString() };
+    const id = await saveSupabaseJournal(newJournal);
+    const saved = { ...newJournal, id };
+    setJournals((previous) => {
+      const next = [saved, ...previous];
+      saveLocal('journals', next);
+      return next;
     });
-
-    try {
-      await setDoc(doc(db, 'journals', newJournal.id), newJournal);
-    } catch (e) {
-      console.warn('Saved journal locally (offline mode):', e);
-    }
   };
 
   const updateJournal = async (id: string, partial: Partial<Journal>) => {
-    setJournals((prev) => {
-      const updated = prev.map((j) => (j.id === id ? { ...j, ...partial } : j));
-      saveLocal('journals', updated);
-      return updated;
+    const existing = journals.find((item) => item.id === id);
+    if (!existing) throw new Error('Jurnal tidak ditemukan.');
+    const updated = { ...existing, ...partial, id };
+    const savedId = await saveSupabaseJournal(updated);
+    const saved = { ...updated, id: savedId };
+    setJournals((previous) => {
+      const next = previous.map((item) => item.id === id ? saved : item);
+      saveLocal('journals', next);
+      return next;
     });
-
-    try {
-      await setDoc(doc(db, 'journals', id), partial, { merge: true });
-    } catch (e) {
-      console.warn('Updated journal locally:', e);
-    }
   };
 
   const deleteJournal = async (id: string) => {
-    setJournals((prev) => {
-      const updated = prev.filter((j) => j.id !== id);
-      saveLocal('journals', updated);
-      return updated;
+    await deleteSupabaseJournal(id);
+    setJournals((previous) => {
+      const next = previous.filter((item) => item.id !== id);
+      saveLocal('journals', next);
+      return next;
     });
-
-    try {
-      await deleteDoc(doc(db, 'journals', id));
-    } catch (e) {
-      console.warn('Deleted journal locally:', e);
-    }
   };
 
-  // Behavior Records
-  const addBehavior = async (behaviorData: Omit<BehaviorRecord, 'id'>) => {
-    const newRec: BehaviorRecord = {
-      ...behaviorData,
-      id: `beh-${Date.now()}`,
-    };
-    setBehaviors((prev) => {
-      const updated = [newRec, ...prev];
-      saveLocal('behaviors', updated);
-      return updated;
+  // Student behavior notes
+  const addBehavior = async (data: Omit<BehaviorRecord, 'id'>) => {
+    const id = await saveSupabaseBehavior({ ...data, id: '' });
+    const saved = { ...data, id };
+    setBehaviors((previous) => {
+      const next = [saved, ...previous];
+      saveLocal('behaviors', next);
+      return next;
     });
-
-    try {
-      await setDoc(doc(db, 'behaviors', newRec.id), newRec);
-    } catch (e) {
-      console.warn('Saved behavior locally:', e);
-    }
   };
 
   const updateBehavior = async (id: string, partial: Partial<BehaviorRecord>) => {
-    setBehaviors((prev) => {
-      const updated = prev.map((b) => (b.id === id ? { ...b, ...partial } : b));
-      saveLocal('behaviors', updated);
-      return updated;
+    const existing = behaviors.find((item) => item.id === id);
+    if (!existing) throw new Error('Catatan perilaku tidak ditemukan.');
+    const updated = { ...existing, ...partial, id };
+    const savedId = await saveSupabaseBehavior(updated);
+    const saved = { ...updated, id: savedId };
+    setBehaviors((previous) => {
+      const next = previous.map((item) => item.id === id ? saved : item);
+      saveLocal('behaviors', next);
+      return next;
     });
-
-    try {
-      await setDoc(doc(db, 'behaviors', id), partial, { merge: true });
-    } catch (e) {
-      console.warn('Updated behavior locally:', e);
-    }
   };
 
   const deleteBehavior = async (id: string) => {
-    setBehaviors((prev) => {
-      const updated = prev.filter((b) => b.id !== id);
-      saveLocal('behaviors', updated);
-      return updated;
+    await deleteSupabaseBehavior(id);
+    setBehaviors((previous) => {
+      const next = previous.filter((item) => item.id !== id);
+      saveLocal('behaviors', next);
+      return next;
     });
-
-    try {
-      await deleteDoc(doc(db, 'behaviors', id));
-    } catch (e) {
-      console.warn('Deleted behavior locally:', e);
-    }
   };
 
-  // Counseling Records
-  const addCounseling = async (counselingData: Omit<CounselingRecord, 'id'>) => {
-    const newRec: CounselingRecord = {
-      ...counselingData,
-      id: `cns-${Date.now()}`,
-    };
-    setCounselings((prev) => {
-      const updated = [newRec, ...prev];
-      saveLocal('counselings', updated);
-      return updated;
+  // Counseling records
+  const addCounseling = async (data: Omit<CounselingRecord, 'id'>) => {
+    const id = await saveSupabaseCounseling({ ...data, id: '' });
+    const saved = { ...data, id };
+    setCounselings((previous) => {
+      const next = [saved, ...previous];
+      saveLocal('counselings', next);
+      return next;
     });
-
-    try {
-      await setDoc(doc(db, 'counseling', newRec.id), newRec);
-    } catch (e) {
-      console.warn('Saved counseling locally:', e);
-    }
   };
 
   const updateCounseling = async (id: string, partial: Partial<CounselingRecord>) => {
-    setCounselings((prev) => {
-      const updated = prev.map((c) => (c.id === id ? { ...c, ...partial } : c));
-      saveLocal('counselings', updated);
-      return updated;
+    const existing = counselings.find((item) => item.id === id);
+    if (!existing) throw new Error('Data konseling tidak ditemukan.');
+    const updated = { ...existing, ...partial, id };
+    const savedId = await saveSupabaseCounseling(updated);
+    const saved = { ...updated, id: savedId };
+    setCounselings((previous) => {
+      const next = previous.map((item) => item.id === id ? saved : item);
+      saveLocal('counselings', next);
+      return next;
     });
-
-    try {
-      await setDoc(doc(db, 'counseling', id), partial, { merge: true });
-    } catch (e) {
-      console.warn('Updated counseling locally:', e);
-    }
   };
 
   const deleteCounseling = async (id: string) => {
-    setCounselings((prev) => {
-      const updated = prev.filter((c) => c.id !== id);
-      saveLocal('counselings', updated);
-      return updated;
+    await deleteSupabaseCounseling(id);
+    setCounselings((previous) => {
+      const next = previous.filter((item) => item.id !== id);
+      saveLocal('counselings', next);
+      return next;
     });
-
-    try {
-      await deleteDoc(doc(db, 'counseling', id));
-    } catch (e) {
-      console.warn('Deleted counseling locally:', e);
-    }
   };
 
-  // Assessments
+  // Assessment headers and student scores
   const saveAssessment = async (assessment: Assessment) => {
-    setAssessments((prev) => {
-      const idx = prev.findIndex((a) => a.id === assessment.id);
-      const updated = idx >= 0 ? prev.map((a, i) => (i === idx ? assessment : a)) : [assessment, ...prev];
-      saveLocal('assessments', updated);
-      return updated;
-    });
-
-    try {
-      await setDoc(doc(db, 'assessments', assessment.id), assessment);
-    } catch (e) {
-      console.warn('Saved assessment locally:', e);
-    }
+    const id = await saveSupabaseAssessment(assessment);
+    const [assessmentRows] = await Promise.all([loadSupabaseAssessments()]);
+    setAssessments(assessmentRows);
+    saveLocal('assessments', assessmentRows);
+    return id;
   };
 
   const refreshTeachersFromSupabase = async () => {
@@ -689,17 +506,14 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const refreshData = () => {
     void refreshStudentsFromSupabase().catch((error) => console.warn('Refresh data siswa Supabase:', error));
-    setAttendances(loadLocal('attendances', initialAttendances));
-    setJournals(loadLocal('journals', initialJournals));
-    setStudentJournals(loadLocal('student_journals', []));
-    setBehaviors(loadLocal('behaviors', initialBehaviors));
-    setCounselings(loadLocal('counselings', initialCounseling));
-    setAssessments(loadLocal('assessments', initialAssessments));
+    void refreshOperationalData().catch((error) => console.warn('Refresh data operasional Supabase:', error));
     void loadSupabaseMasterLists().then((master) => {
-      if (master.subjects.length) setSubjects(master.subjects);
-      if (master.extracurriculars.length) setExtracurriculars(master.extracurriculars);
+      setSubjects(master.subjects);
+      setExtracurriculars(master.extracurriculars);
     }).catch((error) => console.warn('Refresh master data Supabase:', error));
-    void loadSupabaseSchoolSetting().then((setting) => { if (setting) { setSettings(setting); saveLocal('settings', setting); } }).catch((error) => console.warn('Refresh pengaturan Supabase:', error));
+    void loadSupabaseSchoolSetting().then((setting) => {
+      if (setting) { setSettings(setting); saveLocal('settings', setting); }
+    }).catch((error) => console.warn('Refresh pengaturan Supabase:', error));
   };
 
   return (
