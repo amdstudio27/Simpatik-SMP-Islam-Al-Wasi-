@@ -150,7 +150,6 @@ export async function loadSupabaseStudents(existingStudents: Student[] = []): Pr
   if (error) throw new Error('Gagal membaca data siswa Supabase: ' + error.message);
 
   return (data || []).map((row: DbRow) => {
-    const previous = existingStudents.find(student => student.id === asText(row.id));
     return {
       id: asText(row.id),
       nis: asText(row.nis),
