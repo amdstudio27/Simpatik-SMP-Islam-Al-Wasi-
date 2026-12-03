@@ -174,8 +174,11 @@ async function resolveClassId(className: string): Promise<number> {
   if (error) throw error;
   const romanLevels: Record<string, number> = { VII: 7, VIII: 8, IX: 9 };
   const normalized = className.trim().toUpperCase();
-  const romanPrefix = normalized.match(/^(VIII|VII|IX)(?=$|[\\s(-])/);
-  const requestedLevel = romanLevels[romanPrefix?.[1] || normalized] ?? Number(normalized);
+  const romanPrefix = ['VIII', 'VII', 'IX'].find((level) =>
+    normalized === level || normalized.startsWith(level + '-') ||
+    normalized.startsWith(level + ' ') || normalized.startsWith(level + '(')
+  );
+  const requestedLevel = romanLevels[romanPrefix || normalized] ?? Number(normalized);
   const row = (data || []).find((item: DbRow) =>
     String(item.nama).trim().toLowerCase() === className.trim().toLowerCase() ||
     (Number.isFinite(requestedLevel) && Number(item.tingkat) === requestedLevel)
@@ -185,8 +188,9 @@ async function resolveClassId(className: string): Promise<number> {
 }
 
 async function resolveRombelId(className: string): Promise<number | null> {
-  const normalized = className.trim().toUpperCase().replace(/\\s+/g, '-');
-  if (!/^(VII|VIII|IX)-[A-Z0-9]+$/.test(normalized)) return null;
+  const normalized = className.trim().toUpperCase().replaceAll(' ', '-');
+  const isClassGroup = ['VII', 'VIII', 'IX'].some((level) => normalized.startsWith(level + '-'));
+  if (!isClassGroup) return null;
   const { data, error } = await supabase.from(SIMPATIK_TABLES.classGroups)
     .select('id,nama').eq('nama', normalized).maybeSingle();
   if (error) throw error;
