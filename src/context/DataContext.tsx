@@ -380,7 +380,6 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const [assessmentRows] = await Promise.all([loadSupabaseAssessments()]);
     setAssessments(assessmentRows);
     saveLocal('assessments', assessmentRows);
-    return id;
   };
 
   const refreshTeachersFromSupabase = async () => {
