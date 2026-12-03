@@ -9,7 +9,7 @@ import { db } from '../firebase/config';
 import { studentNisnHash } from '../lib/studentLookup';
 import { SCHOOL_CLASSES } from '../lib/classes';
 import { supabase } from '../lib/supabase';
-import { loadSupabaseStudents, saveSupabaseStudent, deleteSupabaseStudent, loadSupabaseTeachers, saveSupabaseTeacher, deleteSupabaseTeacher, loadSupabaseMasterLists, addSupabaseMasterItem, deleteSupabaseMasterItem } from '../lib/supabaseDataRepository';
+import { loadSupabaseStudents, saveSupabaseStudent, deleteSupabaseStudent, loadSupabaseTeachers, saveSupabaseTeacher, deleteSupabaseTeacher, loadSupabaseMasterLists, addSupabaseMasterItem, deleteSupabaseMasterItem, loadSupabaseSchoolSetting, saveSupabaseSchoolSettingModel } from '../lib/supabaseDataRepository';
 import { SCHOOL_SUBJECTS } from '../data/subjects';
 import { useAuth } from './AuthContext';
 import {
@@ -202,6 +202,20 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     loadLocal('settings', initialSchoolSetting)
   );
   const [isSyncing, setIsSyncing] = useState(false);
+
+  // Pengaturan sekolah dibaca dan disimpan melalui Supabase.
+  useEffect(() => {
+    if (!currentUser) return;
+    let active = true;
+    void loadSupabaseSchoolSetting().then((setting) => {
+      if (!active || !setting) return;
+      setSettings(setting);
+      saveLocal('settings', setting);
+    }).catch((error) => {
+      if (active) console.warn('Gagal memuat pengaturan sekolah Supabase:', error);
+    });
+    return () => { active = false; };
+  }, [currentUser?.uid]);
 
   // Master mata pelajaran dan ekstrakurikuler bersumber dari Supabase.
   // Jika tabel belum dapat dibaca, daftar bawaan/local tetap dipertahankan.
@@ -663,19 +677,14 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     await syncExamDirectorySafely(null, id, current?.nisn);
   };
 
-  // Settings
+  // Settings: persist first, then update the UI from the confirmed Supabase write.
   const updateSettings = async (partial: Partial<SchoolSetting>) => {
+    await saveSupabaseSchoolSettingModel(partial);
     setSettings((prev) => {
       const updated = { ...prev, ...partial };
       saveLocal('settings', updated);
       return updated;
     });
-
-    try {
-      await setDoc(doc(db, 'settings', 'main-setting'), partial, { merge: true });
-    } catch (e) {
-      console.warn('Updated settings locally:', e);
-    }
   };
 
   const refreshData = () => {
@@ -690,7 +699,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (master.subjects.length) setSubjects(master.subjects);
       if (master.extracurriculars.length) setExtracurriculars(master.extracurriculars);
     }).catch((error) => console.warn('Refresh master data Supabase:', error));
-    setSettings(loadLocal('settings', initialSchoolSetting));
+    void loadSupabaseSchoolSetting().then((setting) => { if (setting) { setSettings(setting); saveLocal('settings', setting); } }).catch((error) => console.warn('Refresh pengaturan Supabase:', error));
   };
 
   return (
