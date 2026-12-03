@@ -72,7 +72,7 @@ export async function saveSupabaseStudent(student: Omit<Student, 'id'> & { id?: 
   if (!classId) throw new Error('Kelas siswa tidak ditemukan di master Supabase: ' + student.className);
   const payload = {
     nama: student.name, nis: student.nis || null, nisn: student.nisn || null, kelas_id: classId,
-    jenis_kelamin: student.gender === 'L' ? 'Laki-laki' : 'Perempuan', status: student.status,
+    jenis_kelamin: student.gender === 'L' ? 'Laki-laki' : 'Perempuan', status: student.status === 'Aktif' ? 'disetujui' : student.status.toLowerCase(),
     no_hp_wali: student.parentPhone || null, nama_wali: student.parentName || null,
   };
   const shouldUpdate = isDbNumericId(student.id);
@@ -94,7 +94,7 @@ export async function saveSupabaseTeacher(teacher: Partial<Teacher> & { id?: str
   const payload = {
     nip: teacher.nip || null, nama_lengkap: teacher.name || '', email: teacher.email || null,
     peran: teacher.role || 'guru', bidang: teacher.subject || null,
-    kelas_diampu: teacher.assignedClass || null, status: teacher.status || 'Aktif',
+    kelas_diampu: teacher.assignedClass || null, status: teacher.status === 'Cuti' ? 'cuti' : 'aktif',
   };
   const shouldUpdate = isUuid(teacher.id);
   const query = shouldUpdate
@@ -303,7 +303,7 @@ export async function saveSupabaseCounseling(record: CounselingRecord): Promise<
   const payload = {
     siswa_id: numericId(record.studentId, 'Siswa'),
     tanggal: record.date,
-    jenis_layanan: record.serviceType.toLowerCase(),
+    jenis_layanan: record.serviceType,
     ringkasan_masalah: record.issueSummary,
     rencana_tindak_lanjut: record.actionPlan || null,
     status_tindak_lanjut: record.followUpStatus.toLowerCase(),
@@ -335,7 +335,7 @@ export async function saveSupabaseAssessment(assessment: Assessment): Promise<st
   if (!yearId) throw new Error('Tahun ajaran tidak ditemukan: ' + assessment.academicYear);
   const header = {
     tahun_ajaran_id: yearId,
-    semester: assessment.semester.toLowerCase(),
+    semester: assessment.semester,
     kelas_id: classId,
     mapel_id: subjectId,
     jenis_penilaian: assessment.assessmentType,
@@ -371,7 +371,7 @@ export async function deleteSupabaseAssessment(id: string): Promise<void> {
 
 export async function loadSupabaseStudentJournalNotes(): Promise<StudentJournalEntry[]> {
   const { data, error } = await supabase.from(SIMPATIK_TABLES.studentJournalNotes)
-    .select('id,absensi_id,siswa_id,tanggal,catatan,guru_id,nama_guru,nama_siswa,siswa(nama,kelas(nama)),mapel(nama)');
+    .select('id,absensi_id,siswa_id,tanggal,catatan,guru_id,nama_guru,created_at,siswa(nama,kelas(nama)),mapel(nama)');
   if (error) throw error;
   return (data || []).map((row: DbRow) => ({
     id: String(row.id),
