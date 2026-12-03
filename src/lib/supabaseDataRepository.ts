@@ -66,10 +66,7 @@ export async function loadSupabaseMasterData() {
 }
 
 export async function saveSupabaseStudent(student: Omit<Student, 'id'> & { id?: string }) {
-  const { data: classes, error: classError } = await supabase.from(SIMPATIK_TABLES.classes).select('id,nama,tingkat');
-  if (classError) throw classError;
-  const classId = (classes || []).find((c: DbRow) => c.nama === student.className || String(c.tingkat) === student.className)?.id;
-  if (!classId) throw new Error('Kelas siswa tidak ditemukan di master Supabase: ' + student.className);
+  const classId = await resolveClassId(student.className);
   const payload = {
     nama: student.name, nis: student.nis || null, nisn: student.nisn || null, kelas_id: classId,
     jenis_kelamin: student.gender === 'L' ? 'Laki-laki' : 'Perempuan', status: student.status === 'Aktif' ? 'disetujui' : student.status.toLowerCase(),
@@ -177,13 +174,23 @@ async function resolveClassId(className: string): Promise<number> {
   if (error) throw error;
   const romanLevels: Record<string, number> = { VII: 7, VIII: 8, IX: 9 };
   const normalized = className.trim().toUpperCase();
-  const requestedLevel = romanLevels[normalized] ?? Number(normalized);
+  const romanPrefix = normalized.match(/^(VIII|VII|IX)(?=$|[\\s(-])/);
+  const requestedLevel = romanLevels[romanPrefix?.[1] || normalized] ?? Number(normalized);
   const row = (data || []).find((item: DbRow) =>
     String(item.nama).trim().toLowerCase() === className.trim().toLowerCase() ||
     (Number.isFinite(requestedLevel) && Number(item.tingkat) === requestedLevel)
   );
   if (!row) throw new Error('Master kelas tidak ditemukan: ' + className);
   return Number(row.id);
+}
+
+async function resolveRombelId(className: string): Promise<number | null> {
+  const normalized = className.trim().toUpperCase().replace(/\\s+/g, '-');
+  if (!/^(VII|VIII|IX)-[A-Z0-9]+$/.test(normalized)) return null;
+  const { data, error } = await supabase.from(SIMPATIK_TABLES.classGroups)
+    .select('id,nama').eq('nama', normalized).maybeSingle();
+  if (error) throw error;
+  return data ? Number(data.id) : null;
 }
 
 async function resolveSubjectId(subjectName?: string): Promise<number | null> {
@@ -247,9 +254,10 @@ export async function saveSupabaseAttendance(record: AttendanceRecord): Promise<
 }
 
 export async function saveSupabaseJournal(journal: Journal): Promise<string> {
-  const [subjectId, classId] = await Promise.all([
+  const [subjectId, classId, rombelId] = await Promise.all([
     resolveSubjectId(journal.subject),
     resolveClassId(journal.className),
+    resolveRombelId(journal.className),
   ]);
   const teacherId = uuidOrNull(journal.teacherId);
   const payload = {
@@ -259,6 +267,7 @@ export async function saveSupabaseJournal(journal: Journal): Promise<string> {
     mapel_id: subjectId,
     nama_mapel: journal.subject,
     kelas_id: classId,
+    rombel_id: rombelId,
     jam_pelajaran: journal.lessonHours || null,
     topik: journal.topic,
     kegiatan: journal.activity,
@@ -283,8 +292,10 @@ export async function deleteSupabaseJournal(id: string): Promise<void> {
 
 export async function saveSupabaseBehavior(behavior: BehaviorRecord): Promise<string> {
   const studentId = numericId(behavior.studentId, 'Siswa');
+  const rombelId = await resolveRombelId(behavior.className);
   const payload = {
     siswa_id: studentId,
+    rombel_id: rombelId,
     tanggal: behavior.date,
     kategori: behavior.category,
     deskripsi: behavior.description,
@@ -311,8 +322,10 @@ export async function deleteSupabaseBehavior(id: string): Promise<void> {
 }
 
 export async function saveSupabaseCounseling(record: CounselingRecord): Promise<string> {
+  const rombelId = await resolveRombelId(record.className);
   const payload = {
     siswa_id: numericId(record.studentId, 'Siswa'),
+    rombel_id: rombelId,
     tanggal: record.date,
     jenis_layanan: record.serviceType,
     ringkasan_masalah: record.issueSummary,
@@ -338,16 +351,18 @@ export async function deleteSupabaseCounseling(id: string): Promise<void> {
 }
 
 export async function saveSupabaseAssessment(assessment: Assessment): Promise<string> {
-  const [classId, subjectId, yearId] = await Promise.all([
+  const [classId, subjectId, yearId, rombelId] = await Promise.all([
     resolveClassId(assessment.className),
     resolveSubjectId(assessment.subject),
     resolveAcademicYearId(assessment.academicYear),
+    resolveRombelId(assessment.className),
   ]);
   if (!yearId) throw new Error('Tahun ajaran tidak ditemukan: ' + assessment.academicYear);
   const header = {
     tahun_ajaran_id: yearId,
     semester: assessment.semester,
     kelas_id: classId,
+    rombel_id: rombelId,
     mapel_id: subjectId,
     jenis_penilaian: assessment.assessmentType,
     guru_id: uuidOrNull(assessment.teacherId),
