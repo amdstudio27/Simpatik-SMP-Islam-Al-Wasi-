@@ -34,7 +34,7 @@ function Watermark({ x = 150, y = 207.7, width = 312, height = 520 }: { x?: numb
 function PageOne({ s }: { s: ReportStudent }) {
   return <svg viewBox="0 0 612.283 935.433" role="img" aria-label="Halaman 1 sampul rapor">
     <rect width={W} height={H} fill="#fff"/>
-    <image href={ASSET_BASE + "tut-wuri.webp"} x="255.1" y="102.7" width="102" height="102"/>
+    <image href={ASSET_BASE + "Desain%20tanpa%20judul_20261203_110330_0000.png"} x="255.1" y="102.7" width="102" height="102"/>
     <SvgText x={306.4} y={229.5} size={12} bold anchor="middle">RAPOR PESERTA DIDIK</SvgText>
     <SvgText x={306.6} y={259.5} size={12} bold anchor="middle">SEKOLAH MENENGAH PERTAMA (SMP)</SvgText>
     <SvgText x={306.5} y={323.8} size={18} bold anchor="middle">SMP ISLAM AL-WASI’</SvgText>
@@ -42,7 +42,6 @@ function PageOne({ s }: { s: ReportStudent }) {
     <SvgText x={307} y={385.4} size={12} bold anchor="middle">NSS: 202190109003 NPSN: 40300223</SvgText>
     <SvgText x={307.2} y={412.6} size={10} anchor="middle">Alamat :Kuri Lompo Desa Nisombalia Kec. Marusu Kab. Maros Sulawesi Selatan</SvgText>
     <SvgText x={307.1} y={425.4} size={10} anchor="middle">Telp. 085 255 889 703 email: pusat_data@smpialwasi-maros.sch.id</SvgText>
-    <SvgText x={306.9} y={438.3} size={10} anchor="middle">Web: https://sites.google.com/a/smpialwasi-maros.sch.id/smp-islam-al-wasi/</SvgText>
     <image href={ASSET_BASE + "logo-alwasi.png"} x="250.9" y="465.4" width="110.6" height="110.6" preserveAspectRatio="xMidYMid slice"/>
     <SvgText x={306.5} y={611.4} size={12} anchor="middle">Nama Peserta Didik</SvgText>
     <rect x="165.54" y="627.2" width="280.35" height="31.47" fill="none" stroke="#111" strokeWidth="1.13"/>
@@ -63,7 +62,6 @@ const pageTwoRows: Array<[number, number, string, number?, boolean?]> = [
   [74.3,392.2,'Kecamatan'],[202.1,392.2,':'],[216.6,392,'Marusu',10.5],
   [74.3,416.5,'Kabupaten/Kota'],[202.1,416.5,':'],[216.6,416.3,'Maros',10.5],
   [74.3,442.2,'Provinsi'],[202.1,442.2,':'],[216.6,442.1,'Sulawesi Selatan',10.5],
-  [74.3,468,'Website'],[202.1,468,':'],[216.6,467.8,'https://sites.google.com/a/smpialwasi-maros.sch.id/smp-islam-al-wasi',10.5],
   [74.3,493.7,'E-mail'],[202.1,493.7,':'],[216.6,493.6,'pusat_data@smpialwasi-maros.sch.id',10.5],
 ];
 function PageTwo() {
