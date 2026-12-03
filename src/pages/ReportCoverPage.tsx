@@ -112,7 +112,7 @@ export const ReportCoverPage: React.FC<ReportCoverPageProps> = ({ onBack }) => {
       <style>{`
         .report-cover-preview { width: min(100%, 520px); aspect-ratio: 210 / 297; margin: 0 auto; background: #fff; color: #111; border: 1px solid #dbe3e8; box-shadow: 0 8px 28px rgba(15, 23, 42, .10); }
         .report-cover-sheet { box-sizing: border-box; width: 210mm; height: 297mm; padding: 23mm 19mm 20mm; background: #fff; color: #111; font-family: "Times New Roman", serif; display: flex; }
-        .report-cover-preview .report-cover-sheet { width: 100%; height: 100%; padding: 8% 7%; }\n        .report-cover-inner { width: 100%; display: flex; flex-direction: column; align-items: center; text-align: center; }
+        .report-cover-inner { width: 100%; display: flex; flex-direction: column; align-items: center; text-align: center; }
         .report-cover-inner h1 { margin: 0; font-size: 23pt; font-weight: 700; letter-spacing: .3px; }
         .report-school-level { margin: 12mm 0 0; font-size: 15pt; font-weight: 700; }
         .report-school-identity { margin-top: 11mm; width: 100%; font-size: 11pt; line-height: 1.55; }
@@ -186,7 +186,7 @@ export const ReportCoverPage: React.FC<ReportCoverPageProps> = ({ onBack }) => {
         <p className="mb-2 text-center text-xs font-bold uppercase tracking-wider text-slate-400">Pratinjau Sampul</p>
         {selectedStudent ? (
           <div className="report-cover-preview">
-            <div style={{ width: '100%', height: '100%' }}>
+            <div style={{ width: '210mm', height: '297mm', transform: 'scale(min(0.62, calc(100vw / 793px)))', transformOrigin: 'top left' }}>
               <ReportCover student={selectedStudent} settings={settings}/>
             </div>
           </div>
