@@ -566,7 +566,7 @@ export async function loadSupabaseJournals(): Promise<Journal[]> {
     .select('id,tanggal,guru_id,nama_guru,mapel_id,nama_mapel,kelas_id,rombel_id,jam_pelajaran,topik,kegiatan,catatan,status,created_at,kelas(nama),rombel(nama),mapel(nama)')
     .order('tanggal', { ascending: false });
   if (error) throw error;
-  return (data || []).map((row: DbRow) => ({
+  return (data || []).map((row: DbRow): Journal => ({
     id: asText(row.id), date: asText(row.tanggal), teacherId: asText(row.guru_id),
     teacherName: asText(row.nama_guru), subject: asText(row.nama_mapel || row.mapel?.nama),
     className: asText(row.rombel?.nama || row.kelas?.nama),
@@ -582,7 +582,7 @@ export async function loadSupabaseBehaviors(): Promise<BehaviorRecord[]> {
     .select('id,siswa_id,rombel_id,tanggal,kategori,deskripsi,tindakan_pembinaan,pencatat_id,status,poin,siswa(nama,kelas(nama)),rombel(nama)')
     .order('tanggal', { ascending: false });
   if (error) throw error;
-  return (data || []).map((row: DbRow) => ({
+  return (data || []).map((row: DbRow): BehaviorRecord => ({
     id: asText(row.id), studentId: asText(row.siswa_id), studentName: asText(row.siswa?.nama),
     className: asText(row.rombel?.nama || row.siswa?.kelas?.nama), date: asText(row.tanggal),
     category: row.kategori as BehaviorRecord['category'], description: asText(row.deskripsi),
@@ -598,7 +598,7 @@ export async function loadSupabaseCounselings(): Promise<CounselingRecord[]> {
     .select('id,siswa_id,rombel_id,tanggal,jenis_layanan,ringkasan_masalah,rencana_tindak_lanjut,status_tindak_lanjut,konselor_id,catatan,siswa(nama,kelas(nama)),rombel(nama)')
     .order('tanggal', { ascending: false });
   if (error) throw error;
-  return (data || []).map((row: DbRow) => ({
+  return (data || []).map((row: DbRow): CounselingRecord => ({
     id: asText(row.id), studentId: asText(row.siswa_id), studentName: asText(row.siswa?.nama),
     className: asText(row.rombel?.nama || row.siswa?.kelas?.nama), date: asText(row.tanggal),
     serviceType: row.jenis_layanan as CounselingRecord['serviceType'],
@@ -615,7 +615,7 @@ export async function loadSupabaseAssessments(): Promise<Assessment[]> {
     .select('id,tahun_ajaran_id,semester,kelas_id,rombel_id,mapel_id,jenis_penilaian,guru_id,tanggal,kkm,kelas(nama),rombel(nama),mapel(nama),tahun_ajaran(nama),penilaian_siswa(id,siswa_id,skor,catatan)')
     .order('tanggal', { ascending: false });
   if (error) throw error;
-  return (data || []).map((row: DbRow) => {
+  return (data || []).map((row: DbRow): Assessment => {
     const scores: Assessment['scores'] = {};
     for (const score of (row.penilaian_siswa || []) as DbRow[]) {
       scores[String(score.siswa_id)] = {
