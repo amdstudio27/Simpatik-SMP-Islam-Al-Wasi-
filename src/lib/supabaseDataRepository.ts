@@ -136,6 +136,55 @@ export async function saveSupabaseSchoolSetting(values: Record<string, unknown>)
 }
 
 
+export async function loadSupabaseSchoolSetting(): Promise<SchoolSetting | null> {
+  const { data, error } = await supabase.from(SIMPATIK_TABLES.schoolSettings)
+    .select('*,tahun_ajaran(nama)').order('id').limit(1).maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+  const row = data as DbRow;
+  return {
+    id: asText(row.id),
+    schoolName: asText(row.nama_sekolah),
+    npsn: asText(row.npsn),
+    address: asText(row.alamat),
+    subdistrict: asText(row.kecamatan),
+    district: asText(row.kabupaten),
+    province: asText(row.provinsi),
+    postalCode: asText(row.kode_pos),
+    phone: asText(row.telepon),
+    email: asText(row.email),
+    website: asText(row.website),
+    principal: asText(row.kepala_sekolah),
+    principalNip: asText(row.nip_kepala_sekolah),
+    activeAcademicYear: asText(row.tahun_ajaran?.nama),
+    activeSemester: row.semester_aktif === 'Genap' ? 'Genap' : 'Ganjil',
+    effectiveDays: Number(row.hari_efektif || 0),
+  };
+}
+
+export async function saveSupabaseSchoolSettingModel(values: Partial<SchoolSetting>): Promise<void> {
+  const payload: Record<string, unknown> = {};
+  const fields: Array<[keyof SchoolSetting, string]> = [
+    ['schoolName', 'nama_sekolah'], ['npsn', 'npsn'], ['address', 'alamat'],
+    ['subdistrict', 'kecamatan'], ['district', 'kabupaten'], ['province', 'provinsi'],
+    ['postalCode', 'kode_pos'], ['phone', 'telepon'], ['email', 'email'],
+    ['website', 'website'], ['principal', 'kepala_sekolah'],
+    ['principalNip', 'nip_kepala_sekolah'], ['activeSemester', 'semester_aktif'],
+    ['effectiveDays', 'hari_efektif'],
+  ];
+  for (const [modelKey, dbKey] of fields) {
+    if (values[modelKey] !== undefined) payload[dbKey] = values[modelKey];
+  }
+  if (values.activeAcademicYear !== undefined) {
+    const yearId = await resolveAcademicYearId(values.activeAcademicYear);
+    if (!yearId) throw new Error('Tahun ajaran tidak ditemukan: ' + values.activeAcademicYear);
+    payload.tahun_ajaran_aktif_id = yearId;
+  }
+  if (!Object.keys(payload).length) return;
+  await saveSupabaseSchoolSetting(payload);
+}
+
+
 /**
  * Read the student directory from the canonical Supabase table.
  * Only fields needed by the master-student list are selected.
