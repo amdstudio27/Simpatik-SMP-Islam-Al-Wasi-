@@ -101,7 +101,7 @@ export async function deleteSupabaseStudent(id: string) {
 export async function saveSupabaseTeacher(teacher: Partial<Teacher> & { id?: string }) {
   const payload = {
     nip: teacher.nip || null, nama_lengkap: teacher.name || '', email: teacher.email || null,
-    peran: teacher.role || 'guru', bidang: teacher.subject || null,
+    peran: teacher.role === 'super_admin' ? 'admin' : (teacher.role || 'guru'), bidang: teacher.subject || null,
     kelas_diampu: teacher.assignedClass || null, status: teacher.status === 'Cuti' ? 'cuti' : 'aktif',
   };
   const shouldUpdate = isUuid(teacher.id);
