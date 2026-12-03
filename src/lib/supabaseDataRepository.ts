@@ -1,5 +1,5 @@
 import { supabase, SIMPATIK_TABLES } from './supabase';
-import type { Student, Teacher, UserRole } from '../types';
+import type { Student, Teacher, UserRole, AttendanceRecord, Journal, BehaviorRecord, CounselingRecord, Assessment, SchoolSetting, StudentJournalEntry } from '../types';
 
 type DbRow = Record<string, any>;
 const asText = (value: unknown) => value == null ? '' : String(value);
@@ -145,4 +145,246 @@ export async function loadSupabaseStudents(existingStudents: Student[] = []): Pr
       parentName: previous?.parentName,
     };
   });
+}
+
+
+/* -------------------------------------------------------------------------- */
+/* Operational-data adapters. These functions translate the existing UI model */
+/* to the normalized Supabase schema. They deliberately never fall back to    */
+/* Firestore and always surface RLS/schema errors to the caller.               */
+/* -------------------------------------------------------------------------- */
+
+const numericId = (value: string, label: string): number => {
+  if (!/^\\d+$/.test(String(value || ''))) {
+    throw new Error(label + ' belum memiliki ID numerik Supabase yang valid: ' + value);
+  }
+  return Number(value);
+};
+
+const uuidOrNull = (value?: string): string | null =>
+  value && isUuid(value) ? value : null;
+
+async function resolveClassId(className: string): Promise<number> {
+  const { data, error } = await supabase.from(SIMPATIK_TABLES.classes)
+    .select('id,nama,tingkat');
+  if (error) throw error;
+  const row = (data || []).find((item: DbRow) =>
+    String(item.nama) === className || String(item.tingkat) === className
+  );
+  if (!row) throw new Error('Master kelas tidak ditemukan: ' + className);
+  return Number(row.id);
+}
+
+async function resolveSubjectId(subjectName?: string): Promise<number | null> {
+  if (!subjectName?.trim()) return null;
+  const { data, error } = await supabase.from(SIMPATIK_TABLES.subjects)
+    .select('id,nama').eq('nama', subjectName.trim()).maybeSingle();
+  if (error) throw error;
+  if (!data) throw new Error('Mata pelajaran tidak ditemukan: ' + subjectName);
+  return Number(data.id);
+}
+
+async function resolveAcademicYearId(yearName: string): Promise<number | null> {
+  if (!yearName?.trim()) return null;
+  const { data, error } = await supabase.from(SIMPATIK_TABLES.academicYears)
+    .select('id,nama').eq('nama', yearName.trim()).maybeSingle();
+  if (error) throw error;
+  return data ? Number(data.id) : null;
+}
+
+export async function saveSupabaseAttendance(record: AttendanceRecord): Promise<void> {
+  const subjectId = await resolveSubjectId(record.subject);
+  const teacherId = uuidOrNull(record.recordedBy);
+  const savedAttendanceIds = new Map<string, number>();
+
+  for (const [studentId, status] of Object.entries(record.records || {})) {
+    const payload = {
+      siswa_id: numericId(studentId, 'Siswa'),
+      mapel_id: subjectId,
+      tanggal: record.date,
+      status: String(status).toLowerCase(),
+      pencatat_id: teacherId,
+      nama_pencatat: record.recordedByName || null,
+      tahun_ajaran: record.academicYear || null,
+      semester: record.semester || null,
+      updated_at: new Date().toISOString(),
+    };
+    const { data, error } = await supabase.from(SIMPATIK_TABLES.attendance)
+      .upsert(payload, { onConflict: 'siswa_id,mapel_id,tanggal' })
+      .select('id,siswa_id').single();
+    if (error) throw error;
+    savedAttendanceIds.set(String(studentId), Number(data.id));
+  }
+
+  const noteRows = Object.entries(record.notes || {})
+    .map(([studentId, note]) => ({
+      absensi_id: savedAttendanceIds.get(studentId),
+      siswa_id: numericId(studentId, 'Siswa'),
+      tanggal: record.date,
+      mapel_id: subjectId,
+      catatan: String(note || '').trim(),
+      guru_id: teacherId,
+      nama_guru: record.recordedByName || null,
+    }))
+    .filter(row => row.absensi_id && row.catatan);
+
+  if (noteRows.length) {
+    const { error } = await supabase.from(SIMPATIK_TABLES.studentJournalNotes)
+      .upsert(noteRows, { onConflict: 'absensi_id,siswa_id' });
+    if (error) throw error;
+  }
+}
+
+export async function saveSupabaseJournal(journal: Journal): Promise<string> {
+  const [subjectId, classId] = await Promise.all([
+    resolveSubjectId(journal.subject),
+    resolveClassId(journal.className),
+  ]);
+  const teacherId = uuidOrNull(journal.teacherId);
+  const payload = {
+    tanggal: journal.date,
+    guru_id: teacherId,
+    nama_guru: journal.teacherName,
+    mapel_id: subjectId,
+    nama_mapel: journal.subject,
+    kelas_id: classId,
+    jam_pelajaran: journal.lessonHours || null,
+    topik: journal.topic,
+    kegiatan: journal.activity,
+    catatan: journal.notes || null,
+    status: journal.status === 'Berlangsung' ? 'berlangsung' : 'selesai',
+  };
+  const existingId = isDbNumericId(journal.id) ? Number(journal.id) : null;
+  const query = existingId
+    ? supabase.from(SIMPATIK_TABLES.teacherJournals).update(payload).eq('id', existingId)
+    : supabase.from(SIMPATIK_TABLES.teacherJournals).insert(payload);
+  const { data, error } = await query.select('id').single();
+  if (error) throw error;
+  return String(data.id);
+}
+
+export async function deleteSupabaseJournal(id: string): Promise<void> {
+  if (!isDbNumericId(id)) throw new Error('ID jurnal Supabase tidak valid: ' + id);
+  const { error } = await supabase.from(SIMPATIK_TABLES.teacherJournals)
+    .delete().eq('id', Number(id));
+  if (error) throw error;
+}
+
+export async function saveSupabaseBehavior(behavior: BehaviorRecord): Promise<string> {
+  const studentId = numericId(behavior.studentId, 'Siswa');
+  const payload = {
+    siswa_id: studentId,
+    tanggal: behavior.date,
+    kategori: behavior.category,
+    deskripsi: behavior.description,
+    tindakan_pembinaan: behavior.coachingAction || null,
+    pencatat_id: uuidOrNull(behavior.recordedBy),
+    status: behavior.status === 'Dalam Pembinaan' ? 'dalam_pembinaan'
+      : behavior.status === 'Perlu Perhatian' ? 'perlu_perhatian' : 'selesai',
+    poin: behavior.points ?? null,
+  };
+  const existingId = isDbNumericId(behavior.id) ? Number(behavior.id) : null;
+  const query = existingId
+    ? supabase.from(SIMPATIK_TABLES.behaviorNotes).update(payload).eq('id', existingId)
+    : supabase.from(SIMPATIK_TABLES.behaviorNotes).insert(payload);
+  const { data, error } = await query.select('id').single();
+  if (error) throw error;
+  return String(data.id);
+}
+
+export async function deleteSupabaseBehavior(id: string): Promise<void> {
+  if (!isDbNumericId(id)) throw new Error('ID catatan perilaku Supabase tidak valid: ' + id);
+  const { error } = await supabase.from(SIMPATIK_TABLES.behaviorNotes)
+    .delete().eq('id', Number(id));
+  if (error) throw error;
+}
+
+export async function saveSupabaseCounseling(record: CounselingRecord): Promise<string> {
+  const payload = {
+    siswa_id: numericId(record.studentId, 'Siswa'),
+    tanggal: record.date,
+    jenis_layanan: record.serviceType.toLowerCase(),
+    ringkasan_masalah: record.issueSummary,
+    rencana_tindak_lanjut: record.actionPlan || null,
+    status_tindak_lanjut: record.followUpStatus.toLowerCase(),
+    konselor_id: uuidOrNull(record.counselorId),
+    catatan: record.notes || null,
+  };
+  const existingId = isDbNumericId(record.id) ? Number(record.id) : null;
+  const query = existingId
+    ? supabase.from(SIMPATIK_TABLES.counseling).update(payload).eq('id', existingId)
+    : supabase.from(SIMPATIK_TABLES.counseling).insert(payload);
+  const { data, error } = await query.select('id').single();
+  if (error) throw error;
+  return String(data.id);
+}
+
+export async function deleteSupabaseCounseling(id: string): Promise<void> {
+  if (!isDbNumericId(id)) throw new Error('ID konseling Supabase tidak valid: ' + id);
+  const { error } = await supabase.from(SIMPATIK_TABLES.counseling)
+    .delete().eq('id', Number(id));
+  if (error) throw error;
+}
+
+export async function saveSupabaseAssessment(assessment: Assessment): Promise<string> {
+  const [classId, subjectId, yearId] = await Promise.all([
+    resolveClassId(assessment.className),
+    resolveSubjectId(assessment.subject),
+    resolveAcademicYearId(assessment.academicYear),
+  ]);
+  if (!yearId) throw new Error('Tahun ajaran tidak ditemukan: ' + assessment.academicYear);
+  const header = {
+    tahun_ajaran_id: yearId,
+    semester: assessment.semester.toLowerCase(),
+    kelas_id: classId,
+    mapel_id: subjectId,
+    jenis_penilaian: assessment.assessmentType,
+    guru_id: uuidOrNull(assessment.teacherId),
+    tanggal: assessment.date || null,
+    kkm: assessment.kkm,
+  };
+  const { data: savedHeader, error: headerError } = await supabase.from(SIMPATIK_TABLES.assessments)
+    .upsert(header, { onConflict: 'tahun_ajaran_id,semester,kelas_id,mapel_id,jenis_penilaian' })
+    .select('id').single();
+  if (headerError) throw headerError;
+
+  const scoreRows = Object.entries(assessment.scores || {}).map(([studentId, score]) => ({
+    penilaian_id: Number(savedHeader.id),
+    siswa_id: numericId(studentId, 'Siswa'),
+    skor: score.score,
+    catatan: score.note || null,
+  }));
+  if (scoreRows.length) {
+    const { error } = await supabase.from(SIMPATIK_TABLES.assessmentStudents)
+      .upsert(scoreRows, { onConflict: 'penilaian_id,siswa_id' });
+    if (error) throw error;
+  }
+  return String(savedHeader.id);
+}
+
+export async function deleteSupabaseAssessment(id: string): Promise<void> {
+  if (!isDbNumericId(id)) throw new Error('ID penilaian Supabase tidak valid: ' + id);
+  const { error } = await supabase.from(SIMPATIK_TABLES.assessments)
+    .delete().eq('id', Number(id));
+  if (error) throw error;
+}
+
+export async function loadSupabaseStudentJournalNotes(): Promise<StudentJournalEntry[]> {
+  const { data, error } = await supabase.from(SIMPATIK_TABLES.studentJournalNotes)
+    .select('id,absensi_id,siswa_id,tanggal,catatan,guru_id,nama_guru,nama_siswa,siswa(nama,kelas(nama)),mapel(nama)');
+  if (error) throw error;
+  return (data || []).map((row: DbRow) => ({
+    id: String(row.id),
+    recordType: 'student_note',
+    sourceAttendanceId: String(row.absensi_id ?? ''),
+    studentId: String(row.siswa_id),
+    studentName: asText(row.nama_siswa || row.siswa?.nama),
+    className: asText(row.siswa?.kelas?.nama),
+    date: asText(row.tanggal),
+    subject: asText(row.mapel?.nama || 'Mata Pelajaran'),
+    note: asText(row.catatan),
+    teacherId: asText(row.guru_id),
+    teacherName: asText(row.nama_guru),
+    createdAt: asText(row.created_at),
+  }));
 }
