@@ -402,3 +402,34 @@ export async function loadSupabaseStudentJournalNotes(): Promise<StudentJournalE
     createdAt: asText(row.created_at),
   }));
 }
+
+
+/** Read the authoritative subject and extracurricular masters from Supabase. */
+export async function loadSupabaseMasterLists(): Promise<{ subjects: string[]; extracurriculars: string[] }> {
+  const [subjectsRes, extrasRes] = await Promise.all([
+    supabase.from(SIMPATIK_TABLES.subjects).select('nama').order('nama'),
+    supabase.from(SIMPATIK_TABLES.extracurriculars).select('nama').order('nama'),
+  ]);
+  if (subjectsRes.error) throw subjectsRes.error;
+  if (extrasRes.error) throw extrasRes.error;
+  return {
+    subjects: (subjectsRes.data || []).map((row: DbRow) => asText(row.nama)).filter(Boolean),
+    extracurriculars: (extrasRes.data || []).map((row: DbRow) => asText(row.nama)).filter(Boolean),
+  };
+}
+
+/**
+ * Change one master item without deleting/recreating the entire table.
+ * The database unique constraints on nama prevent duplicate entries.
+ */
+export async function addSupabaseMasterItem(kind: 'subjects' | 'extracurriculars', name: string): Promise<void> {
+  const table = kind === 'subjects' ? SIMPATIK_TABLES.subjects : SIMPATIK_TABLES.extracurriculars;
+  const { error } = await supabase.from(table).insert({ nama: name.trim() });
+  if (error) throw error;
+}
+
+export async function deleteSupabaseMasterItem(kind: 'subjects' | 'extracurriculars', name: string): Promise<void> {
+  const table = kind === 'subjects' ? SIMPATIK_TABLES.subjects : SIMPATIK_TABLES.extracurriculars;
+  const { error } = await supabase.from(table).delete().eq('nama', name);
+  if (error) throw error;
+}
