@@ -516,3 +516,112 @@ export async function deleteSupabaseMasterItem(kind: 'subjects' | 'extracurricul
   const { error } = await supabase.from(table).delete().eq('nama', name);
   if (error) throw error;
 }
+
+/** Load attendance rows and regroup them into the existing per-class UI model. */
+export async function loadSupabaseAttendances(): Promise<AttendanceRecord[]> {
+  const { data, error } = await supabase.from(SIMPATIK_TABLES.attendance)
+    .select('id,siswa_id,mapel_id,tanggal,status,pencatat_id,nama_pencatat,tahun_ajaran,semester,updated_at,siswa(nama,kelas(nama)),mapel(nama)')
+    .order('tanggal', { ascending: false });
+  if (error) throw error;
+  const groups = new Map<string, AttendanceRecord>();
+  for (const row of (data || []) as DbRow[]) {
+    const className = asText(row.siswa?.kelas?.nama);
+    const subject = asText(row.mapel?.nama);
+    const key = [row.tanggal, className, subject, row.tahun_ajaran, row.semester, row.pencatat_id].join('|');
+    let group = groups.get(key);
+    if (!group) {
+      group = {
+        id: 'attendance-' + key,
+        date: asText(row.tanggal),
+        className,
+        subject,
+        academicYear: asText(row.tahun_ajaran),
+        semester: row.semester === 'Genap' ? 'Genap' : 'Ganjil',
+        records: {},
+        notes: {},
+        recordedBy: asText(row.pencatat_id),
+        recordedByName: asText(row.nama_pencatat),
+        updatedAt: asText(row.updated_at),
+      };
+      groups.set(key, group);
+    }
+    const status = asText(row.status).toLowerCase();
+    group.records[String(row.siswa_id)] =
+      status === 'hadir' ? 'Hadir' : status === 'sakit' ? 'Sakit' : status === 'izin' ? 'Izin' : 'Alpa';
+  }
+  return [...groups.values()];
+}
+
+export async function loadSupabaseJournals(): Promise<Journal[]> {
+  const { data, error } = await supabase.from(SIMPATIK_TABLES.teacherJournals)
+    .select('id,tanggal,guru_id,nama_guru,mapel_id,nama_mapel,kelas_id,rombel_id,jam_pelajaran,topik,kegiatan,catatan,status,created_at,kelas(nama),rombel(nama),mapel(nama)')
+    .order('tanggal', { ascending: false });
+  if (error) throw error;
+  return (data || []).map((row: DbRow) => ({
+    id: asText(row.id), date: asText(row.tanggal), teacherId: asText(row.guru_id),
+    teacherName: asText(row.nama_guru), subject: asText(row.nama_mapel || row.mapel?.nama),
+    className: asText(row.rombel?.nama || row.kelas?.nama),
+    lessonHours: asText(row.jam_pelajaran), topic: asText(row.topik),
+    activity: asText(row.kegiatan), notes: asText(row.catatan),
+    status: row.status === 'berlangsung' ? 'Berlangsung' : 'Selesai',
+    createdAt: asText(row.created_at),
+  }));
+}
+
+export async function loadSupabaseBehaviors(): Promise<BehaviorRecord[]> {
+  const { data, error } = await supabase.from(SIMPATIK_TABLES.behaviorNotes)
+    .select('id,siswa_id,rombel_id,tanggal,kategori,deskripsi,tindakan_pembinaan,pencatat_id,status,poin,siswa(nama,kelas(nama)),rombel(nama)')
+    .order('tanggal', { ascending: false });
+  if (error) throw error;
+  return (data || []).map((row: DbRow) => ({
+    id: asText(row.id), studentId: asText(row.siswa_id), studentName: asText(row.siswa?.nama),
+    className: asText(row.rombel?.nama || row.siswa?.kelas?.nama), date: asText(row.tanggal),
+    category: row.kategori as BehaviorRecord['category'], description: asText(row.deskripsi),
+    coachingAction: asText(row.tindakan_pembinaan), recordedBy: asText(row.pencatat_id),
+    status: row.status === 'dalam_pembinaan' ? 'Dalam Pembinaan'
+      : row.status === 'perlu_perhatian' ? 'Perlu Perhatian' : 'Selesai',
+    points: row.poin == null ? undefined : Number(row.poin),
+  }));
+}
+
+export async function loadSupabaseCounselings(): Promise<CounselingRecord[]> {
+  const { data, error } = await supabase.from(SIMPATIK_TABLES.counseling)
+    .select('id,siswa_id,rombel_id,tanggal,jenis_layanan,ringkasan_masalah,rencana_tindak_lanjut,status_tindak_lanjut,konselor_id,catatan,siswa(nama,kelas(nama)),rombel(nama)')
+    .order('tanggal', { ascending: false });
+  if (error) throw error;
+  return (data || []).map((row: DbRow) => ({
+    id: asText(row.id), studentId: asText(row.siswa_id), studentName: asText(row.siswa?.nama),
+    className: asText(row.rombel?.nama || row.siswa?.kelas?.nama), date: asText(row.tanggal),
+    serviceType: row.jenis_layanan as CounselingRecord['serviceType'],
+    issueSummary: asText(row.ringkasan_masalah), actionPlan: asText(row.rencana_tindak_lanjut),
+    followUpStatus: row.status_tindak_lanjut === 'selesai' ? 'Selesai'
+      : row.status_tindak_lanjut === 'rujukan' ? 'Rujukan' : 'Proses',
+    counselorId: asText(row.konselor_id), counselorName: '',
+    notes: asText(row.catatan),
+  }));
+}
+
+export async function loadSupabaseAssessments(): Promise<Assessment[]> {
+  const { data, error } = await supabase.from(SIMPATIK_TABLES.assessments)
+    .select('id,tahun_ajaran_id,semester,kelas_id,rombel_id,mapel_id,jenis_penilaian,guru_id,tanggal,kkm,kelas(nama),rombel(nama),mapel(nama),tahun_ajaran(nama),penilaian_siswa(id,siswa_id,skor,catatan)')
+    .order('tanggal', { ascending: false });
+  if (error) throw error;
+  return (data || []).map((row: DbRow) => {
+    const scores: Assessment['scores'] = {};
+    for (const score of (row.penilaian_siswa || []) as DbRow[]) {
+      scores[String(score.siswa_id)] = {
+        score: Number(score.skor ?? 0),
+        note: asText(score.catatan) || undefined,
+      };
+    }
+    return {
+      id: asText(row.id), academicYear: asText(row.tahun_ajaran?.nama),
+      semester: row.semester === 'Genap' ? 'Genap' : 'Ganjil',
+      className: asText(row.rombel?.nama || row.kelas?.nama),
+      subject: asText(row.mapel?.nama), assessmentType: row.jenis_penilaian as Assessment['assessmentType'],
+      teacherId: asText(row.guru_id), teacherName: '', date: asText(row.tanggal),
+      kkm: Number(row.kkm ?? 75), scores,
+    };
+  });
+}
+
