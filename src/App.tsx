@@ -24,6 +24,7 @@ import { MorePage } from './pages/MorePage';
 import { StudentPortalPage } from './pages/StudentPortalPage';
 import { StudentProfilePage } from './pages/StudentProfilePage';
 import { AccountPage } from './pages/AccountPage';
+import { ComplaintsPage } from './pages/ComplaintsPage';
 
 function ComingSoonPage({ title, description }: { title: string; description: string }) {
   return (
@@ -156,6 +157,7 @@ function AppContent() {
       case 'reports': return <ReportsPage />;
       case 'settings': return <SettingsPage />;
       case 'account': return <AccountPage />;
+      case 'complaints': return currentUser.role === 'super_admin' ? <ComplaintsPage /> : <DashboardPage onNavigate={setActiveTab} />;
       case 'exams': return <ExamHubPage section={examSection} onSectionChange={setExamSection} />;
       case 'google-form-exams': return <GoogleFormExamPage />;
       case 'ils': return <ComingSoonPage title="ILS" description="Informasi dan layanan ILS sedang dalam tahap persiapan." />;

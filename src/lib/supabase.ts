@@ -54,6 +54,7 @@ export const SIMPATIK_TABLES = {
   examAnswers: 'ujian_jawaban',
   behaviorNotes: 'catatan_perilaku',
   counseling: 'konseling',
+  complaints: 'pengaduan',
   extracurriculars: 'ekstrakurikuler',
   activityLog: 'log_aktivitas',
 } as const;
