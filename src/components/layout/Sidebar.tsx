@@ -3,13 +3,13 @@ import { useAuth } from '../../context/AuthContext';
 import {
   Home, UserRound, GraduationCap, BookOpen, ClipboardList,
   Users, NotebookPen, ClipboardCheck,
-  FileText, LogOut, CalendarDays, MoreHorizontal, X, Settings, ChevronDown, ChevronRight
+  FileText, LogOut, CalendarDays, MoreHorizontal, X, Settings, ChevronDown, ChevronRight, MessageSquareWarning
 } from 'lucide-react';
 
 export type NavTab =
   | 'dashboard' | 'attendance' | 'journal'
   | 'assessment' | 'exams' | 'grades' | 'master' | 'reports'
-  | 'settings' | 'account' | 'classes' | 'subjects' | 'ils' | 'homeroom' | 'schedule' | 'more' | 'google-form-exams';
+  | 'settings' | 'account' | 'classes' | 'subjects' | 'ils' | 'homeroom' | 'schedule' | 'more' | 'google-form-exams' | 'complaints';
 
 interface SidebarProps {
   activeTab: NavTab;
@@ -44,6 +44,7 @@ const academicItems: { tab: NavTab; label: string; icon: React.ElementType }[] =
 ];
 
 export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({ activeTab, onNavigate }) => {
+  const { currentUser } = useAuth();
   const [settingsOpen, setSettingsOpen] = React.useState(activeTab === 'account' || activeTab === 'settings');
   const itemClass = (tab: NavTab) =>
     `flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-xs font-semibold leading-5 transition-colors ${
@@ -78,6 +79,7 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({ activeTab, onNav
             <Icon size={16} strokeWidth={1.9} />{label}
           </button>
         ))}
+        {currentUser?.role === 'super_admin' && <button type="button" onClick={() => onNavigate('complaints')} className={itemClass('complaints')}><MessageSquareWarning size={16} strokeWidth={1.9}/>Pengaduan</button>}
         <button type="button" onClick={() => onNavigate('ils')} className={itemClass('ils')}>
           <BookOpen size={16} strokeWidth={1.9} />ILS
         </button>
@@ -141,6 +143,7 @@ export const MobileSidebar: React.FC<MobileSidebarProps> = ({ activeTab, onNavig
               <Icon size={19} strokeWidth={1.9}/>{label}
             </button>
           ))}
+          {currentUser?.role === 'super_admin' && <button type="button" onClick={() => onNavigate('complaints')} className={itemClass('complaints')}><MessageSquareWarning size={19}/>Pengaduan</button>}
           <button type="button" onClick={() => onNavigate('ils')} className={itemClass('ils')}><BookOpen size={19}/>ILS</button>
           <button type="button" onClick={() => onNavigate('more')} className={itemClass('more')}><MoreHorizontal size={19}/>Layanan Lainnya</button>
         </nav>
