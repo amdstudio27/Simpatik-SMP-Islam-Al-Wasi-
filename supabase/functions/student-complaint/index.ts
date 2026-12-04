@@ -47,7 +47,7 @@ Deno.serve(async (req: Request) => {
   if (title.length < 4 || title.length > 120) return json({ error: 'Judul harus berisi 4–120 karakter.' }, 400);
   if (description.length < 10 || description.length > 5000) return json({ error: 'Uraian harus berisi 10–5000 karakter.' }, 400);
   if (location.length > 200) return json({ error: 'Lokasi maksimal 200 karakter.' }, 400);
-  if (eventDate && (!/^\d{4}-\d{2}-\d{2}$/.test(eventDate) || Number.isNaN(Date.parse(eventDate)) || eventDate > new Date().toISOString().slice(0, 10))) {
+  if (eventDate && (!/^\d{4}-\d{2}-\d{2}$/.test(eventDate) || Number.isNaN(new Date(eventDate + 'T00:00:00Z').getTime()) || new Date(eventDate + 'T00:00:00Z').toISOString().slice(0, 10) !== eventDate || eventDate > new Date().toISOString().slice(0, 10))) {
     return json({ error: 'Tanggal kejadian tidak valid.' }, 400);
   }
 
