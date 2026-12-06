@@ -39,7 +39,7 @@ const academicItems: { tab: NavTab; label: string; icon: React.ElementType }[] =
   { tab: 'grades', label: 'Rekap Nilai', icon: ClipboardCheck },
   { tab: 'exams', label: 'Ujian', icon: FileText },
   { tab: 'reports', label: 'Laporan', icon: FileText },
-  { tab: 'master', label: 'Data Guru & Siswa', icon: Users },
+  { tab: 'master', label: 'Master Data', icon: Users },
   { tab: 'spmb', label: 'SPMB', icon: GraduationCap },
   { tab: 'schedule', label: 'Jadwal', icon: CalendarDays },
 ];
