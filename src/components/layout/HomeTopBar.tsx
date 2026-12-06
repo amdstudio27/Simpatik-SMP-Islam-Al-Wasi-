@@ -27,7 +27,7 @@ const serviceResults: SearchResult[] = [
   { id: 'assessment', title: 'Input Nilai Kelas', detail: 'Penilaian hasil belajar siswa', category: 'Layanan', tab: 'assessment', icon: BookOpen },
   { id: 'grades', title: 'Rekap Nilai dan Rapor', detail: 'Nilai dan hasil belajar', category: 'Layanan', tab: 'grades', icon: ClipboardList },
   { id: 'exams', title: 'Ruang Ujian', detail: 'Ujian, tes, dan bank soal', category: 'Layanan', tab: 'exams', icon: BookOpen },
-  { id: 'master', title: 'Data Guru dan Siswa', detail: 'Data induk warga sekolah', category: 'Layanan', tab: 'master', icon: Users },
+  { id: 'master', title: 'Master Data', detail: 'Pengelolaan data guru dan siswa', category: 'Layanan', tab: 'master', icon: Users },
   { id: 'classes', title: 'Data Kelas', detail: 'Daftar kelas VII, VIII, dan IX', category: 'Layanan', tab: 'classes', icon: GraduationCap },
   { id: 'subjects', title: 'Mata Pelajaran', detail: 'Daftar dan pengelolaan mapel', category: 'Layanan', tab: 'subjects', icon: BookOpen },
   { id: 'settings', title: 'Pengaturan dan Profil Sekolah', detail: 'Identitas dan pengaturan sekolah', category: 'Layanan', tab: 'settings', icon: Layers },
