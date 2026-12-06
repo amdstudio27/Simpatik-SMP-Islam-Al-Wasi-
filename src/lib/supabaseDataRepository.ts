@@ -193,7 +193,7 @@ export async function loadSupabaseStudents(existingStudents: Student[] = []): Pr
   // Anonymous test access is intentionally limited to directory fields only.
   const { data, error } = await supabase
     .from(SIMPATIK_TABLES.students)
-    .select('id,nis,nisn,nama,jenis_kelamin,status,kelas_id,kelas(nama,tingkat),no_hp_wali,no_hp,nama_wali,nama_ayah')
+    .select('id,nis,nisn,nama,jenis_kelamin,status,kelas_id,kelas(nama,tingkat),no_hp_wali,no_hp,nama_wali,nama_ayah,tempat_lahir,tanggal_lahir')
     .order('nama');
 
   if (error) throw new Error('Gagal membaca data siswa Supabase: ' + error.message);
@@ -209,6 +209,8 @@ export async function loadSupabaseStudents(existingStudents: Student[] = []): Pr
       status: normalizeStudentStatus(row.status),
       parentPhone: asText(row.no_hp_wali || row.no_hp),
       parentName: asText(row.nama_wali || row.nama_ayah),
+      birthPlace: asText(row.tempat_lahir),
+      birthDate: asText(row.tanggal_lahir),
     };
   });
 }
