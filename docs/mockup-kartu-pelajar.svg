@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="760" viewBox="0 0 1200 760">
+<defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffffff"/><stop offset="1" stop-color="#e8f5f1"/></linearGradient>
+  <linearGradient id="green" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#045f4e"/><stop offset="1" stop-color="#0b8c79"/></linearGradient>
+  <pattern id="lines" width="22" height="22" patternUnits="userSpaceOnUse"><path d="M0 22L22 0" stroke="#0b8c79" stroke-opacity=".045" stroke-width="2"/></pattern>
+</defs>
+<rect width="1200" height="760" rx="34" fill="#d8e9e4"/>
+<rect x="24" y="24" width="1152" height="712" rx="28" fill="url(#bg)" stroke="#0b8c79" stroke-width="5"/>
+<rect x="24" y="24" width="1152" height="190" rx="26" fill="url(#green)"/>
+<path d="M24 180H1176V214H24Z" fill="#2fc4a6"/>
+<circle cx="125" cy="116" r="66" fill="#fff" opacity=".96"/>
+<path d="M125 65L169 91V139L125 166L81 139V91Z" fill="#0b8c79"/>
+<path d="M99 119L118 138L153 99" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="220" y="96" font-family="Arial,sans-serif" font-size="48" font-weight="700" fill="#fff" letter-spacing="1">SMP ISLAM AL-WASI’</text>
+<text x="222" y="143" font-family="Arial,sans-serif" font-size="23" fill="#d8fff5">KURI LOMPO • DESA NISOMBALIA • MARUSU • MAROS</text>
+<rect x="220" y="164" width="300" height="42" rx="21" fill="#fff"/>
+<text x="370" y="193" font-family="Arial,sans-serif" font-size="24" font-weight="700" text-anchor="middle" fill="#045f4e" letter-spacing="3">KARTU PELAJAR</text>
+<rect x="24" y="214" width="1152" height="522" rx="0" fill="url(#lines)"/>
+<text x="92" y="300" font-family="Arial,sans-serif" font-size="23" fill="#47766d" font-weight="700" letter-spacing="2">IDENTITAS PESERTA DIDIK</text>
+<text x="92" y="374" font-family="Arial,sans-serif" font-size="24" fill="#52736c">Nama</text>
+<text x="315" y="374" font-family="Arial,sans-serif" font-size="34" fill="#123e35" font-weight="700">AIMAN PRATAMA</text>
+<path d="M92 394H790" stroke="#b9d9d0" stroke-width="2"/>
+<text x="92" y="452" font-family="Arial,sans-serif" font-size="24" fill="#52736c">Tempat, Tgl. Lahir</text>
+<text x="365" y="452" font-family="Arial,sans-serif" font-size="27" fill="#123e35">Maros, 12 Januari 2011</text>
+<path d="M92 472H790" stroke="#b9d9d0" stroke-width="2"/>
+<text x="92" y="530" font-family="Arial,sans-serif" font-size="24" fill="#52736c">NISN</text>
+<text x="315" y="530" font-family="Arial,sans-serif" font-size="28" fill="#123e35" font-weight="600">0123456789</text>
+<path d="M92 550H790" stroke="#b9d9d0" stroke-width="2"/>
+<text x="92" y="608" font-family="Arial,sans-serif" font-size="24" fill="#52736c">NIS</text>
+<text x="315" y="608" font-family="Arial,sans-serif" font-size="28" fill="#123e35" font-weight="600">2026001</text>
+<rect x="860" y="270" width="230" height="300" rx="16" fill="#fff" stroke="#0b8c79" stroke-width="4"/>
+<rect x="876" y="286" width="198" height="268" rx="10" fill="#e4f0ed"/>
+<circle cx="975" cy="374" r="54" fill="#b2cec6"/>
+<path d="M905 520Q912 439 975 439Q1038 439 1045 520V540H905Z" fill="#8eb8ab"/>
+<text x="975" y="594" text-anchor="middle" font-family="Arial,sans-serif" font-size="18" fill="#52736c">FOTO SISWA</text>
+<g transform="translate(92 655)" fill="#123e35"><rect width="5" height="42"/><rect x="10" width="2" height="42"/><rect x="18" width="7" height="42"/><rect x="31" width="3" height="42"/><rect x="40" width="2" height="42"/><rect x="48" width="8" height="42"/><rect x="62" width="3" height="42"/><rect x="70" width="6" height="42"/><rect x="82" width="2" height="42"/><rect x="90" width="5" height="42"/><rect x="102" width="2" height="42"/><rect x="110" width="7" height="42"/><rect x="123" width="3" height="42"/><rect x="132" width="6" height="42"/><rect x="144" width="2" height="42"/><rect x="152" width="8" height="42"/><rect x="166" width="3" height="42"/><rect x="175" width="6" height="42"/><rect x="187" width="2" height="42"/><rect x="195" width="7" height="42"/></g>
+<text x="320" y="680" font-family="Arial,sans-serif" font-size="17" fill="#52736c">CONTOH DESAIN • DATA ILUSTRASI</text>
+<text x="1085" y="664" text-anchor="end" font-family="Arial,sans-serif" font-size="18" fill="#52736c">Kepala Sekolah</text>
+<text x="1085" y="705" text-anchor="end" font-family="Arial,sans-serif" font-size="21" fill="#123e35" font-weight="700">Yuli Purwani, S. Pi.</text>
+</svg>
