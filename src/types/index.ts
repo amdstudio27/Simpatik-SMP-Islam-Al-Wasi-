@@ -30,6 +30,8 @@ export interface Student {
   status: 'menunggu' | 'Aktif' | 'Lulus' | 'Mutasi';
   parentPhone?: string;
   parentName?: string;
+  birthPlace?: string;
+  birthDate?: string;
 }
 
 export interface Teacher {
