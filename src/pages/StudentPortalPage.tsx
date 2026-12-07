@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
-  ArrowLeft, ArrowRight, Bell, BookOpen, CalendarDays, ClipboardCheck,
+  ArrowLeft, ArrowRight, Megaphone, BookOpen, CalendarDays, ClipboardCheck,
   GraduationCap, KeyRound, LogOut, ShieldCheck, UserRound,
   UserSquare2
 } from 'lucide-react';
@@ -17,15 +17,16 @@ import {
 import { SIMPATIK_API_BASE_URL, simpatikApi } from '../lib/backendApi';
 import { ExamPage } from './ExamPage';
 import { StudentGoogleFormExams } from './StudentGoogleFormExams';
+import { AnnouncementsPage } from './AnnouncementsPage';
 
 type StudentView = 'home' | 'login';
-type StudentMenu = 'dashboard' | 'profil' | 'biodata' | 'tahsin' | 'bacaan-sholat' | 'ujian-semester' | 'ujian-sekolah' | 'ujian-form' | 'keamanan';
+type StudentMenu = 'dashboard' | 'profil' | 'biodata' | 'tahsin' | 'bacaan-sholat' | 'ujian-semester' | 'ujian-sekolah' | 'ujian-form' | 'keamanan' | 'pengumuman';
 
 const menuTitles: Record<StudentMenu, string> = {
   dashboard: 'Dashboard',
   profil: 'Profil', biodata: 'Biodata Siswa', tahsin: 'Tahsin',
   'bacaan-sholat': 'Bacaan Sholat', 'ujian-semester': 'Ujian Semester',
-  'ujian-sekolah': 'Ujian Sekolah', 'ujian-form': 'Ujian Form', keamanan: 'Keamanan'
+  'ujian-sekolah': 'Ujian Sekolah', 'ujian-form': 'Ujian Form', keamanan: 'Keamanan', pengumuman: 'Pengumuman'
 };
 
 export const StudentPortalPage: React.FC = () => {
@@ -207,6 +208,7 @@ export const StudentPortalPage: React.FC = () => {
     const selectMenu = (id: StudentMenu) => { setActiveMenu(id); };
     const activeLabel = menuTitles[activeMenu];
     const renderContent = () => {
+      if (activeMenu === 'pengumuman') return <AnnouncementsPage audience="siswa" />;
       if (activeMenu === 'profil') return (
         <div className="grid gap-4">
           <section className="rounded-2xl border border-[#D9EEE2] bg-white p-5 shadow-sm">
@@ -264,7 +266,7 @@ export const StudentPortalPage: React.FC = () => {
         <div className="mx-auto max-w-7xl px-3 py-4 sm:px-5 sm:py-6">
           <div className="mb-3 flex items-center justify-between gap-3 px-1">
             <div className="min-w-0"><p className="truncate text-sm font-extrabold text-slate-800 sm:text-base">{student.name}</p><p className="text-[11px] font-medium text-slate-500">Kelas {student.className}</p></div>
-            <button type="button" aria-label="Notifikasi" title="Notifikasi" className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#D9EEE2] bg-white text-[#087F49] shadow-sm"><Bell size={19}/><span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-rose-500 ring-2 ring-white"/></button>
+            <button type="button" aria-label="Pengumuman" title="Pengumuman" onClick={() => setActiveMenu('pengumuman')} className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#D9EEE2] bg-white text-[#087F49] shadow-sm"><Megaphone size={19}/></button>
           </div>
           {activeMenu === 'dashboard' && (
           <header className="relative overflow-hidden rounded-[26px] bg-gradient-to-br from-[#0B8F4D] via-[#087F49] to-[#06663A] px-5 py-6 text-white shadow-lg sm:px-7 sm:py-7">
