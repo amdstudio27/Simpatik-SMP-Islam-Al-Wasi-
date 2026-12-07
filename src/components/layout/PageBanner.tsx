@@ -30,7 +30,7 @@ const pageDetails: Record<NavTab, { title: string; description: string; icon: Re
   ils: { title: 'ILS', description: 'Informasi dan layanan ILS SMP Islam Al-Wasi’', icon: Sparkles },
   homeroom: { title: 'Guru Wali', description: 'Ruang kerja dan pendampingan Guru Wali', icon: UserRound },
   schedule: { title: 'Jadwal Pintar', description: 'Jadwal mengajar dan jadwal pelajaran mingguan', icon: CalendarDays },
-  more: { title: 'Layanan Simpatik', description: 'Akses layanan tambahan SIMPATIK SMP Islam Al-Wasi’', icon: MoreHorizontal },
+  more: { title: 'Portal Layanan', description: 'Akses portal dan layanan tambahan SMP Islam Al-Wasi’', icon: MoreHorizontal },
 };
 
 interface PageBannerProps {
