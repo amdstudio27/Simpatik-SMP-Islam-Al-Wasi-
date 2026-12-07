@@ -51,7 +51,7 @@ interface DataContextType {
   assessments: Assessment[];
   settings: SchoolSetting;
   isSyncing: boolean;
-  saveAttendance: (record: AttendanceRecord) => Promise<void>;
+  saveAttendance: (record: AttendanceRecord, onProgress?: (progress: number) => void) => Promise<void>;
   addJournal: (journal: Omit<Journal, 'id' | 'createdAt'>) => Promise<void>;
   updateJournal: (id: string, partial: Partial<Journal>) => Promise<void>;
   deleteJournal: (id: string) => Promise<void>;
@@ -262,8 +262,9 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, [currentUser?.uid]);
 
   // Attendance and student journal notes are persisted in Supabase.
-  const saveAttendance = async (record: AttendanceRecord) => {
-    await saveSupabaseAttendance(record);
+  const saveAttendance = async (record: AttendanceRecord, onProgress?: (progress: number) => void) => {
+    await saveSupabaseAttendance(record, onProgress);
+    onProgress?.(97);
     const [attendanceRows, noteRows] = await Promise.all([
       loadSupabaseAttendances(),
       loadSupabaseStudentJournalNotes(),
@@ -272,6 +273,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setStudentJournals(noteRows);
     saveLocal('attendances', attendanceRows);
     saveLocal('student_journals', noteRows);
+    onProgress?.(100);
   };
 
   // Teacher journals
