@@ -35,7 +35,7 @@ const serviceResults: SearchResult[] = [
   { id: 'homeroom', title: 'Guru Wali', detail: 'Layanan guru wali kelas', category: 'Layanan', tab: 'homeroom', icon: Users },
   { id: 'schedule', title: 'Jadwal', detail: 'Jadwal kegiatan dan pembelajaran', category: 'Layanan', tab: 'schedule', icon: ClipboardList },
   { id: 'reports', title: 'Laporan', detail: 'Laporan kegiatan sekolah', category: 'Layanan', tab: 'reports', icon: ClipboardList },
-  { id: 'more', title: 'Layanan Lainnya', detail: 'Layanan tambahan SIMPATIK', category: 'Layanan', tab: 'more', icon: Layers },
+  { id: 'more', title: 'Portal Layanan', detail: 'Akses layanan tambahan SIMPATIK', category: 'Layanan', tab: 'more', icon: Layers },
 ];
 
 const normalize = (value: unknown) => String(value ?? '').toLocaleLowerCase('id-ID').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
@@ -73,7 +73,7 @@ export const HomeTopBar: React.FC<HomeTopBarProps> = ({ activeTab, onNavigate, o
       }
     });
     subjects.forEach((subject, index) => {
-      if (matches(query, [subject])) found.push({ id: 'subject-' + index, title: subject, detail: 'Mata pelajaran', category: 'Mapel', tab: 'subjects', icon: BookOpen });
+      if (matches(query, [subject])) found.push({ id: 'subject-' + index, title: subject, detail: 'Kode Mapel ' + (index + 1), category: 'Mapel', tab: 'subjects', icon: BookOpen });
     });
     classes.forEach((className, index) => {
       if (matches(query, [className])) found.push({ id: 'class-' + index, title: className, detail: 'Data kelas', category: 'Kelas', tab: 'classes', icon: GraduationCap });
@@ -144,7 +144,7 @@ export const HomeTopBar: React.FC<HomeTopBarProps> = ({ activeTab, onNavigate, o
             <div className="flex h-10 w-full items-center gap-2 rounded-xl border border-[#D5EADB] bg-[#F8FCF9] px-3"><Search size={17} className="shrink-0 text-[#0B8F4D]"/><input value={search} onFocus={() => setSearchOpen(true)} onChange={event => setSearch(event.target.value)} onKeyDown={event => { if (event.key === 'Escape') { setSearch(''); setSearchOpen(false); } if (event.key === 'Enter' && results.length) openResult(results[0]); }} type="search" aria-label="Cari seluruh SIMPATIK" placeholder="Cari apa saja di SIMPATIK..." className="w-full min-w-0 bg-transparent text-sm text-slate-700 outline-none placeholder:text-slate-400"/>{search && <button type="button" onClick={() => setSearch('')} aria-label="Hapus pencarian" className="text-slate-400"><X size={16}/></button>}</div>
             {searchOpen && searchPanel()}
           </div>}
-          <button type="button" onClick={() => onNavigate('announcements')} aria-label="Pengumuman" title="Pengumuman" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-transparent text-[#087F49] transition-colors hover:text-[#045F4E] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087F49]"><Megaphone size={19} strokeWidth={2}/></button>
+          <button type="button" onClick={() => onNavigate('announcements')} aria-label="Pengumuman" title="Pengumuman" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-transparent text-[#087F49] transition-colors hover:text-[#045F4E] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087F49]"><Megaphone size={19} strokeWidth={2} className='-scale-x-100'/></button>
           <button type="button" onClick={() => window.location.reload()} aria-label="Refresh halaman" title="Refresh" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#D5EADB] bg-white text-[#087F49] transition hover:bg-[#F0FAF4]"><RefreshCw size={18} strokeWidth={2}/></button>
           <button type="button" onClick={() => void logout()} aria-label="Keluar dari akun" title="Keluar" className="flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl border border-[#F1D8D8] bg-white px-3 text-sm font-semibold text-[#B42318] transition hover:bg-[#FFF5F5]"><LogOut size={18} strokeWidth={2}/><span>Keluar</span></button>
         </div>
@@ -156,7 +156,7 @@ export const HomeTopBar: React.FC<HomeTopBarProps> = ({ activeTab, onNavigate, o
           <span className="min-w-0 truncate text-xs font-bold text-slate-800 sm:text-sm">{profileName}</span>
         </div>
         {activeTab === 'dashboard' && <button type="button" onClick={() => { setMobileSearchOpen(open => !open); setSearch(''); }} aria-label="Cari seluruh SIMPATIK" title="Cari" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-transparent text-[#087F49] transition-colors hover:text-[#045F4E] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087F49]"><Search size={19} strokeWidth={2}/></button>}
-        <button type="button" onClick={() => onNavigate('announcements')} aria-label="Pengumuman" title="Pengumuman" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-transparent text-[#087F49] transition-colors hover:text-[#045F4E] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087F49]"><Megaphone size={20} strokeWidth={2}/></button>
+        <button type="button" onClick={() => onNavigate('announcements')} aria-label="Pengumuman" title="Pengumuman" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-transparent text-[#087F49] transition-colors hover:text-[#045F4E] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087F49]"><Megaphone size={20} strokeWidth={2} className='-scale-x-100'/></button>
       </div>
       {activeTab === 'dashboard' && mobileSearchOpen && <div className="relative lg:hidden">{searchPanel(true)}</div>}
     </header>

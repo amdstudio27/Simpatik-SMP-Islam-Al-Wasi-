@@ -207,7 +207,7 @@ function AppContent() {
       case 'settings': return <SettingsPage />;
       case 'school-profile': return <SettingsPage section="profile" />;
       case 'school-programs': return <SettingsPage section="programs" />;
-      case 'complaints': return <ComplaintPage />;
+      case 'complaints': return <ComplaintPage onOpenEvaluations={() => setActiveTab('evaluations')} />;
       case 'evaluations': return <EvaluationsPage />;
       case 'account': return <AccountPage />;
       case 'exams': return <ExamHubPage section={examSection} onSectionChange={setExamSection} />;

@@ -49,7 +49,7 @@ export async function loadSupabaseMasterData() {
     supabase.from(SIMPATIK_TABLES.students).select('*,kelas(nama,tingkat)'),
     supabase.from(SIMPATIK_TABLES.teachers).select('*'),
     supabase.from(SIMPATIK_TABLES.classes).select('*').order('tingkat'),
-    supabase.from(SIMPATIK_TABLES.subjects).select('*').order('nama'),
+    supabase.from(SIMPATIK_TABLES.subjects).select('*').order('id'),
     supabase.from(SIMPATIK_TABLES.extracurriculars).select('*').order('nama'),
     supabase.from(SIMPATIK_TABLES.schoolSettings).select('*').limit(1),
     supabase.from(SIMPATIK_TABLES.academicYears).select('*').order('mulai', { ascending: false }),
@@ -62,7 +62,7 @@ export async function loadSupabaseMasterData() {
   const students: Student[] = (studentsRes.data || []).map((r: DbRow) => ({
     id: asText(r.id), nis: asText(r.nis), nisn: asText(r.nisn), name: asText(r.nama),
     gender: normalizeGender(r.jenis_kelamin), className: classLabel(r.kelas),
-    status: normalizeStudentStatus(r.status),
+    status: normalizeStudentStatus(r.status), isTahfiz: Boolean(r.is_tahfiz),
     parentPhone: asText(r.no_hp_wali || r.no_hp), parentName: asText(r.nama_wali || r.nama_ayah),
   }));
   const teachers: Teacher[] = (teachersRes.data || []).map((r: DbRow) => mapSupabaseTeacher(r));
@@ -84,7 +84,7 @@ export async function saveSupabaseStudent(student: Omit<Student, 'id'> & { id?: 
   const payload = {
     nama: student.name.trim(), nis: student.nis?.trim() || null, nisn: student.nisn?.trim() || null,
     kelas_id: classId, jenis_kelamin: student.gender === 'P' ? 'P' : 'L',
-    status: statusMap[student.status], no_hp_wali: student.parentPhone?.trim() || null,
+    status: statusMap[student.status], is_tahfiz: Boolean(student.isTahfiz), no_hp_wali: student.parentPhone?.trim() || null,
     nama_wali: student.parentName?.trim() || null,
   };
   const shouldUpdate = isDbNumericId(student.id);
@@ -193,7 +193,7 @@ export async function loadSupabaseStudents(existingStudents: Student[] = []): Pr
   // Anonymous test access is intentionally limited to directory fields only.
   const { data, error } = await supabase
     .from(SIMPATIK_TABLES.students)
-    .select('id,nis,nisn,nama,jenis_kelamin,status,kelas_id,kelas(nama,tingkat),no_hp_wali,no_hp,nama_wali,nama_ayah,tempat_lahir,tanggal_lahir')
+    .select('id,nis,nisn,nama,jenis_kelamin,status,kelas_id,kelas(nama,tingkat),no_hp_wali,no_hp,nama_wali,nama_ayah,tempat_lahir,tanggal_lahir,is_tahfiz')
     .order('nama');
 
   if (error) throw new Error('Gagal membaca data siswa Supabase: ' + error.message);
@@ -207,6 +207,7 @@ export async function loadSupabaseStudents(existingStudents: Student[] = []): Pr
       gender: normalizeGender(row.jenis_kelamin),
       className: classLabel(row.kelas),
       status: normalizeStudentStatus(row.status),
+      isTahfiz: Boolean(row.is_tahfiz),
       parentPhone: asText(row.no_hp_wali || row.no_hp),
       parentName: asText(row.nama_wali || row.nama_ayah),
       birthPlace: asText(row.tempat_lahir),
@@ -501,7 +502,7 @@ export async function loadSupabaseStudentJournalNotes(): Promise<StudentJournalE
 /** Read the authoritative subject and extracurricular masters from Supabase. */
 export async function loadSupabaseMasterLists(): Promise<{ subjects: string[]; extracurriculars: string[] }> {
   const [subjectsRes, extrasRes] = await Promise.all([
-    supabase.from(SIMPATIK_TABLES.subjects).select('nama').order('nama'),
+    supabase.from(SIMPATIK_TABLES.subjects).select('id,nama').order('id'),
     supabase.from(SIMPATIK_TABLES.extracurriculars).select('nama').order('nama'),
   ]);
   if (subjectsRes.error) throw subjectsRes.error;
