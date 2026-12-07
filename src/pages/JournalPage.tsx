@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useData } from '../context/DataContext';
+import { getSubjectCode } from '../data/subjects';
 import { Journal } from '../types';
 import { getClassDisplayName, getClassLevel, SCHOOL_CLASSES } from '../lib/classes';
 import { StudentJournalPage } from './StudentJournalPage';
