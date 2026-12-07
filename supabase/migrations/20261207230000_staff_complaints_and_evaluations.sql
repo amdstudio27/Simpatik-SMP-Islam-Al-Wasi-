@@ -63,7 +63,7 @@ for select to authenticated using ((select private.is_admin()) or exists (
 ));
 drop policy if exists "admin kelola pertanyaan evaluasi" on public.evaluasi_pertanyaan;
 create policy "admin kelola pertanyaan evaluasi" on public.evaluasi_pertanyaan
-for all to authenticated using (private.is_admin()) with check (private.is_admin());
+for all to authenticated using ((select private.is_admin())) with check ((select private.is_admin()));
 
 drop policy if exists "pengguna lihat jawaban sendiri atau admin" on public.evaluasi_jawaban;
 create policy "pengguna lihat jawaban sendiri atau admin" on public.evaluasi_jawaban
