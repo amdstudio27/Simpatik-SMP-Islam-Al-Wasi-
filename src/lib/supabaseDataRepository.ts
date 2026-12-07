@@ -280,12 +280,15 @@ async function resolveAcademicYearId(yearName: string): Promise<number | null> {
   return data ? Number(data.id) : null;
 }
 
-export async function saveSupabaseAttendance(record: AttendanceRecord): Promise<void> {
+export async function saveSupabaseAttendance(record: AttendanceRecord, onProgress?: (progress: number) => void): Promise<void> {
+  onProgress?.(1);
   const subjectId = await resolveSubjectId(record.subject);
   const teacherId = uuidOrNull(record.recordedBy);
   const savedAttendanceIds = new Map<string, number>();
+  const attendanceEntries = Object.entries(record.records || {});
+  onProgress?.(2);
 
-  for (const [studentId, status] of Object.entries(record.records || {})) {
+  for (const [index, [studentId, status]] of attendanceEntries.entries()) {
     const payload = {
       siswa_id: numericId(studentId, 'Siswa'),
       mapel_id: subjectId,
@@ -302,6 +305,7 @@ export async function saveSupabaseAttendance(record: AttendanceRecord): Promise<
       .select('id,siswa_id').single();
     if (error) throw error;
     savedAttendanceIds.set(String(studentId), Number(data.id));
+    onProgress?.(Math.max(2, Math.round(2 + ((index + 1) / Math.max(attendanceEntries.length, 1)) * 78)));
   }
 
   const noteRows = Object.entries(record.notes || {})
@@ -317,6 +321,7 @@ export async function saveSupabaseAttendance(record: AttendanceRecord): Promise<
     .filter(row => row.absensi_id && row.catatan);
 
   const attendanceIds = [...savedAttendanceIds.values()];
+  onProgress?.(84);
   if (attendanceIds.length) {
     // Replace notes only for the attendance rows included in this save, so
     // removed/cleared notes do not remain visible as stale student journal entries.
@@ -328,6 +333,7 @@ export async function saveSupabaseAttendance(record: AttendanceRecord): Promise<
     const { error } = await supabase.from(SIMPATIK_TABLES.studentJournalNotes).insert(noteRows);
     if (error) throw error;
   }
+  onProgress?.(95);
 }
 
 export async function saveSupabaseJournal(journal: Journal): Promise<string> {
