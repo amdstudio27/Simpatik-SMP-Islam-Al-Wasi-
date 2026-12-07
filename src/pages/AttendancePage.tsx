@@ -16,11 +16,15 @@ export const AttendancePage: React.FC<{ onDirtyChange?: (dirty: boolean) => void
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [activeTab, setActiveTab] = useState<'input' | 'rekap'>('input');
   const [savedSuccess, setSavedSuccess] = useState(false);
+  const [showTahfiz, setShowTahfiz] = useState(false);
 
-  // Filter students for selected class
-  const classStudents = students.filter(
+  // Semua siswa aktif tetap masuk perhitungan. Siswa Tahfiz disembunyikan dari daftar sampai diminta.
+  const allClassStudents = students.filter(
     (s) => getClassLevel(s.className) === getClassLevel(selectedClass) && s.status === 'Aktif'
   );
+  const classStudents = allClassStudents.filter((student) => !student.isTahfiz);
+  const tahfizStudents = allClassStudents.filter((student) => student.isTahfiz);
+  const visibleStudents = showTahfiz ? allClassStudents : classStudents;
 
   // Existing attendance record for selected class & date
   const existingRecord = attendances.find(
@@ -34,12 +38,13 @@ export const AttendancePage: React.FC<{ onDirtyChange?: (dirty: boolean) => void
   // Sync state whenever class or date changes
   React.useEffect(() => {
     if (existingRecord) {
-      setCurrentStatuses(existingRecord.records);
+      const defaults = Object.fromEntries(allClassStudents.map((student) => [student.id, 'Hadir' as AttendanceStatus]));
+      setCurrentStatuses({ ...defaults, ...existingRecord.records });
       setNotes(existingRecord.notes || {});
     } else {
       // Default all to 'Hadir' for convenient fast marking
       const initial: Record<string, AttendanceStatus> = {};
-      classStudents.forEach((s) => {
+      allClassStudents.forEach((s) => {
         initial[s.id] = 'Hadir';
       });
       setCurrentStatuses(initial);
@@ -48,7 +53,7 @@ export const AttendancePage: React.FC<{ onDirtyChange?: (dirty: boolean) => void
     setSavedSuccess(false);
     setHasUnsavedChanges(false);
     onDirtyChange?.(false);
-  }, [selectedClass, selectedDate, selectedSubject, existingRecord]);
+  }, [selectedClass, selectedDate, selectedSubject, existingRecord, students]);
 
   React.useEffect(() => {
     if (!hasUnsavedChanges) return;
@@ -81,7 +86,7 @@ export const AttendancePage: React.FC<{ onDirtyChange?: (dirty: boolean) => void
   const handleSetAllPresent = () => {
     markUnsaved();
     const updated: Record<string, AttendanceStatus> = {};
-    classStudents.forEach((s) => {
+    allClassStudents.forEach((s) => {
       updated[s.id] = 'Hadir';
     });
     setCurrentStatuses(updated);
@@ -96,7 +101,7 @@ export const AttendancePage: React.FC<{ onDirtyChange?: (dirty: boolean) => void
       subject: selectedSubject,
       academicYear: settings.activeAcademicYear,
       semester: settings.activeSemester,
-      records: currentStatuses,
+      records: { ...Object.fromEntries(allClassStudents.map((student) => [student.id, 'Hadir' as AttendanceStatus])), ...currentStatuses },
       notes,
       recordedBy: currentUser?.uid || 'user',
       recordedByName: currentUser?.displayName || 'Guru',
@@ -111,13 +116,13 @@ export const AttendancePage: React.FC<{ onDirtyChange?: (dirty: boolean) => void
   };
 
   // Stats calculation
-  const totalStudents = classStudents.length;
+  const totalStudents = allClassStudents.length;
   let hadirCount = 0;
   let sakitCount = 0;
   let izinCount = 0;
   let alpaCount = 0;
 
-  classStudents.forEach((s) => {
+  allClassStudents.forEach((s) => {
     const st = currentStatuses[s.id] || 'Hadir';
     if (st === 'Hadir') hadirCount++;
     else if (st === 'Sakit') sakitCount++;
@@ -136,7 +141,7 @@ export const AttendancePage: React.FC<{ onDirtyChange?: (dirty: boolean) => void
   // Export CSV
   const handleExportCSV = () => {
     const headers = ['No', 'NIS', 'Nama Siswa', 'Kelas', 'Status', 'Catatan'];
-    const rows = classStudents.map((s, idx) => [
+    const rows = visibleStudents.map((s, idx) => [
       idx + 1,
       s.nis,
       `"${s.name}"`,
@@ -305,24 +310,32 @@ export const AttendancePage: React.FC<{ onDirtyChange?: (dirty: boolean) => void
               >
                 ✓ Setel Semua Hadir
               </button>
-
+              <button
+                type="button"
+                onClick={() => setShowTahfiz((visible) => !visible)}
+                aria-pressed={showTahfiz}
+                disabled={tahfizStudents.length === 0}
+                className="rounded-lg border border-[#B7E8CD] bg-white px-3 py-1.5 text-xs font-semibold text-[#076B3A] transition hover:bg-[#F0FAF4] disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                {showTahfiz ? 'Sembunyikan Siswa Tahfiz' : `Tampilkan Siswa Tahfiz (${tahfizStudents.length})`}
+              </button>
             </div>
           </div>
 
           {savedSuccess && (
             <div className="m-4 p-3 rounded-xl bg-[#E3F7EC] border border-[#B7E8CD] text-[#076B3A] text-xs font-semibold flex items-center gap-2">
-               Presensi Kelas {selectedClass} berhasil disimpan ke Firestore!
+               Presensi Kelas {selectedClass} berhasil disimpan ke Supabase.
             </div>
           )}
 
           {/* Tampilan kartu khusus HP */}
           <div className="md:hidden p-3 space-y-3">
-            {classStudents.length === 0 ? (
+            {visibleStudents.length === 0 ? (
               <div className="py-8 text-center text-slate-400 text-sm">
                 Tidak ada data siswa aktif di kelas {selectedClass}.
               </div>
             ) : (
-              classStudents.map((student, idx) => {
+              visibleStudents.map((student, idx) => {
                 const status = currentStatuses[student.id] || 'Hadir';
                 const statusStyles: Record<AttendanceStatus, string> = {
                   Hadir: 'bg-emerald-600 text-white border-emerald-600',
@@ -388,14 +401,14 @@ export const AttendancePage: React.FC<{ onDirtyChange?: (dirty: boolean) => void
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {classStudents.length === 0 ? (
+                {visibleStudents.length === 0 ? (
                   <tr>
                     <td colSpan={6} className="py-8 text-center text-slate-400">
                       Tidak ada data siswa aktif di kelas {selectedClass}.
                     </td>
                   </tr>
                 ) : (
-                  classStudents.map((student, idx) => {
+                  visibleStudents.map((student, idx) => {
                     const status = currentStatuses[student.id] || 'Hadir';
                     return (
                       <tr key={student.id} className="hover:bg-slate-50/80 transition-colors">
@@ -525,7 +538,7 @@ export const AttendancePage: React.FC<{ onDirtyChange?: (dirty: boolean) => void
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {classStudents.map((std, idx) => {
+                {visibleStudents.map((std, idx) => {
                   // Calculate totals across all saved attendances
                   let h = 0;
                   let s = 0;
@@ -533,7 +546,7 @@ export const AttendancePage: React.FC<{ onDirtyChange?: (dirty: boolean) => void
                   let a = 0;
                   const relevantAtts = attendances.filter((att) => getClassLevel(att.className) === getClassLevel(selectedClass));
                   relevantAtts.forEach((att) => {
-                    const st = att.records[std.id];
+                    const st = att.records[std.id] || (std.isTahfiz ? 'Hadir' : undefined);
                     if (st === 'Hadir') h++;
                     else if (st === 'Sakit') s++;
                     else if (st === 'Izin') i++;
