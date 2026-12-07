@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import {
-  Home, Users, NotebookPen, UserRound, GraduationCap, ArrowLeft, MoreHorizontal
+  Home, Users, NotebookPen, UserRound, GraduationCap, ArrowLeft, MoreHorizontal, CalendarDays
 } from 'lucide-react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { DataProvider } from './context/DataContext';
@@ -28,6 +28,7 @@ import { SpmbPublicPage } from './pages/SpmbPublicPage';
 import { SpmbAdminPage } from './pages/SpmbAdminPage';
 import { AnnouncementsPage } from './pages/AnnouncementsPage';
 import { AdministrasiPage } from './pages/AdministrasiPage';
+import { SchedulePage, ComplaintPage, EvaluationsPage, EvaluationPrompt } from './pages/OperationalPages';
 
 function ComingSoonPage({ title, description }: { title: string; description: string }) {
   return (
@@ -57,13 +58,15 @@ function AppContent() {
   const [attendanceHasUnsaved, setAttendanceHasUnsaved] = useState(false);
   const [pendingNavigation, setPendingNavigation] = useState<NavTab | null>(null);
   const [showUnsavedDialog, setShowUnsavedDialog] = useState(false);
+  const [splashElapsed, setSplashElapsed] = useState(false);
+  React.useEffect(() => { const timer = window.setTimeout(() => setSplashElapsed(true), 2500); return () => window.clearTimeout(timer); }, []);
 
   const mobileNavItems: { tab: NavTab; label: string; icon: React.ElementType }[] = [
     { tab: 'dashboard', label: 'Home', icon: Home },
     { tab: 'attendance', label: 'Presensi', icon: Users },
     { tab: 'journal', label: 'Jurnal', icon: NotebookPen },
     { tab: 'homeroom', label: 'Guru Wali', icon: UserRound },
-    { tab: 'more', label: 'Layanan Simpatik', icon: MoreHorizontal },
+    { tab: 'schedule', label: 'Jadwal', icon: CalendarDays },
   ];
 
   const commitNavigation = (tab: NavTab) => {
@@ -143,7 +146,7 @@ function AppContent() {
     return () => window.removeEventListener('popstate', restore);
   }, [attendanceHasUnsaved, activeTab]);
 
-  if (loading) {
+  if (loading || !splashElapsed) {
     return (
       <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-gradient-to-br from-[#F4FBF6] via-white to-[#E7F7EE] px-6">
         <div aria-hidden="true" className="pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full bg-emerald-100/70 blur-3xl" />
@@ -202,12 +205,16 @@ function AppContent() {
       case 'subjects': return <MasterDataPage initialSubTab="mapel" />;
       case 'reports': return <ReportsPage />;
       case 'settings': return <SettingsPage />;
+      case 'school-profile': return <SettingsPage section="profile" />;
+      case 'school-programs': return <SettingsPage section="programs" />;
+      case 'complaints': return <ComplaintPage />;
+      case 'evaluations': return <EvaluationsPage />;
       case 'account': return <AccountPage />;
       case 'exams': return <ExamHubPage section={examSection} onSectionChange={setExamSection} />;
       case 'google-form-exams': return <GoogleFormExamPage />;
       case 'ils': return <ComingSoonPage title="ILS" description="Informasi dan layanan ILS sedang dalam tahap persiapan." />;
       case 'homeroom': return <ComingSoonPage title="Guru Wali" description="Ruang kerja Guru Wali sedang dalam tahap persiapan." />;
-      case 'schedule': return <ComingSoonPage title="Jadwal" description="Informasi jadwal kegiatan dan pembelajaran sedang dalam tahap persiapan." />;
+      case 'schedule': return <SchedulePage />;
       case 'more': return <MorePage />;
       case 'spmb': return <SpmbAdminPage />;
       default: return <DashboardPage onNavigate={setActiveTab} />;
@@ -303,6 +310,7 @@ function AppContent() {
           </div>
         </div>
       )}
+      <EvaluationPrompt />
       <OfflineIndicator />
     </div>
   );
