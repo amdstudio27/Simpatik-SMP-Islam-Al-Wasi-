@@ -200,7 +200,7 @@ export const JournalPage: React.FC = () => {
               <option value="Semua">Semua Mapel</option>
               {subjects.map((sub) => (
                 <option key={sub} value={sub}>
-                  {sub}
+                  {getSubjectCode(sub)}. {sub}
                 </option>
               ))}
             </select>
@@ -360,7 +360,7 @@ export const JournalPage: React.FC = () => {
                 >
                   {subjects.map((sub) => (
                     <option key={sub} value={sub}>
-                      {sub}
+                      {getSubjectCode(sub)}. {sub}
                     </option>
                   ))}
                 </select>
