@@ -44,7 +44,8 @@ export const AnnouncementsPage: React.FC<{ audience?: 'staf' | 'siswa' }> = ({ a
     const client = audience === 'siswa' ? publicSupabase : supabase;
     let query = client.from('pengumuman').select('*').order('dibuat_pada', { ascending: false });
     if (audience === 'siswa') {
-      query = query.overlaps('sasaran', ['semua', 'siswa']).eq('status', 'terbit');
+      // RLS already limits this public client to 'semua' and 'siswa'. Avoid a duplicate array filter in the browser query.
+      query = query.eq('status', 'terbit');
     } else if (!canManage) {
       query = query.overlaps('sasaran', ['semua', 'staf']).eq('status', 'terbit');
     }
