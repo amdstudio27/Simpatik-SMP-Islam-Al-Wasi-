@@ -40,7 +40,9 @@ export const AnnouncementsPage: React.FC<{ audience?: 'staf' | 'siswa' }> = ({ a
   const load = useCallback(async () => {
     setLoading(true);
     setError('');
-    // Isolate student reads from any staff Supabase session in the same browser.\n    const client = audience === 'siswa' ? publicSupabase : supabase;\n    let query = client.from('pengumuman').select('*').order('dibuat_pada', { ascending: false });
+    // Isolate student reads from any staff Supabase session in the same browser.
+    const client = audience === 'siswa' ? publicSupabase : supabase;
+    let query = client.from('pengumuman').select('*').order('dibuat_pada', { ascending: false });
     if (audience === 'siswa') {
       query = query.overlaps('sasaran', ['semua', 'siswa']).eq('status', 'terbit');
     } else if (!canManage) {
