@@ -17,6 +17,9 @@ export const AttendancePage: React.FC<{ onDirtyChange?: (dirty: boolean) => void
   const [activeTab, setActiveTab] = useState<'input' | 'rekap'>('input');
   const [savedSuccess, setSavedSuccess] = useState(false);
   const [showTahfiz, setShowTahfiz] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveProgress, setSaveProgress] = useState(1);
+  const [saveError, setSaveError] = useState('');
 
   // Filter students for selected class
   const allClassStudents = useMemo(
@@ -110,11 +113,20 @@ export const AttendancePage: React.FC<{ onDirtyChange?: (dirty: boolean) => void
       updatedAt: new Date().toISOString(),
     };
 
-    await saveAttendance(newRecord);
-    setHasUnsavedChanges(false);
-    onDirtyChange?.(false);
-    setSavedSuccess(true);
-    setTimeout(() => setSavedSuccess(false), 3000);
+    setIsSaving(true);
+    setSaveProgress(1);
+    setSaveError('');
+    try {
+      await saveAttendance(newRecord, (progress) => setSaveProgress(Math.max(1, Math.min(100, progress))));
+      setHasUnsavedChanges(false);
+      onDirtyChange?.(false);
+      setSavedSuccess(true);
+      setTimeout(() => setSavedSuccess(false), 3000);
+      setSaveProgress(100);
+      window.setTimeout(() => setIsSaving(false), 900);
+    } catch (error) {
+      setSaveError(error instanceof Error ? error.message : 'Gagal menyimpan presensi. Silakan coba kembali.');
+    }
   };
 
   // Stats calculation
@@ -131,9 +143,6 @@ export const AttendancePage: React.FC<{ onDirtyChange?: (dirty: boolean) => void
     else if (st === 'Izin') izinCount++;
     else if (st === 'Alpa') alpaCount++;
   });
-
-  const percentage =
-    totalStudents > 0 ? Math.round((hadirCount / totalStudents) * 100) : 100;
 
   // Print function
   const handlePrint = () => {
@@ -266,13 +275,6 @@ export const AttendancePage: React.FC<{ onDirtyChange?: (dirty: boolean) => void
         </div>
       </div>
 
-      {tahfizStudents.length > 0 && activeTab === 'input' && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-violet-200 bg-violet-50 px-4 py-3">
-          <div><p className="text-sm font-bold text-violet-900">Siswa Tahfiz: {tahfizStudents.length} orang</p><p className="text-xs text-violet-700">Secara otomatis dihitung hadir jika belum diubah melalui daftar presensi.</p></div>
-          <button type="button" onClick={() => setShowTahfiz((visible) => !visible)} className="rounded-lg border border-violet-300 bg-white px-3 py-2 text-xs font-bold text-violet-800">{showTahfiz ? 'Sembunyikan Siswa Tahfiz' : 'Tampilkan Siswa Tahfiz'}</button>
-        </div>
-      )}
-
       {/* Summary KPI Strip */}
       <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
         <div className="p-3 rounded-xl bg-white border border-slate-200 text-center">
@@ -306,9 +308,7 @@ export const AttendancePage: React.FC<{ onDirtyChange?: (dirty: boolean) => void
               <h3 className="text-sm font-bold text-slate-900">
                 Presensi Kelas {selectedClass}
               </h3>
-              <p className="text-xs text-slate-500">
-                Kehadiran saat ini: <strong>{percentage}%</strong> ({hadirCount}/{totalStudents} Siswa)
-              </p>
+
             </div>
 
             <div className="flex items-center gap-2">
@@ -325,7 +325,7 @@ export const AttendancePage: React.FC<{ onDirtyChange?: (dirty: boolean) => void
 
           {savedSuccess && (
             <div className="m-4 p-3 rounded-xl bg-[#E3F7EC] border border-[#B7E8CD] text-[#076B3A] text-xs font-semibold flex items-center gap-2">
-               Presensi Kelas {selectedClass} berhasil disimpan ke Firestore!
+               Presensi Kelas {selectedClass} berhasil disimpan ke Supabase.
             </div>
           )}
 
@@ -385,8 +385,13 @@ export const AttendancePage: React.FC<{ onDirtyChange?: (dirty: boolean) => void
               })
             )}
           </div>
-
-
+          {tahfizStudents.length > 0 && (
+            <div className="px-3 pb-3 text-center md:hidden">
+              <button type="button" onClick={() => setShowTahfiz((visible) => !visible)} className="text-sm text-slate-600 hover:underline">
+                {showTahfiz ? 'Sembunyikan Siswa Tahfiz' : 'Tampilkan Siswa Tahfiz'}
+              </button>
+            </div>
+          )}
 
           {/* Tampilan tabel untuk tablet dan desktop */}
           <div className="hidden md:block overflow-x-auto">
@@ -484,30 +489,21 @@ export const AttendancePage: React.FC<{ onDirtyChange?: (dirty: boolean) => void
               </tbody>
             </table>
           </div>
+          {tahfizStudents.length > 0 && (
+            <div className="hidden px-4 pb-3 text-center md:block">
+              <button type="button" onClick={() => setShowTahfiz((visible) => !visible)} className="text-sm text-slate-600 hover:underline">
+                {showTahfiz ? 'Sembunyikan Siswa Tahfiz' : 'Tampilkan Siswa Tahfiz'}
+              </button>
+            </div>
+          )}
           {canInputAttendance && (
             <div className="sticky bottom-0 z-20 border-t border-slate-200 bg-white/95 p-3 shadow-[0_-8px_20px_rgba(15,23,42,0.08)] backdrop-blur">
-              <div className="mb-2 flex items-center justify-between text-xs">
-                <span className="font-semibold text-slate-600">Persentase Kehadiran</span>
-                <span className="font-bold text-[#076B3A]">{percentage}%</span>
-              </div>
-              <div
-                className="mb-3 h-2 w-full overflow-hidden rounded-full bg-slate-100"
-                role="progressbar"
-                aria-label="Persentase kehadiran siswa"
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={percentage}
-              >
-                <div
-                  className="h-full rounded-full bg-[#0B8F4D] transition-all duration-300"
-                  style={{ width: `${percentage}%` }}
-                />
-              </div>
               <button
                 onClick={handleSave}
-                className="w-full rounded-xl bg-[#076B3A] px-4 py-3 text-sm font-bold text-white shadow-sm transition-colors hover:bg-[#05552E] active:scale-[0.99]"
+                disabled={isSaving}
+                className="w-full rounded-xl bg-[#076B3A] px-4 py-3 text-sm font-bold text-white shadow-sm transition-colors hover:bg-[#05552E] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
               >
-                Simpan Presensi
+                Simpan Absensi
               </button>
             </div>
           )}
@@ -589,6 +585,29 @@ export const AttendancePage: React.FC<{ onDirtyChange?: (dirty: boolean) => void
                 })}
               </tbody>
             </table>
+          </div>
+        </div>
+      )}
+      {isSaving && (
+        <div className="fixed inset-0 z-[200] flex items-center justify-center bg-slate-900/45 p-4" role="dialog" aria-modal="true" aria-labelledby="attendance-save-title">
+          <div className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-2xl">
+            <h3 id="attendance-save-title" className="text-base font-bold text-slate-900">{saveError ? 'Penyimpanan Gagal' : saveProgress >= 100 ? 'Absensi Berhasil Disimpan' : 'Menyimpan Absensi'}</h3>
+            {saveError ? (
+              <>
+                <p className="mt-2 text-sm text-rose-600">{saveError}</p>
+                <button type="button" onClick={() => setIsSaving(false)} className="mt-4 w-full rounded-xl bg-[#076B3A] px-4 py-2.5 text-sm font-semibold text-white">Tutup</button>
+              </>
+            ) : (
+              <>
+                <div className="mt-4 flex items-center justify-between text-sm text-slate-600">
+                  <span>{saveProgress >= 100 ? 'Selesai' : 'Mohon tunggu...'}</span>
+                  <strong className="text-[#076B3A]">{saveProgress}%</strong>
+                </div>
+                <div className="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-label="Progres penyimpanan absensi" aria-valuemin={1} aria-valuemax={100} aria-valuenow={saveProgress}>
+                  <div className="h-full rounded-full bg-[#0B8F4D] transition-all duration-200" style={{ width: `${saveProgress}%` }} />
+                </div>
+              </>
+            )}
           </div>
         </div>
       )}
