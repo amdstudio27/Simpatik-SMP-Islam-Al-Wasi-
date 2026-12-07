@@ -26,6 +26,7 @@ import { StudentProfilePage } from './pages/StudentProfilePage';
 import { AccountPage } from './pages/AccountPage';
 import { SpmbPublicPage } from './pages/SpmbPublicPage';
 import { SpmbAdminPage } from './pages/SpmbAdminPage';
+import { AnnouncementsPage } from './pages/AnnouncementsPage';
 
 function ComingSoonPage({ title, description }: { title: string; description: string }) {
   return (
@@ -179,6 +180,7 @@ function AppContent() {
   const renderCurrentPage = () => {
     switch (activeTab) {
       case 'dashboard': return <DashboardPage onNavigate={setActiveTab} />;
+      case 'announcements': return <AnnouncementsPage audience="staf" />;
       case 'attendance': return <AttendancePage onDirtyChange={setAttendanceHasUnsaved} />;
       case 'journal': return <JournalPage />;
       case 'assessment': return <AssessmentPage />;

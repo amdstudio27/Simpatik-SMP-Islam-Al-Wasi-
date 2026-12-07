@@ -3,13 +3,13 @@ import { useAuth } from '../../context/AuthContext';
 import {
   Home, UserRound, GraduationCap, BookOpen,
   Users, NotebookPen,
-  FileText, LogOut, CalendarDays, MoreHorizontal, X, Settings
+  FileText, LogOut, CalendarDays, MoreHorizontal, X, Settings, Megaphone
 } from 'lucide-react';
 
 export type NavTab =
   | 'dashboard' | 'attendance' | 'journal'
   | 'assessment' | 'exams' | 'grades' | 'master' | 'reports'
-  | 'settings' | 'account' | 'classes' | 'subjects' | 'ils' | 'homeroom' | 'schedule' | 'more' | 'google-form-exams' | 'spmb';
+  | 'settings' | 'account' | 'classes' | 'subjects' | 'ils' | 'homeroom' | 'schedule' | 'more' | 'announcements' | 'google-form-exams' | 'spmb';
 
 interface SidebarProps {
   activeTab: NavTab;
@@ -27,6 +27,7 @@ interface DesktopSidebarProps {
 
 const primaryItems: { tab: NavTab; label: string; icon: React.ElementType }[] = [
   { tab: 'dashboard', label: 'Beranda', icon: Home },
+  { tab: 'announcements', label: 'Pengumuman', icon: Megaphone },
   { tab: 'classes', label: 'Kelas', icon: GraduationCap },
   { tab: 'subjects', label: 'Mapel', icon: BookOpen },
   { tab: 'homeroom', label: 'Guru Wali', icon: UserRound },

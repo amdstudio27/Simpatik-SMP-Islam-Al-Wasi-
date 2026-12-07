@@ -2,12 +2,13 @@ import React from 'react';
 import {
   ArrowLeft, BookOpen, CalendarCheck, ClipboardCheck, ClipboardList,
   FileBarChart, FileText, GraduationCap, Home,
-  Library, Users, UserRound, School, Sparkles, CalendarDays, MoreHorizontal, ClipboardPenLine
+  Library, Users, UserRound, School, Sparkles, CalendarDays, MoreHorizontal, ClipboardPenLine, Megaphone
 } from 'lucide-react';
 import { NavTab } from './Sidebar';
 
 const pageDetails: Record<NavTab, { title: string; description: string; icon: React.ElementType }> = {
   dashboard: { title: 'Beranda', description: 'Pusat informasi dan aktivitas sekolah', icon: Home },
+  announcements: { title: 'Pengumuman', description: 'Informasi resmi untuk guru, pegawai, dan siswa', icon: Megaphone },
   settings: { title: 'Pengaturan', description: 'Pengaturan dan profil SMP Islam Al-Wasi’', icon: School },
   spmb: { title: 'SPMB', description: 'Penerimaan, verifikasi, dan pengelolaan calon murid baru', icon: GraduationCap },
   account: { title: 'Akun Saya', description: 'Kelola nama lengkap, nama panggilan, dan jabatan akun', icon: UserRound },
