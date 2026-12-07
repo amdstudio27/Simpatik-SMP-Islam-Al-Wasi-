@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useData } from '../context/DataContext';
 import { getClassLevel, SCHOOL_CLASSES } from '../lib/classes';
@@ -16,11 +16,16 @@ export const AttendancePage: React.FC<{ onDirtyChange?: (dirty: boolean) => void
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [activeTab, setActiveTab] = useState<'input' | 'rekap'>('input');
   const [savedSuccess, setSavedSuccess] = useState(false);
+  const [showTahfiz, setShowTahfiz] = useState(false);
 
   // Filter students for selected class
-  const classStudents = students.filter(
-    (s) => getClassLevel(s.className) === getClassLevel(selectedClass) && s.status === 'Aktif'
+  const allClassStudents = useMemo(
+    () => students.filter((s) => getClassLevel(s.className) === getClassLevel(selectedClass) && s.status === 'Aktif'),
+    [students, selectedClass]
   );
+  const regularClassStudents = useMemo(() => allClassStudents.filter((student) => !student.isTahfiz), [allClassStudents]);
+  const tahfizStudents = useMemo(() => allClassStudents.filter((student) => student.isTahfiz), [allClassStudents]);
+  const classStudents = showTahfiz ? allClassStudents : regularClassStudents;
 
   // Existing attendance record for selected class & date
   const existingRecord = attendances.find(
@@ -34,12 +39,13 @@ export const AttendancePage: React.FC<{ onDirtyChange?: (dirty: boolean) => void
   // Sync state whenever class or date changes
   React.useEffect(() => {
     if (existingRecord) {
-      setCurrentStatuses(existingRecord.records);
+      const defaults = Object.fromEntries(allClassStudents.map((student) => [student.id, 'Hadir' as AttendanceStatus]));
+      setCurrentStatuses({ ...defaults, ...existingRecord.records });
       setNotes(existingRecord.notes || {});
     } else {
       // Default all to 'Hadir' for convenient fast marking
       const initial: Record<string, AttendanceStatus> = {};
-      classStudents.forEach((s) => {
+      allClassStudents.forEach((s) => {
         initial[s.id] = 'Hadir';
       });
       setCurrentStatuses(initial);
@@ -48,7 +54,7 @@ export const AttendancePage: React.FC<{ onDirtyChange?: (dirty: boolean) => void
     setSavedSuccess(false);
     setHasUnsavedChanges(false);
     onDirtyChange?.(false);
-  }, [selectedClass, selectedDate, selectedSubject, existingRecord]);
+  }, [selectedClass, selectedDate, selectedSubject, existingRecord, allClassStudents]);
 
   React.useEffect(() => {
     if (!hasUnsavedChanges) return;
@@ -81,7 +87,7 @@ export const AttendancePage: React.FC<{ onDirtyChange?: (dirty: boolean) => void
   const handleSetAllPresent = () => {
     markUnsaved();
     const updated: Record<string, AttendanceStatus> = {};
-    classStudents.forEach((s) => {
+    allClassStudents.forEach((s) => {
       updated[s.id] = 'Hadir';
     });
     setCurrentStatuses(updated);
@@ -111,13 +117,13 @@ export const AttendancePage: React.FC<{ onDirtyChange?: (dirty: boolean) => void
   };
 
   // Stats calculation
-  const totalStudents = classStudents.length;
+  const totalStudents = allClassStudents.length;
   let hadirCount = 0;
   let sakitCount = 0;
   let izinCount = 0;
   let alpaCount = 0;
 
-  classStudents.forEach((s) => {
+  allClassStudents.forEach((s) => {
     const st = currentStatuses[s.id] || 'Hadir';
     if (st === 'Hadir') hadirCount++;
     else if (st === 'Sakit') sakitCount++;
@@ -136,7 +142,7 @@ export const AttendancePage: React.FC<{ onDirtyChange?: (dirty: boolean) => void
   // Export CSV
   const handleExportCSV = () => {
     const headers = ['No', 'NIS', 'Nama Siswa', 'Kelas', 'Status', 'Catatan'];
-    const rows = classStudents.map((s, idx) => [
+    const rows = allClassStudents.map((s, idx) => [
       idx + 1,
       s.nis,
       `"${s.name}"`,
@@ -252,12 +258,19 @@ export const AttendancePage: React.FC<{ onDirtyChange?: (dirty: boolean) => void
               onChange={(e) => setSelectedSubject(e.target.value)}
               className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 font-medium focus:outline-none focus:border-[#076B3A]"
             >
-              {subjects.map((subject) => <option key={subject} value={subject}>{subject}</option>)}
+              {subjects.map((subject, index) => <option key={subject} value={subject}>{index + 1}. {subject}</option>)}
             </select>
             <p className="mt-1 text-[10px] text-slate-400">{settings.activeAcademicYear} · Semester {settings.activeSemester}</p>
           </div>
         </div>
       </div>
+
+      {tahfizStudents.length > 0 && activeTab === 'input' && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-violet-200 bg-violet-50 px-4 py-3">
+          <div><p className="text-sm font-bold text-violet-900">Siswa Tahfiz: {tahfizStudents.length} orang</p><p className="text-xs text-violet-700">Secara otomatis dihitung hadir jika belum diubah melalui daftar presensi.</p></div>
+          <button type="button" onClick={() => setShowTahfiz((visible) => !visible)} className="rounded-lg border border-violet-300 bg-white px-3 py-2 text-xs font-bold text-violet-800">{showTahfiz ? 'Sembunyikan Siswa Tahfiz' : 'Tampilkan Siswa Tahfiz'}</button>
+        </div>
+      )}
 
       {/* Summary KPI Strip */}
       <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
@@ -525,7 +538,7 @@ export const AttendancePage: React.FC<{ onDirtyChange?: (dirty: boolean) => void
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {classStudents.map((std, idx) => {
+                {allClassStudents.map((std, idx) => {
                   // Calculate totals across all saved attendances
                   let h = 0;
                   let s = 0;
@@ -533,7 +546,7 @@ export const AttendancePage: React.FC<{ onDirtyChange?: (dirty: boolean) => void
                   let a = 0;
                   const relevantAtts = attendances.filter((att) => getClassLevel(att.className) === getClassLevel(selectedClass));
                   relevantAtts.forEach((att) => {
-                    const st = att.records[std.id];
+                    const st = att.records[std.id] || (std.isTahfiz ? 'Hadir' : undefined);
                     if (st === 'Hadir') h++;
                     else if (st === 'Sakit') s++;
                     else if (st === 'Izin') i++;
