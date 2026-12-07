@@ -310,7 +310,7 @@ function AppContent() {
           </div>
         </div>
       )}
-      <EvaluationPrompt />
+      {!needsTeacherIdentity && <EvaluationPrompt />}
       <OfflineIndicator />
     </div>
   );
