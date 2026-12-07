@@ -94,9 +94,7 @@ interface MobileSidebarProps {
 
 export const MobileSidebar: React.FC<MobileSidebarProps> = ({ activeTab, onNavigate, isOpen, onClose }) => {
   const { currentUser, firebaseUser, logout } = useAuth();
-  const canManageSpmb = ['super_admin','operator','kepala_sekolah'].includes(currentUser?.role || '');
-  const visibleAcademicItems = academicItems.filter(item => item.tab !== 'spmb' || canManageSpmb);
-  const [settingsOpen, setSettingsOpen] = React.useState(activeTab === 'account' || activeTab === 'settings');
+  const canManageMasterData = ['super_admin', 'operator'].includes(currentUser?.role || '');
   if (!isOpen) return null;
 
   const itemClass = (tab: NavTab) =>
