@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useData } from '../context/DataContext';
 import { getClassLevel, SCHOOL_CLASSES } from '../lib/classes';
+import { AttendanceSheetPrint } from '../components/reports/AttendanceSheetPrint';
 
 export const ReportsPage: React.FC = () => {
   const {
@@ -14,12 +15,13 @@ export const ReportsPage: React.FC = () => {
     settings,
   } = useData();
 
-  type ReportCategory = 'program' | 'attendance' | 'journal' | 'homeroom' | 'ils' | 'counseling' | 'library' | 'extracurricular' | 'behavior' | 'grades';
+  type ReportCategory = 'program' | 'attendance' | 'attendance_sheet' | 'journal' | 'homeroom' | 'ils' | 'counseling' | 'library' | 'extracurricular' | 'behavior' | 'grades';
 
   const [reportType, setReportType] = useState<ReportCategory | null>(null);
   const reportItems: { type: ReportCategory; label: string }[] = [
     { type: 'program', label: 'Program Sekolah' },
     { type: 'attendance', label: 'Kehadiran' },
+    { type: 'attendance_sheet', label: 'Absen Harian Siswa' },
     { type: 'journal', label: 'Jurnal' },
     { type: 'homeroom', label: 'Guru Wali' },
     { type: 'ils', label: 'Islamic Life Skills' },
@@ -178,8 +180,11 @@ export const ReportsPage: React.FC = () => {
         )}
       </div>
 
+      {/* ABSEN HARIAN SISWA: format kertas Legal landscape, per kelas */}
+      {reportType === 'attendance_sheet' && <AttendanceSheetPrint selectedClass={selectedClass} />}
+
       {/* PRINTABLE OFFICIAL LETTERHEAD DOCUMENT PREVIEW */}
-      {reportType && <div className="p-8 md:p-12 rounded-2xl bg-white border border-slate-200 shadow-xs max-w-4xl mx-auto space-y-6 print:border-none print:p-0 print:shadow-none">
+      {reportType && reportType !== 'attendance_sheet' && <div className="p-8 md:p-12 rounded-2xl bg-white border border-slate-200 shadow-xs max-w-4xl mx-auto space-y-6 print:border-none print:p-0 print:shadow-none">
         {/* Kop Surat Resmi */}
         <div className="text-center pb-4 border-b-2 border-slate-900 space-y-1">
           <div className="flex items-center justify-center gap-4">
