@@ -3,7 +3,7 @@ import { Megaphone, Plus, Pencil, Archive, Send, X, CalendarDays, Users, Refresh
 import { useAuth } from '../context/AuthContext';
 import { publicSupabase, supabase } from '../lib/supabase';
 
-type Audience = 'semua' | 'staf' | 'siswa';
+type Audience = 'semua' | 'staf' | 'siswa' | 'report';
 type Announcement = {
   id: string;
   judul: string;
@@ -20,7 +20,7 @@ const categoryLabels: Record<string, string> = {
   umum: 'Umum', akademik: 'Akademik', kegiatan: 'Kegiatan', ujian: 'Ujian', penting: 'Penting',
 };
 const audienceLabels: Record<Audience, string> = {
-  semua: 'Semua', staf: 'Guru/Pegawai', siswa: 'Siswa',
+  semua: 'Semua SIMPATIK', staf: 'Guru/Pegawai', siswa: 'SIMPATIK for Students', report: 'SIMPATIK for Report',
 };
 
 export const AnnouncementsPage: React.FC<{ audience?: 'staf' | 'siswa' }> = ({ audience = 'staf' }) => {
@@ -165,7 +165,7 @@ export const AnnouncementsPage: React.FC<{ audience?: 'staf' | 'siswa' }> = ({ a
                 <label className="block text-sm font-bold text-slate-700">Kategori<select value={form.kategori} onChange={e => setForm(v => ({ ...v, kategori: e.target.value }))} className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-3 font-normal"><option value="umum">Umum</option><option value="akademik">Akademik</option><option value="kegiatan">Kegiatan</option><option value="ujian">Ujian</option><option value="penting">Penting</option></select></label>
                 <label className="block text-sm font-bold text-slate-700">Berlaku sampai (opsional)<input type="date" value={form.kedaluwarsa_pada} onChange={e => setForm(v => ({ ...v, kedaluwarsa_pada: e.target.value }))} className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-3 font-normal"/></label>
               </div>
-              <fieldset><legend className="mb-2 text-sm font-bold text-slate-700">Sasaran penerima</legend><div className="flex flex-wrap gap-2">{(['semua','staf','siswa'] as Audience[]).map(value => <label key={value} className={'inline-flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 text-xs font-bold '+(form.sasaran.includes(value) ? 'border-[#0B8F4D] bg-[#E3F7EC] text-[#087F49]' : 'border-slate-200 text-slate-500')}><input type="checkbox" checked={form.sasaran.includes(value)} onChange={() => toggleAudience(value)} className="accent-emerald-700"/>{audienceLabels[value]}</label>)}</div></fieldset>
+              <fieldset><legend className="mb-2 text-sm font-bold text-slate-700">Sasaran penerima</legend><div className="flex flex-wrap gap-2">{(['semua','siswa','report'] as Audience[]).map(value => <label key={value} className={'inline-flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 text-xs font-bold '+(form.sasaran.includes(value) ? 'border-[#0B8F4D] bg-[#E3F7EC] text-[#087F49]' : 'border-slate-200 text-slate-500')}><input type="checkbox" checked={form.sasaran.includes(value)} onChange={() => toggleAudience(value)} className="accent-emerald-700"/>{audienceLabels[value]}</label>)}</div></fieldset>
               <label className="block text-sm font-bold text-slate-700">Status<select value={form.status} onChange={e => setForm(v => ({ ...v, status: e.target.value as 'draft' | 'terbit' }))} className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-3 font-normal"><option value="draft">Simpan sebagai draf</option><option value="terbit">Terbitkan sekarang</option></select></label>
             </div>
             <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end"><button type="button" onClick={() => setFormOpen(false)} className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-bold text-slate-600">Batal</button><button type="submit" disabled={saving || form.judul.trim().length < 4 || form.isi.trim().length < 10 || !form.sasaran.length} className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#087F49] px-5 py-2.5 text-sm font-bold text-white disabled:opacity-50">{form.status === 'terbit' ? <Send size={16}/> : <Pencil size={16}/>} {saving ? 'Menyimpan…' : form.status === 'terbit' ? 'Terbitkan' : 'Simpan Draf'}</button></div>
