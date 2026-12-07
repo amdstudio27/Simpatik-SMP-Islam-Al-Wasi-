@@ -12,15 +12,15 @@ alter table public.pengaduan_staf enable row level security;
 
 drop policy if exists "staf buat pengaduan sendiri" on public.pengaduan_staf;
 create policy "staf buat pengaduan sendiri" on public.pengaduan_staf
-for insert to authenticated with check (pengirim_id = (select auth.uid()) and private.is_staf());
+for insert to authenticated with check (pengirim_id = (select auth.uid()) and (select private.is_staf()));
 drop policy if exists "staf baca pengaduan sendiri atau admin" on public.pengaduan_staf;
 drop policy if exists "staf baca pengaduan sesuai sifat" on public.pengaduan_staf;
 create policy "staf baca pengaduan sesuai sifat" on public.pengaduan_staf
 for select to authenticated
-using (pengirim_id = (select auth.uid()) or private.is_admin() or (sifat = 'terbuka' and private.is_staf()));
+using (pengirim_id = (select auth.uid()) or (select private.is_admin()) or (sifat = 'terbuka' and (select private.is_staf())));
 drop policy if exists "admin kelola pengaduan staf" on public.pengaduan_staf;
 create policy "admin kelola pengaduan staf" on public.pengaduan_staf
-for update to authenticated using (private.is_admin()) with check (private.is_admin());
+for update to authenticated using ((select private.is_admin())) with check ((select private.is_admin()));
 
 create table if not exists public.evaluasi (
   id uuid primary key default gen_random_uuid(),
@@ -51,7 +51,7 @@ alter table public.evaluasi_jawaban enable row level security;
 
 drop policy if exists "staf lihat evaluasi terbit dan admin semua" on public.evaluasi;
 create policy "staf lihat evaluasi terbit dan admin semua" on public.evaluasi
-for select to authenticated using (private.is_admin() or (private.is_staf() and status = 'terbit'));
+for select to authenticated using ((select private.is_admin()) or (private.is_staf() and status = 'terbit'));
 drop policy if exists "admin kelola evaluasi" on public.evaluasi;
 create policy "admin kelola evaluasi" on public.evaluasi
 for all to authenticated using (private.is_admin()) with check (private.is_admin());
@@ -59,7 +59,7 @@ for all to authenticated using (private.is_admin()) with check (private.is_admin
 drop policy if exists "staf lihat pertanyaan evaluasi terbit" on public.evaluasi_pertanyaan;
 create policy "staf lihat pertanyaan evaluasi terbit" on public.evaluasi_pertanyaan
 for select to authenticated using (private.is_admin() or exists (
-  select 1 from public.evaluasi e where e.id = evaluasi_id and e.status = 'terbit' and private.is_staf()
+  select 1 from public.evaluasi e where e.id = evaluasi_id and e.status = 'terbit' and (select private.is_staf())
 ));
 drop policy if exists "admin kelola pertanyaan evaluasi" on public.evaluasi_pertanyaan;
 create policy "admin kelola pertanyaan evaluasi" on public.evaluasi_pertanyaan
@@ -67,13 +67,18 @@ for all to authenticated using (private.is_admin()) with check (private.is_admin
 
 drop policy if exists "pengguna lihat jawaban sendiri atau admin" on public.evaluasi_jawaban;
 create policy "pengguna lihat jawaban sendiri atau admin" on public.evaluasi_jawaban
-for select to authenticated using (pengguna_id = (select auth.uid()) or private.is_admin());
+for select to authenticated using (pengguna_id = (select auth.uid()) or (select private.is_admin()));
 drop policy if exists "pengguna kirim jawaban sendiri" on public.evaluasi_jawaban;
 create policy "pengguna kirim jawaban sendiri" on public.evaluasi_jawaban
 for insert to authenticated with check (
-  pengguna_id = (select auth.uid()) and private.is_staf()
+  pengguna_id = (select auth.uid()) and (select private.is_staf())
   and exists (select 1 from public.evaluasi e where e.id = evaluasi_id and e.status = 'terbit')
 );
+
+create index if not exists pengaduan_staf_pengirim_id_idx on public.pengaduan_staf(pengirim_id);
+create index if not exists evaluasi_dibuat_oleh_idx on public.evaluasi(dibuat_oleh);
+create index if not exists evaluasi_pertanyaan_evaluasi_id_idx on public.evaluasi_pertanyaan(evaluasi_id);
+create index if not exists evaluasi_jawaban_pengguna_id_idx on public.evaluasi_jawaban(pengguna_id);
 
 revoke all on table public.pengaduan_staf, public.evaluasi, public.evaluasi_pertanyaan, public.evaluasi_jawaban from anon;
 revoke all on table public.pengaduan_staf, public.evaluasi, public.evaluasi_pertanyaan, public.evaluasi_jawaban from authenticated;
