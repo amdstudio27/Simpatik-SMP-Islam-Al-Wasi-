@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import {
-  Home, Users, NotebookPen, UserRound, FileText, GraduationCap, ArrowLeft
+  Home, Users, NotebookPen, UserRound, FileText, GraduationCap, ArrowLeft, MoreHorizontal
 } from 'lucide-react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { DataProvider } from './context/DataContext';
@@ -27,6 +27,7 @@ import { AccountPage } from './pages/AccountPage';
 import { SpmbPublicPage } from './pages/SpmbPublicPage';
 import { SpmbAdminPage } from './pages/SpmbAdminPage';
 import { AnnouncementsPage } from './pages/AnnouncementsPage';
+import { AdministrasiPage } from './pages/AdministrasiPage';
 
 function ComingSoonPage({ title, description }: { title: string; description: string }) {
   return (
@@ -62,7 +63,7 @@ function AppContent() {
     { tab: 'attendance', label: 'Presensi', icon: Users },
     { tab: 'journal', label: 'Jurnal', icon: NotebookPen },
     { tab: 'homeroom', label: 'Guru Wali', icon: UserRound },
-    { tab: 'exams', label: 'Ujian', icon: FileText },
+    { tab: 'more', label: 'Layanan Simpatik', icon: MoreHorizontal },
   ];
 
   const commitNavigation = (tab: NavTab) => {
@@ -181,6 +182,7 @@ function AppContent() {
     switch (activeTab) {
       case 'dashboard': return <DashboardPage onNavigate={setActiveTab} />;
       case 'announcements': return <AnnouncementsPage audience="staf" />;
+      case 'administrasi': return <AdministrasiPage />;
       case 'attendance': return <AttendancePage onDirtyChange={setAttendanceHasUnsaved} />;
       case 'journal': return <JournalPage />;
       case 'assessment': return <AssessmentPage />;

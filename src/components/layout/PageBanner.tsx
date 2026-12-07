@@ -2,12 +2,13 @@ import React from 'react';
 import {
   ArrowLeft, BookOpen, CalendarCheck, ClipboardCheck, ClipboardList,
   FileBarChart, FileText, GraduationCap, Home,
-  Library, Users, UserRound, School, Sparkles, CalendarDays, MoreHorizontal, ClipboardPenLine, Megaphone
+  Library, Users, UserRound, School, Sparkles, CalendarDays, MoreHorizontal, ClipboardPenLine, Megaphone, Printer
 } from 'lucide-react';
 import { NavTab } from './Sidebar';
 
 const pageDetails: Record<NavTab, { title: string; description: string; icon: React.ElementType }> = {
   dashboard: { title: 'Beranda', description: 'Pusat informasi dan aktivitas sekolah', icon: Home },
+  administrasi: { title: 'Administrasi', description: 'Pencetakan dokumen dan kartu peserta didik', icon: Printer },
   announcements: { title: 'Pengumuman', description: 'Informasi resmi untuk guru, pegawai, dan siswa', icon: Megaphone },
   settings: { title: 'Pengaturan', description: 'Pengaturan dan profil SMP Islam Al-Wasi’', icon: School },
   spmb: { title: 'SPMB', description: 'Penerimaan, verifikasi, dan pengelolaan calon murid baru', icon: GraduationCap },
@@ -25,7 +26,7 @@ const pageDetails: Record<NavTab, { title: string; description: string; icon: Re
   ils: { title: 'ILS', description: 'Informasi dan layanan ILS SMP Islam Al-Wasi’', icon: Sparkles },
   homeroom: { title: 'Guru Wali', description: 'Ruang kerja dan pendampingan Guru Wali', icon: UserRound },
   schedule: { title: 'Jadwal', description: 'Jadwal kegiatan dan pembelajaran sekolah', icon: CalendarDays },
-  more: { title: 'Layanan Lainnya', description: 'Layanan tambahan SIMPATIK SMP Islam Al-Wasi’', icon: MoreHorizontal },
+  more: { title: 'Layanan Simpatik', description: 'Akses layanan tambahan SIMPATIK SMP Islam Al-Wasi’', icon: MoreHorizontal },
 };
 
 interface PageBannerProps {
