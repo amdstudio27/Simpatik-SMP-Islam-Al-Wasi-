@@ -73,7 +73,7 @@ export const HomeTopBar: React.FC<HomeTopBarProps> = ({ activeTab, onNavigate, o
       }
     });
     subjects.forEach((subject, index) => {
-      if (matches(query, [subject])) found.push({ id: 'subject-' + index, title: subject, detail: 'Mata pelajaran', category: 'Mapel', tab: 'subjects', icon: BookOpen });
+      if (matches(query, [subject])) found.push({ id: 'subject-' + index, title: subject, detail: 'Kode Mapel ' + (index + 1), category: 'Mapel', tab: 'subjects', icon: BookOpen });
     });
     classes.forEach((className, index) => {
       if (matches(query, [className])) found.push({ id: 'class-' + index, title: className, detail: 'Data kelas', category: 'Kelas', tab: 'classes', icon: GraduationCap });
