@@ -36,7 +36,7 @@ export const SchedulePage: React.FC = () => {
     const [yearRes, classRes, subjectRes, teacherRes] = await Promise.all([
       supabase.from('tahun_ajaran').select('id,nama').eq('aktif', true).maybeSingle(),
       supabase.from('kelas').select('id,nama').order('tingkat').order('nama'),
-      supabase.from('mapel').select('id,nama').order('nama'),
+      supabase.from('mapel').select('id,nama').order('id'),
       supabase.from('tenaga_pendidik').select('id,nama_lengkap').eq('status', 'aktif').order('nama_lengkap'),
     ]);
     if (yearRes.error || classRes.error || subjectRes.error || teacherRes.error) {
@@ -113,7 +113,7 @@ export const SchedulePage: React.FC = () => {
         <label className="text-xs font-bold text-slate-600">Selesai<input type="time" className={inputClass+' mt-1'} value={form.selesai} onChange={e=>setForm(v=>({...v,selesai:e.target.value}))}/></label>
         <label className="text-xs font-bold text-slate-600">Kelas<select required className={inputClass+' mt-1'} value={form.kelas_id} onChange={e=>setForm(v=>({...v,kelas_id:e.target.value}))}><option value="">Pilih kelas</option>{classes.map(x=><option key={x.id} value={x.id}>{x.nama}</option>)}</select></label>
         <label className="text-xs font-bold text-slate-600">Guru<select required className={inputClass+' mt-1'} value={form.guru_id} onChange={e=>setForm(v=>({...v,guru_id:e.target.value}))}><option value="">Pilih guru</option>{teachers.map(x=><option key={x.id} value={x.id}>{x.nama_lengkap}</option>)}</select></label>
-        <label className="text-xs font-bold text-slate-600">Mata Pelajaran<select required={form.jenis === 'pelajaran'} className={inputClass+' mt-1'} value={form.mapel_id} onChange={e=>setForm(v=>({...v,mapel_id:e.target.value}))}><option value="">Pilih mapel</option>{subjects.map(x=><option key={x.id} value={x.id}>{x.nama}</option>)}</select></label>
+        <label className="text-xs font-bold text-slate-600">Mata Pelajaran<select required={form.jenis === 'pelajaran'} className={inputClass+' mt-1'} value={form.mapel_id} onChange={e=>setForm(v=>({...v,mapel_id:e.target.value}))}><option value="">Pilih mapel</option>{subjects.map(x=><option key={x.id} value={x.id}>{x.id}. {x.nama}</option>)}</select></label>
         <label className="text-xs font-bold text-slate-600">Jenis<select className={inputClass+' mt-1'} value={form.jenis} onChange={e=>setForm(v=>({...v,jenis:e.target.value}))}><option value="pelajaran">Pelajaran</option><option value="kegiatan">Kegiatan</option><option value="ibadah">Ibadah</option><option value="istirahat">Istirahat</option></select></label>
         <label className="text-xs font-bold text-slate-600 sm:col-span-2">Keterangan<input className={inputClass+' mt-1'} value={form.keterangan} onChange={e=>setForm(v=>({...v,keterangan:e.target.value}))} placeholder="Opsional"/></label>
         <button disabled={saving} className="rounded-xl bg-[#087F49] px-4 py-3 text-sm font-bold text-white disabled:opacity-50 sm:col-span-2">{saving?'Menyimpan…':'Simpan Jadwal'}</button>
