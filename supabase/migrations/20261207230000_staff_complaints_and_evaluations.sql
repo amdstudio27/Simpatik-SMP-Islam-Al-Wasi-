@@ -51,14 +51,14 @@ alter table public.evaluasi_jawaban enable row level security;
 
 drop policy if exists "staf lihat evaluasi terbit dan admin semua" on public.evaluasi;
 create policy "staf lihat evaluasi terbit dan admin semua" on public.evaluasi
-for select to authenticated using ((select private.is_admin()) or (private.is_staf() and status = 'terbit'));
+for select to authenticated using ((select private.is_admin()) or ((select private.is_staf()) and status = 'terbit'));
 drop policy if exists "admin kelola evaluasi" on public.evaluasi;
 create policy "admin kelola evaluasi" on public.evaluasi
-for all to authenticated using (private.is_admin()) with check (private.is_admin());
+for all to authenticated using ((select private.is_admin())) with check ((select private.is_admin()));
 
 drop policy if exists "staf lihat pertanyaan evaluasi terbit" on public.evaluasi_pertanyaan;
 create policy "staf lihat pertanyaan evaluasi terbit" on public.evaluasi_pertanyaan
-for select to authenticated using (private.is_admin() or exists (
+for select to authenticated using ((select private.is_admin()) or exists (
   select 1 from public.evaluasi e where e.id = evaluasi_id and e.status = 'terbit' and (select private.is_staf())
 ));
 drop policy if exists "admin kelola pertanyaan evaluasi" on public.evaluasi_pertanyaan;
