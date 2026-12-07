@@ -126,7 +126,7 @@ export const SchedulePage: React.FC = () => {
   </div>;
 };
 
-export const ComplaintPage: React.FC = () => {
+export const ComplaintPage: React.FC<{ onOpenEvaluations?: () => void }> = ({ onOpenEvaluations }) => {
   const { currentUser } = useAuth();
   const [judul,setJudul]=React.useState(''); const [uraian,setUraian]=React.useState('');
   const [sifat,setSifat]=React.useState<'terbuka'|'rahasia'>('terbuka');
@@ -136,7 +136,7 @@ export const ComplaintPage: React.FC = () => {
     if(error)setMessage(error.message);else{setJudul('');setUraian('');setSifat('terbuka');setMessage('Pengaduan berhasil dikirim. Terima kasih.');}setBusy(false);
   };
   return <div className="mx-auto max-w-2xl rounded-3xl border border-[#D5EADB] bg-white p-5 shadow-sm sm:p-7">
-    <div className="mb-5 flex items-center gap-3"><span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#E3F7EC] text-[#087F49]"><MessageSquare size={24}/></span><div><h2 className="font-extrabold text-slate-800">Pengaduan</h2><p className="text-xs text-slate-500">Sampaikan laporan atau masukan kepada pengelola SIMPATIK.</p></div></div>
+    <div className="mb-5 flex flex-wrap items-center justify-between gap-3"><div className="flex items-center gap-3"><span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#E3F7EC] text-[#087F49]"><MessageSquare size={24}/></span><div><h2 className="font-extrabold text-slate-800">Pengaduan</h2><p className="text-xs text-slate-500">Sampaikan laporan atau masukan kepada pengelola SIMPATIK.</p></div></div>{onOpenEvaluations&&<button type="button" onClick={onOpenEvaluations} className="rounded-xl border border-[#B7E8CD] bg-[#F7FCF9] px-3 py-2 text-xs font-bold text-[#087F49]">Buka Evaluasi</button>}</div>
     <form onSubmit={submit} className="space-y-4">
       <label className="block text-sm font-bold text-slate-700">Judul<input required minLength={4} maxLength={120} className={inputClass+' mt-1.5'} value={judul} onChange={e=>setJudul(e.target.value)} placeholder="Tuliskan judul pengaduan"/></label>
       <label className="block text-sm font-bold text-slate-700">Uraian<textarea required minLength={10} maxLength={5000} rows={6} className={inputClass+' mt-1.5'} value={uraian} onChange={e=>setUraian(e.target.value)} placeholder="Jelaskan pengaduan secara lengkap"/></label>
