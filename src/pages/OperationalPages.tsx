@@ -62,8 +62,8 @@ export const SchedulePage: React.FC = () => {
 
   const save = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (!yearId || !form.kelas_id || !form.guru_id || (form.jenis === 'pelajaran' && !form.mapel_id)) {
-      setError('Pilih tahun ajaran aktif, kelas, guru, dan mata pelajaran terlebih dahulu.'); return;
+    if (!yearId || !form.kelas_id || !form.guru_id || (form.jenis === 'pelajaran' && !form.mapel_id) || Number(form.jam_ke) < 1 || Number(form.jam_ke) > 20 || form.selesai <= form.mulai) {
+      setError('Periksa tahun ajaran, kelas, guru, mata pelajaran, nomor jam (1–20), dan rentang waktu.'); return;
     }
     setSaving(true); setError('');
     const payload = {
@@ -107,7 +107,7 @@ export const SchedulePage: React.FC = () => {
       {isAdmin && <button type="button" onClick={() => setShowForm(v => !v)} className="mt-4 inline-flex items-center gap-2 rounded-xl bg-[#087F49] px-4 py-2.5 text-sm font-bold text-white"><Plus size={17}/> {showForm ? 'Tutup Form' : 'Buat Jadwal'}</button>}
       {showForm && <form onSubmit={save} className="mt-4 grid gap-3 rounded-2xl bg-[#F4FAF6] p-4 sm:grid-cols-2">
         <label className="text-xs font-bold text-slate-600">Hari<select className={inputClass+' mt-1'} value={form.hari} onChange={e=>setForm(v=>({...v,hari:e.target.value}))}>{days.map((d,i)=><option key={d} value={i+1}>{d}</option>)}</select></label>
-        <label className="text-xs font-bold text-slate-600">Jam ke<input type="number" min="1" className={inputClass+' mt-1'} value={form.jam_ke} onChange={e=>setForm(v=>({...v,jam_ke:e.target.value}))}/></label>
+        <label className="text-xs font-bold text-slate-600">Jam ke<input type="number" min="1" max="20" className={inputClass+' mt-1'} value={form.jam_ke} onChange={e=>setForm(v=>({...v,jam_ke:e.target.value}))}/></label>
         <label className="text-xs font-bold text-slate-600">Mulai<input type="time" className={inputClass+' mt-1'} value={form.mulai} onChange={e=>setForm(v=>({...v,mulai:e.target.value}))}/></label>
         <label className="text-xs font-bold text-slate-600">Selesai<input type="time" className={inputClass+' mt-1'} value={form.selesai} onChange={e=>setForm(v=>({...v,selesai:e.target.value}))}/></label>
         <label className="text-xs font-bold text-slate-600">Kelas<select required className={inputClass+' mt-1'} value={form.kelas_id} onChange={e=>setForm(v=>({...v,kelas_id:e.target.value}))}><option value="">Pilih kelas</option>{classes.map(x=><option key={x.id} value={x.id}>{x.nama}</option>)}</select></label>
