@@ -386,9 +386,26 @@ export const AttendancePage: React.FC<{ onDirtyChange?: (dirty: boolean) => void
             )}
           </div>
           {tahfizStudents.length > 0 && (
-            <div className="px-3 pb-3 text-center md:hidden">
-              <button type="button" onClick={() => setShowTahfiz((visible) => !visible)} className="text-sm text-slate-600 hover:underline">
-                {showTahfiz ? 'Sembunyikan Siswa Tahfiz' : 'Tampilkan Siswa Tahfiz'}
+            <div className="px-3 pb-3 md:hidden">
+              <button
+                type="button"
+                aria-expanded={showTahfiz}
+                onClick={() => setShowTahfiz((visible) => !visible)}
+                className="flex w-full items-center justify-between rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 shadow-sm transition-colors hover:bg-slate-50"
+              >
+                <span>{showTahfiz ? 'Sembunyikan Siswa Tahfiz' : 'Tampilkan Siswa Tahfiz'}</span>
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className={`h-5 w-5 shrink-0 transition-transform duration-200 ${showTahfiz ? 'rotate-180' : ''}`}
+                >
+                  <path d="m6 9 6 6 6-6" />
+                </svg>
               </button>
             </div>
           )}
@@ -490,9 +507,26 @@ export const AttendancePage: React.FC<{ onDirtyChange?: (dirty: boolean) => void
             </table>
           </div>
           {tahfizStudents.length > 0 && (
-            <div className="hidden px-4 pb-3 text-center md:block">
-              <button type="button" onClick={() => setShowTahfiz((visible) => !visible)} className="text-sm text-slate-600 hover:underline">
-                {showTahfiz ? 'Sembunyikan Siswa Tahfiz' : 'Tampilkan Siswa Tahfiz'}
+            <div className="hidden px-4 pb-3 md:block">
+              <button
+                type="button"
+                aria-expanded={showTahfiz}
+                onClick={() => setShowTahfiz((visible) => !visible)}
+                className="flex w-full items-center justify-between rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 shadow-sm transition-colors hover:bg-slate-50"
+              >
+                <span>{showTahfiz ? 'Sembunyikan Siswa Tahfiz' : 'Tampilkan Siswa Tahfiz'}</span>
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className={`h-5 w-5 shrink-0 transition-transform duration-200 ${showTahfiz ? 'rotate-180' : ''}`}
+                >
+                  <path d="m6 9 6 6 6-6" />
+                </svg>
               </button>
             </div>
           )}
