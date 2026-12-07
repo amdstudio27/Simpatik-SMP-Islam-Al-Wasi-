@@ -151,7 +151,7 @@ export const EvaluationsPage: React.FC = () => {
   const { currentUser }=useAuth(); const isAdmin=currentUser?.role==='super_admin';
   const [items,setItems]=React.useState<Evaluation[]>([]); const [questions,setQuestions]=React.useState<string[]>(['']);
   const [title,setTitle]=React.useState(''); const [model,setModel]=React.useState<'pertanyaan'|'uraian'>('pertanyaan');
-  const [activeSubmenu,setActiveSubmenu]=React.useState<'questions'|'evaluation'>('questions'); const [error,setError]=React.useState(''); const [busy,setBusy]=React.useState(false);
+  const [activeSubmenu,setActiveSubmenu]=React.useState<'questions'|'evaluation'>(currentUser?.role==='super_admin'?'questions':'evaluation'); const [error,setError]=React.useState(''); const [busy,setBusy]=React.useState(false);
   const load=React.useCallback(async()=>{const {data,error}=await supabase.from('evaluasi').select('id,judul,model,status').order('dibuat_pada',{ascending:false});if(error)setError(error.message);else setItems((data||[]) as Evaluation[]);},[]);
   React.useEffect(()=>{void load();},[load]);
   const create=async(e:React.FormEvent)=>{e.preventDefault();if(!currentUser)return;setBusy(true);setError('');
@@ -165,7 +165,7 @@ export const EvaluationsPage: React.FC = () => {
   return <div className="space-y-4">
     <div className="flex flex-wrap gap-2"><button type="button" onClick={()=>setActiveSubmenu('questions')} className={'rounded-full px-3 py-1.5 text-xs font-bold '+(activeSubmenu==='questions'?'bg-emerald-50 text-emerald-800':'bg-slate-100 text-slate-600')}>Buat Pertanyaan</button><button type="button" onClick={()=>setActiveSubmenu('evaluation')} className={'rounded-full px-3 py-1.5 text-xs font-bold '+(activeSubmenu==='evaluation'?'bg-emerald-50 text-emerald-800':'bg-slate-100 text-slate-600')}>Buat Evaluasi</button></div>
     {isAdmin&&activeSubmenu==='questions'&&<form onSubmit={create} className="rounded-2xl border border-[#D5EADB] bg-white p-5 shadow-sm">
-      <h2 className="font-extrabold text-slate-800">Buat Evaluasi Baru</h2><div className="mt-3 grid gap-3 sm:grid-cols-2">
+      <h2 className="font-extrabold text-slate-800">Buat Pertanyaan Evaluasi</h2><div className="mt-3 grid gap-3 sm:grid-cols-2">
         <label className="text-xs font-bold text-slate-600 sm:col-span-2">Judul<input required minLength={3} maxLength={160} className={inputClass+' mt-1'} value={title} onChange={e=>setTitle(e.target.value)} placeholder="Judul evaluasi"/></label>
         <label className="text-xs font-bold text-slate-600 sm:col-span-2">Jenis evaluasi<select className={inputClass+' mt-1'} value={model} onChange={e=>setModel(e.target.value as 'pertanyaan'|'uraian')}><option value="pertanyaan">Evaluasi dengan pertanyaan</option><option value="uraian">Evaluasi uraian (satu kolom)</option></select></label>
         {model==='pertanyaan'&&<div className="space-y-2 sm:col-span-2"><p className="text-xs font-bold text-slate-600">Daftar Pertanyaan</p>{questions.map((q,i)=><div key={i} className="flex gap-2"><input required className={inputClass} value={q} onChange={e=>setQuestions(v=>v.map((x,j)=>j===i?e.target.value:x))} placeholder={'Pertanyaan '+(i+1)}/>{questions.length>1&&<button type="button" onClick={()=>setQuestions(v=>v.filter((_,j)=>j!==i))} className="text-rose-600"><Trash2 size={17}/></button>}</div>)}<button type="button" onClick={()=>setQuestions(v=>[...v,''])} className="text-xs font-bold text-emerald-700">+ Tambah Pertanyaan</button></div>}
