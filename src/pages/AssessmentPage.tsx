@@ -178,7 +178,7 @@ export const AssessmentPage: React.FC = () => {
             >
               {subjects.map((sub) => (
                 <option key={sub} value={sub}>
-                  {sub}
+                  {getSubjectCode(sub)}. {sub}
                 </option>
               ))}
             </select>
