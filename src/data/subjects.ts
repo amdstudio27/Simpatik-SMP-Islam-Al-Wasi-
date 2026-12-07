@@ -18,3 +18,12 @@ export const SCHOOL_SUBJECTS = [
   "Bacaan Sholat, Doa dan Zikir",
   "Tahfiz"
 ];
+
+/** Stable subject number based on the school's official subject sequence. */
+export function getSubjectCode(subjectName: string): string {
+  const normalized = String(subjectName || '').trim().toLocaleLowerCase('id-ID');
+  const index = SCHOOL_SUBJECTS.findIndex(
+    (name) => name.trim().toLocaleLowerCase('id-ID') === normalized
+  );
+  return index >= 0 ? String(index + 1) : '';
+}
