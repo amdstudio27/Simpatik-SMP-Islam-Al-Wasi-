@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import type { User as SupabaseUser } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
 import { UserProfile, UserRole } from '../types';
@@ -6,6 +6,10 @@ import { setGoogleFormsAccessToken } from '../lib/googleForms';
 
 const SCHOOL_DOMAIN = '@smpialwasi-maros.sch.id';
 const PROFILE_CACHE_PREFIX = 'simpatik_main_profile_v1_';
+
+// Kesalahan validasi profil (profil/peran tidak valid). Berbeda dari gangguan jaringan:
+// akun seperti ini memang harus dikeluarkan.
+class StaffProfileError extends Error {}
 
 type AuthCompatibleUser = {
   uid: string;
@@ -118,6 +122,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [authUser, setAuthUser] = useState<UserProfile | null>(null);
   const [firebaseUser, setFirebaseUser] = useState<AuthCompatibleUser | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
+  // uid pengguna yang profilnya sudah termuat. Dipakai agar pemulihan sesi untuk pengguna
+  // yang sama (mis. aplikasi dibuka kembali) tidak mengosongkan profil dan memunculkan login.
+  const currentUidRef = useRef<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -125,12 +132,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const restoreUser = async (user: SupabaseUser | null, eventVersion: number) => {
       if (!active || eventVersion !== authEventVersion) return;
       setFirebaseUser(user ? getCompatibleUser(user) : null);
-      setAuthUser(null);
       if (!user) {
+        currentUidRef.current = null;
+        setAuthUser(null);
         setLoading(false);
         return;
       }
+      const isSameUser = currentUidRef.current === user.id;
+      if (!isSameUser) {
+        // Pengguna baru/belum dikenal: tahan di splash sampai profil siap.
+        currentUidRef.current = null;
+        setAuthUser(null);
+        setLoading(true);
+      }
       if (!isAllowedSchoolAccount(user)) {
+        currentUidRef.current = null;
         await supabase.auth.signOut();
         if (active && eventVersion === authEventVersion) {
           setFirebaseUser(null);
@@ -148,9 +164,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (!active || eventVersion !== authEventVersion) return;
         if (profileError) throw profileError;
         if (teacherError) throw teacherError;
-        if (!dbProfile) throw new Error('Profil staf belum terbentuk di Supabase. Hubungi administrator SIMPATIK.');
+        if (!dbProfile) throw new StaffProfileError('Profil staf belum terbentuk di Supabase. Hubungi administrator SIMPATIK.');
         const serverRole = normalizeDbRole(dbProfile.peran);
-        if (!serverRole) throw new Error('Peran akun belum valid. Hubungi administrator SIMPATIK.');
+        if (!serverRole) throw new StaffProfileError('Peran akun belum valid. Hubungi administrator SIMPATIK.');
         const cached = getSafeCachedProfile(user, serverRole);
         const profile = buildSchoolProfile(user, serverRole, {
           ...(cached || {}),
@@ -159,13 +175,22 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           position: teacher?.jabatan || cached?.position || '',
         });
         if (active && eventVersion === authEventVersion) {
+          currentUidRef.current = profile.uid;
           cacheProfile(profile);
           setAuthUser(profile);
           setLoading(false);
         }
       } catch (error) {
         if (!active || eventVersion !== authEventVersion) return;
+        if (isSameUser && !(error instanceof StaffProfileError)) {
+          // Gangguan jaringan saat menyegarkan sesi tidak boleh mengeluarkan pengguna
+          // yang profilnya sudah termuat.
+          console.warn('Profil staf belum dapat disegarkan; memakai data yang sudah ada:', error);
+          setLoading(false);
+          return;
+        }
         console.error('Gagal memuat profil staf Supabase:', error);
+        currentUidRef.current = null;
         await supabase.auth.signOut();
         if (active && eventVersion === authEventVersion) {
           setFirebaseUser(null);
@@ -197,11 +222,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           console.warn('Sesi awal SIMPATIK tidak dapat diperiksa:', error);
           void restoreUser(null, eventVersion);
         });
+      } else if (event === 'TOKEN_REFRESHED' && session?.user && currentUidRef.current === session.user.id) {
+        // Token baru untuk pengguna yang sama: profil tidak perlu dimuat ulang.
+        setFirebaseUser(getCompatibleUser(session.user));
       } else if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED') {
         const eventVersion = ++authEventVersion;
         void restoreUser(session?.user || null, eventVersion);
       } else if (event === 'SIGNED_OUT') {
         authEventVersion += 1;
+        currentUidRef.current = null;
         setFirebaseUser(null);
         setAuthUser(null);
         setLoading(false);
@@ -236,6 +265,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     try {
       const { error } = await supabase.auth.signOut();
       if (error) throw error;
+      currentUidRef.current = null;
       setFirebaseUser(null);
       setAuthUser(null);
       setGoogleFormsAccessToken(null);
@@ -269,6 +299,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const effectiveUser = authUser;
   const role = effectiveUser?.role || '';
   const isAuthenticatedSchoolUser = Boolean(firebaseUser && authUser);
+  // Selama sesi sudah ada tetapi profil belum siap, anggap masih memuat agar yang tampil
+  // adalah splash screen, bukan halaman login.
+  const isRestoringSession = loading || (Boolean(firebaseUser) && !authUser);
   const canAccessBK = isAuthenticatedSchoolUser && ['super_admin', 'kepala_sekolah', 'guru_bk'].includes(role);
   const canManageSettings = isAuthenticatedSchoolUser && ['super_admin', 'operator'].includes(role);
   const canManageMasterData = isAuthenticatedSchoolUser && ['super_admin', 'operator', 'kepala_sekolah'].includes(role);
@@ -280,7 +313,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       value={{
         currentUser: effectiveUser,
         firebaseUser,
-        loading,
+        loading: isRestoringSession,
         loginWithEmailPassword,
         logout,
         updateTeacherIdentity,
