@@ -42,6 +42,7 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({ activeTab, onNav
   const { currentUser, firebaseUser, logout } = useAuth();
   const canManageMasterData = currentUser?.role === 'super_admin';
   const [academicOpen, setAcademicOpen] = useState(() => isAcademicTab(activeTab));
+  React.useEffect(() => { if (isAcademicTab(activeTab)) setAcademicOpen(true); }, [activeTab]);
   const itemClass = (tab: NavTab) =>
     `flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs font-semibold leading-5 transition-colors ${
       activeTab === tab ? 'bg-[#E8F7EF] text-[#047857] shadow-sm' : 'text-slate-600 hover:bg-[#F2FAF5] hover:text-[#076B3A]'
@@ -69,6 +70,7 @@ export const MobileSidebar: React.FC<MobileSidebarProps> = ({ activeTab, onNavig
   const { currentUser, firebaseUser, logout } = useAuth();
   const canManageMasterData = currentUser?.role === 'super_admin';
   const [academicOpen, setAcademicOpen] = useState(() => isAcademicTab(activeTab));
+  React.useEffect(() => { if (isAcademicTab(activeTab)) setAcademicOpen(true); }, [activeTab]);
   if (!isOpen) return null;
   const itemClass = (tab: NavTab) =>
     `flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold transition-colors ${
