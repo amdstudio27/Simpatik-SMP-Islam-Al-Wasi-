@@ -3,6 +3,7 @@ import { useAuth } from '../context/AuthContext';
 import { useData } from '../context/DataContext';
 import { getClassLevel, SCHOOL_CLASSES } from '../lib/classes';
 import { AttendanceRecord, AttendanceStatus } from '../types';
+import { getSubjectCode } from '../data/subjects';
 
 export const AttendancePage: React.FC<{ onDirtyChange?: (dirty: boolean) => void }> = ({ onDirtyChange }) => {
   const { currentUser, canInputAttendance } = useAuth();
@@ -257,7 +258,7 @@ export const AttendancePage: React.FC<{ onDirtyChange?: (dirty: boolean) => void
               onChange={(e) => setSelectedSubject(e.target.value)}
               className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 font-medium focus:outline-none focus:border-[#076B3A]"
             >
-              {subjects.map((subject) => <option key={subject} value={subject}>{subject}</option>)}
+              {subjects.map((subject) => <option key={subject} value={subject}>{getSubjectCode(subject)}. {subject}</option>)}
             </select>
             <p className="mt-1 text-[10px] text-slate-400">{settings.activeAcademicYear} · Semester {settings.activeSemester}</p>
           </div>
