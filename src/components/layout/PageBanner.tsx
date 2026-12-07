@@ -57,7 +57,7 @@ export const PageBanner: React.FC<PageBannerProps> = ({ activeTab, onBack, title
         </div>
       </div>
       <div className="relative z-10 flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-white/30 bg-white/15 text-white shadow-sm backdrop-blur-sm sm:h-14 sm:w-14">
-        <Icon size={25} strokeWidth={1.9}/>
+        <Icon size={25} strokeWidth={1.9} className={activeTab === 'announcements' ? '-scale-x-100' : undefined}/>
       </div>
     </section>
   );
