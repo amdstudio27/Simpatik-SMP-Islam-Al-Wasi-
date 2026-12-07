@@ -50,7 +50,6 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({ activeTab, onNav
         ? 'bg-[#E8F7EF] text-[#047857] shadow-sm'
         : 'text-slate-600 hover:bg-[#F2FAF5] hover:text-[#076B3A]'
     }`;
-  const settingsGroupClass = `flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-xs font-semibold leading-5 transition-colors ${activeTab === 'account' || activeTab === 'settings' ? 'bg-[#E8F7EF] text-[#047857] shadow-sm' : 'text-slate-600 hover:bg-[#F2FAF5] hover:text-[#076B3A]'}`;
 
   return (
     <aside className="sticky top-0 hidden h-screen w-[258px] shrink-0 flex-col border-r border-slate-200 bg-white px-3 pb-3 pt-2 md:flex">
@@ -106,7 +105,6 @@ export const MobileSidebar: React.FC<MobileSidebarProps> = ({ activeTab, onNavig
         ? 'bg-gradient-to-br from-[#27C879] via-[#18B66A] to-[#0B9654] text-white shadow-sm'
         : 'text-slate-600 hover:bg-[#F2FAF5] hover:text-[#076B3A]'
     }`;
-  const settingsGroupClass = `flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold transition-colors ${activeTab === 'account' || activeTab === 'settings' ? 'bg-gradient-to-br from-[#27C879] via-[#18B66A] to-[#0B9654] text-white shadow-sm' : 'text-slate-600 hover:bg-[#F2FAF5] hover:text-[#076B3A]'}`;
 
   return (
     <>
