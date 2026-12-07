@@ -27,7 +27,7 @@ export const SchedulePage: React.FC = () => {
   const [saving, setSaving] = React.useState(false);
   const [error, setError] = React.useState('');
   const [showForm, setShowForm] = React.useState(false);
-  const [form, setForm] = React.useState({ hari: '1', jam_ke: '1', mulai: '07:15', selesai: '08:00', jenis: 'pembelajaran', kelas_id: '', guru_id: '', mapel_id: '', keterangan: '' });
+  const [form, setForm] = React.useState({ hari: '1', jam_ke: '1', mulai: '07:15', selesai: '08:00', jenis: 'pelajaran', kelas_id: '', guru_id: '', mapel_id: '', keterangan: '' });
   const isAdmin = currentUser?.role === 'super_admin';
 
   const load = React.useCallback(async () => {
@@ -62,14 +62,14 @@ export const SchedulePage: React.FC = () => {
 
   const save = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (!yearId || !form.kelas_id || !form.guru_id || !form.mapel_id) {
+    if (!yearId || !form.kelas_id || !form.guru_id || (form.jenis === 'pelajaran' && !form.mapel_id)) {
       setError('Pilih tahun ajaran aktif, kelas, guru, dan mata pelajaran terlebih dahulu.'); return;
     }
     setSaving(true); setError('');
     const payload = {
       tahun_ajaran_id: yearId, semester, hari: Number(form.hari), jam_ke: Number(form.jam_ke),
       mulai: form.mulai, selesai: form.selesai, jenis: form.jenis,
-      kelas_id: Number(form.kelas_id), guru_id: form.guru_id, mapel_id: Number(form.mapel_id),
+      kelas_id: Number(form.kelas_id), guru_id: form.guru_id, mapel_id: form.mapel_id ? Number(form.mapel_id) : null,
       keterangan: form.keterangan.trim(),
     };
     const { error: saveError } = await supabase.from('jadwal_pelajaran').insert(payload);
@@ -112,8 +112,8 @@ export const SchedulePage: React.FC = () => {
         <label className="text-xs font-bold text-slate-600">Selesai<input type="time" className={inputClass+' mt-1'} value={form.selesai} onChange={e=>setForm(v=>({...v,selesai:e.target.value}))}/></label>
         <label className="text-xs font-bold text-slate-600">Kelas<select required className={inputClass+' mt-1'} value={form.kelas_id} onChange={e=>setForm(v=>({...v,kelas_id:e.target.value}))}><option value="">Pilih kelas</option>{classes.map(x=><option key={x.id} value={x.id}>{x.nama}</option>)}</select></label>
         <label className="text-xs font-bold text-slate-600">Guru<select required className={inputClass+' mt-1'} value={form.guru_id} onChange={e=>setForm(v=>({...v,guru_id:e.target.value}))}><option value="">Pilih guru</option>{teachers.map(x=><option key={x.id} value={x.id}>{x.nama}</option>)}</select></label>
-        <label className="text-xs font-bold text-slate-600">Mata Pelajaran<select required className={inputClass+' mt-1'} value={form.mapel_id} onChange={e=>setForm(v=>({...v,mapel_id:e.target.value}))}><option value="">Pilih mapel</option>{subjects.map(x=><option key={x.id} value={x.id}>{x.nama}</option>)}</select></label>
-        <label className="text-xs font-bold text-slate-600">Jenis<select className={inputClass+' mt-1'} value={form.jenis} onChange={e=>setForm(v=>({...v,jenis:e.target.value}))}><option value="pembelajaran">Pembelajaran</option><option value="kegiatan">Kegiatan</option></select></label>
+        <label className="text-xs font-bold text-slate-600">Mata Pelajaran<select required={form.jenis === 'pelajaran'} className={inputClass+' mt-1'} value={form.mapel_id} onChange={e=>setForm(v=>({...v,mapel_id:e.target.value}))}><option value="">Pilih mapel</option>{subjects.map(x=><option key={x.id} value={x.id}>{x.nama}</option>)}</select></label>
+        <label className="text-xs font-bold text-slate-600">Jenis<select className={inputClass+' mt-1'} value={form.jenis} onChange={e=>setForm(v=>({...v,jenis:e.target.value}))}><option value="pelajaran">Pelajaran</option><option value="kegiatan">Kegiatan</option><option value="ibadah">Ibadah</option><option value="istirahat">Istirahat</option></select></label>
         <label className="text-xs font-bold text-slate-600 sm:col-span-2">Keterangan<input className={inputClass+' mt-1'} value={form.keterangan} onChange={e=>setForm(v=>({...v,keterangan:e.target.value}))} placeholder="Opsional"/></label>
         <button disabled={saving} className="rounded-xl bg-[#087F49] px-4 py-3 text-sm font-bold text-white disabled:opacity-50 sm:col-span-2">{saving?'Menyimpan…':'Simpan Jadwal'}</button>
       </form>}
@@ -151,7 +151,7 @@ export const EvaluationsPage: React.FC = () => {
   const { currentUser }=useAuth(); const isAdmin=currentUser?.role==='super_admin';
   const [items,setItems]=React.useState<Evaluation[]>([]); const [questions,setQuestions]=React.useState<string[]>(['']);
   const [title,setTitle]=React.useState(''); const [model,setModel]=React.useState<'pertanyaan'|'uraian'>('pertanyaan');
-  const [selected,setSelected]=React.useState<string|null>(null); const [error,setError]=React.useState(''); const [busy,setBusy]=React.useState(false);
+  const [activeSubmenu,setActiveSubmenu]=React.useState<'questions'|'evaluation'>('questions'); const [error,setError]=React.useState(''); const [busy,setBusy]=React.useState(false);
   const load=React.useCallback(async()=>{const {data,error}=await supabase.from('evaluasi').select('id,judul,model,status').order('dibuat_pada',{ascending:false});if(error)setError(error.message);else setItems((data||[]) as Evaluation[]);},[]);
   React.useEffect(()=>{void load();},[load]);
   const create=async(e:React.FormEvent)=>{e.preventDefault();if(!currentUser)return;setBusy(true);setError('');
@@ -163,8 +163,8 @@ export const EvaluationsPage: React.FC = () => {
   const publish=async(id:string)=>{const {error}=await supabase.from('evaluasi').update({status:'terbit',diterbitkan_pada:new Date().toISOString()}).eq('id',id);if(error)setError(error.message);else await load();};
   const archive=async(id:string)=>{const {error}=await supabase.from('evaluasi').update({status:'arsip'}).eq('id',id);if(error)setError(error.message);else await load();};
   return <div className="space-y-4">
-    <div className="flex flex-wrap gap-2"><span className="rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-800">Buat Pertanyaan</span><span className="rounded-full bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-600">Buat Evaluasi</span></div>
-    {isAdmin&&<form onSubmit={create} className="rounded-2xl border border-[#D5EADB] bg-white p-5 shadow-sm">
+    <div className="flex flex-wrap gap-2"><button type="button" onClick={()=>setActiveSubmenu('questions')} className={'rounded-full px-3 py-1.5 text-xs font-bold '+(activeSubmenu==='questions'?'bg-emerald-50 text-emerald-800':'bg-slate-100 text-slate-600')}>Buat Pertanyaan</button><button type="button" onClick={()=>setActiveSubmenu('evaluation')} className={'rounded-full px-3 py-1.5 text-xs font-bold '+(activeSubmenu==='evaluation'?'bg-emerald-50 text-emerald-800':'bg-slate-100 text-slate-600')}>Buat Evaluasi</button></div>
+    {isAdmin&&activeSubmenu==='questions'&&<form onSubmit={create} className="rounded-2xl border border-[#D5EADB] bg-white p-5 shadow-sm">
       <h2 className="font-extrabold text-slate-800">Buat Evaluasi Baru</h2><div className="mt-3 grid gap-3 sm:grid-cols-2">
         <label className="text-xs font-bold text-slate-600 sm:col-span-2">Judul<input required minLength={3} maxLength={160} className={inputClass+' mt-1'} value={title} onChange={e=>setTitle(e.target.value)} placeholder="Judul evaluasi"/></label>
         <label className="text-xs font-bold text-slate-600 sm:col-span-2">Jenis evaluasi<select className={inputClass+' mt-1'} value={model} onChange={e=>setModel(e.target.value as 'pertanyaan'|'uraian')}><option value="pertanyaan">Evaluasi dengan pertanyaan</option><option value="uraian">Evaluasi uraian (satu kolom)</option></select></label>
@@ -172,10 +172,10 @@ export const EvaluationsPage: React.FC = () => {
       </div><button disabled={busy} className="mt-4 rounded-xl bg-[#087F49] px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50">{busy?'Menyimpan…':'Simpan sebagai Draf'}</button>
     </form>}
     {error&&<p role="alert" className="rounded-xl bg-rose-50 p-3 text-xs text-rose-700">{error}</p>}
-    <section className="space-y-2">{items.map(item=><article key={item.id} className="rounded-2xl border border-slate-200 bg-white p-4">
+    {activeSubmenu==='evaluation'&&<section className="space-y-2">{items.map(item=><article key={item.id} className="rounded-2xl border border-slate-200 bg-white p-4">
       <div className="flex flex-wrap items-center justify-between gap-3"><div><h3 className="font-bold text-slate-800">{item.judul}</h3><p className="mt-1 text-xs text-slate-500">{item.model==='uraian'?'Evaluasi uraian':'Evaluasi pertanyaan'} · {item.status==='terbit'?'Terbit':item.status==='arsip'?'Arsip':'Draf'}</p></div>
       {isAdmin&&<div className="flex gap-2">{item.status==='draft'&&<button onClick={()=>void publish(item.id)} className="rounded-lg bg-emerald-600 px-3 py-2 text-xs font-bold text-white">Terbitkan</button>}{item.status==='terbit'&&<button onClick={()=>void archive(item.id)} className="rounded-lg bg-slate-100 px-3 py-2 text-xs font-bold text-slate-600">Arsipkan</button>}</div>}</div>
-    </article>)}{!items.length&&<p className="rounded-xl bg-white p-5 text-sm text-slate-500">Belum ada evaluasi.</p>}</section>
+    </article>)}{!items.length&&<p className="rounded-xl bg-white p-5 text-sm text-slate-500">Belum ada evaluasi.</p>}</section>}
   </div>;
 };
 
@@ -194,7 +194,7 @@ export const EvaluationPrompt: React.FC = () => {
     setLoading(false);
   },[currentUser?.uid]);
   React.useEffect(()=>{void refresh();},[refresh]);
-  const submit=async()=>{if(!pending||!currentUser)return;const payload=pending.model==='uraian'?{uraian:answer.uraian||''}:Object.fromEntries(pending.questions.map(q=>[q.id,answer[q.id]||'']));
+  const submit=async()=>{if(!pending||!currentUser)return;const payload: Record<string,string>=pending.model==='uraian'?{uraian:answer.uraian||''}:Object.fromEntries(pending.questions.map(q=>[q.id,answer[q.id]||'']));
     if(pending.model==='uraian'&&!String(payload.uraian||'').trim()){setError('Uraian wajib diisi.');return;}
     if(pending.model==='pertanyaan'&&pending.questions.some(q=>!String(answer[q.id]||'').trim())){setError('Jawab semua pertanyaan terlebih dahulu.');return;}
     const {error}=await supabase.from('evaluasi_jawaban').insert({evaluasi_id:pending.id,pengguna_id:currentUser.uid,jawaban:payload});
