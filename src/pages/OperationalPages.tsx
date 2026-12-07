@@ -14,11 +14,12 @@ type ScheduleRow = {
   guru?: { nama_lengkap: string } | null;
 };
 type Option = { id: number | string; nama: string };
+type TeacherOption = { id: string; nama_lengkap: string };
 
 export const SchedulePage: React.FC = () => {
   const { currentUser } = useAuth();
   const [rows, setRows] = React.useState<ScheduleRow[]>([]);
-  const [teachers, setTeachers] = React.useState<Option[]>([]);
+  const [teachers, setTeachers] = React.useState<TeacherOption[]>([]);
   const [classes, setClasses] = React.useState<Option[]>([]);
   const [subjects, setSubjects] = React.useState<Option[]>([]);
   const [yearId, setYearId] = React.useState<number | null>(null);
@@ -46,7 +47,7 @@ export const SchedulePage: React.FC = () => {
     setYearId(activeYear);
     setClasses((classRes.data || []) as Option[]);
     setSubjects((subjectRes.data || []) as Option[]);
-    setTeachers((teacherRes.data || []) as Option[]);
+    setTeachers((teacherRes.data || []) as TeacherOption[]);
     if (activeYear) {
       const { data, error: scheduleError } = await supabase.from('jadwal_pelajaran')
         .select('id,hari,jam_ke,mulai,selesai,jenis,keterangan,kelas_id,guru_id,mapel_id,kelas(nama),mapel(nama),guru:tenaga_pendidik(nama_lengkap)')
@@ -111,7 +112,7 @@ export const SchedulePage: React.FC = () => {
         <label className="text-xs font-bold text-slate-600">Mulai<input type="time" className={inputClass+' mt-1'} value={form.mulai} onChange={e=>setForm(v=>({...v,mulai:e.target.value}))}/></label>
         <label className="text-xs font-bold text-slate-600">Selesai<input type="time" className={inputClass+' mt-1'} value={form.selesai} onChange={e=>setForm(v=>({...v,selesai:e.target.value}))}/></label>
         <label className="text-xs font-bold text-slate-600">Kelas<select required className={inputClass+' mt-1'} value={form.kelas_id} onChange={e=>setForm(v=>({...v,kelas_id:e.target.value}))}><option value="">Pilih kelas</option>{classes.map(x=><option key={x.id} value={x.id}>{x.nama}</option>)}</select></label>
-        <label className="text-xs font-bold text-slate-600">Guru<select required className={inputClass+' mt-1'} value={form.guru_id} onChange={e=>setForm(v=>({...v,guru_id:e.target.value}))}><option value="">Pilih guru</option>{teachers.map(x=><option key={x.id} value={x.id}>{x.nama}</option>)}</select></label>
+        <label className="text-xs font-bold text-slate-600">Guru<select required className={inputClass+' mt-1'} value={form.guru_id} onChange={e=>setForm(v=>({...v,guru_id:e.target.value}))}><option value="">Pilih guru</option>{teachers.map(x=><option key={x.id} value={x.id}>{x.nama_lengkap}</option>)}</select></label>
         <label className="text-xs font-bold text-slate-600">Mata Pelajaran<select required={form.jenis === 'pelajaran'} className={inputClass+' mt-1'} value={form.mapel_id} onChange={e=>setForm(v=>({...v,mapel_id:e.target.value}))}><option value="">Pilih mapel</option>{subjects.map(x=><option key={x.id} value={x.id}>{x.nama}</option>)}</select></label>
         <label className="text-xs font-bold text-slate-600">Jenis<select className={inputClass+' mt-1'} value={form.jenis} onChange={e=>setForm(v=>({...v,jenis:e.target.value}))}><option value="pelajaran">Pelajaran</option><option value="kegiatan">Kegiatan</option><option value="ibadah">Ibadah</option><option value="istirahat">Istirahat</option></select></label>
         <label className="text-xs font-bold text-slate-600 sm:col-span-2">Keterangan<input className={inputClass+' mt-1'} value={form.keterangan} onChange={e=>setForm(v=>({...v,keterangan:e.target.value}))} placeholder="Opsional"/></label>
