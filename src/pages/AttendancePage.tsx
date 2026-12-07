@@ -26,9 +26,16 @@ export const AttendancePage: React.FC<{ onDirtyChange?: (dirty: boolean) => void
     () => students.filter((s) => getClassLevel(s.className) === getClassLevel(selectedClass) && s.status === 'Aktif'),
     [students, selectedClass]
   );
-  const regularClassStudents = useMemo(() => allClassStudents.filter((student) => !student.isTahfiz), [allClassStudents]);
-  const tahfizStudents = useMemo(() => allClassStudents.filter((student) => student.isTahfiz), [allClassStudents]);
-  const classStudents = showTahfiz ? allClassStudents : regularClassStudents;
+  const regularClassStudents = useMemo(
+    () => allClassStudents.filter((student) => !student.isTahfiz).sort((a, b) => a.name.localeCompare(b.name, 'id')),
+    [allClassStudents]
+  );
+  const tahfizStudents = useMemo(
+    () => allClassStudents.filter((student) => student.isTahfiz).sort((a, b) => a.name.localeCompare(b.name, 'id')),
+    [allClassStudents]
+  );
+  // Render two independently sorted groups; never alphabetize Tahfiz together with active students.
+  const classStudents = showTahfiz ? [...regularClassStudents, ...tahfizStudents] : regularClassStudents;
   React.useEffect(() => { setShowTahfiz(false); }, [selectedClass]);
 
   // Existing attendance record for selected class & date
@@ -345,6 +352,13 @@ export const AttendancePage: React.FC<{ onDirtyChange?: (dirty: boolean) => void
                   Alpa: 'bg-rose-600 text-white border-rose-600',
                 };
                 return (
+                  <React.Fragment key={student.id}>
+                  {showTahfiz && idx === regularClassStudents.length && <div className="px-3 pb-3 md:hidden">
+                    <button type="button" aria-expanded="true" onClick={() => setShowTahfiz(false)} className="flex w-full items-center justify-between rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 shadow-sm transition-colors hover:bg-slate-50">
+                      <span>Sembunyikan Siswa Tahfiz</span>
+                      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5 shrink-0 rotate-180"><path d="m6 9 6 6 6-6" /></svg>
+                    </button>
+                  </div>}
                   <article key={student.id} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm space-y-3">
                     <div className="flex items-start gap-3">
                       <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-sm font-bold text-[#076B3A]">
@@ -381,11 +395,12 @@ export const AttendancePage: React.FC<{ onDirtyChange?: (dirty: boolean) => void
                       className="w-full min-h-11 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 placeholder:text-slate-400 focus:outline-none focus:border-[#076B3A] focus:ring-2 focus:ring-emerald-50"
                     />
                   </article>
+                  </React.Fragment>
                 );
               })
             )}
           </div>
-          {tahfizStudents.length > 0 && (
+          {tahfizStudents.length > 0 && !showTahfiz && (
             <div className="px-3 pb-3 md:hidden">
               <button
                 type="button"
@@ -434,6 +449,8 @@ export const AttendancePage: React.FC<{ onDirtyChange?: (dirty: boolean) => void
                   classStudents.map((student, idx) => {
                     const status = currentStatuses[student.id] || 'Hadir';
                     return (
+                      <React.Fragment key={student.id}>
+                        {showTahfiz && idx === regularClassStudents.length && <tr><td colSpan={6} className="px-4 py-3"><button type="button" aria-expanded="true" onClick={() => setShowTahfiz(false)} className="flex w-full items-center justify-between rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 shadow-sm transition-colors hover:bg-slate-50"><span>Sembunyikan Siswa Tahfiz</span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5 shrink-0 rotate-180"><path d="m6 9 6 6 6-6" /></svg></button></td></tr>}
                       <tr key={student.id} className="hover:bg-slate-50/80 transition-colors">
                         <td className="py-3 px-4 text-center font-medium text-slate-400">
                           {idx + 1}
@@ -500,13 +517,14 @@ export const AttendancePage: React.FC<{ onDirtyChange?: (dirty: boolean) => void
                           />
                         </td>
                       </tr>
+                      </React.Fragment>
                     );
                   })
                 )}
               </tbody>
             </table>
           </div>
-          {tahfizStudents.length > 0 && (
+          {tahfizStudents.length > 0 && !showTahfiz && (
             <div className="hidden px-4 pb-3 md:block">
               <button
                 type="button"
