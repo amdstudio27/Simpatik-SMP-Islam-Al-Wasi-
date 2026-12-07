@@ -7,7 +7,7 @@ import { studentNisnHash } from '../lib/studentLookup';
 import { db, auth } from '../firebase/config';
 import { useData } from '../context/DataContext';
 import { useAuth } from '../context/AuthContext';
-import { Teacher } from '../types';
+import { Student, Teacher } from '../types';
 import { ensureGoogleFormsAccess, readGoogleForm, type ImportedGoogleQuestion } from '../lib/googleForms';
 import { deleteOfflineRecord, saveOfflineRecord } from '../lib/examOffline';
 import { GOOGLE_FORMS_CLIENT_ID } from '../lib/googleFormsConfig';
