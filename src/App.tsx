@@ -145,11 +145,21 @@ function AppContent() {
 
   if (loading) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-[#f8fbf9]">
-        <div className="text-center">
-          <div className="mx-auto mb-4 h-10 w-10 animate-spin rounded-full border-4 border-emerald-100 border-t-emerald-700" />
-          <p className="text-sm font-medium text-slate-500">SIMPATIK sedang dipersiapkan…</p>
-        </div>
+      <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-gradient-to-br from-[#F4FBF6] via-white to-[#E7F7EE] px-6">
+        <div aria-hidden="true" className="pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full bg-emerald-100/70 blur-3xl" />
+        <div aria-hidden="true" className="pointer-events-none absolute -bottom-28 -right-20 h-80 w-80 rounded-full bg-teal-100/60 blur-3xl" />
+        <section className="relative z-10 flex w-full max-w-sm flex-col items-center text-center">
+          <div className="mb-5 flex h-36 w-36 items-center justify-center sm:h-44 sm:w-44">
+            <img src={`${import.meta.env.BASE_URL}logo-alwasi.png`} alt="Logo SMP Islam Al-Wasi’" className="h-full w-full object-contain" />
+          </div>
+          <p className="text-[10px] font-extrabold uppercase tracking-[0.24em] text-[#087F49]">SMP ISLAM AL-WASI’</p>
+          <h1 className="mt-2 text-3xl font-black tracking-[0.08em] text-[#075B3A]">SIMPATIK</h1>
+          <p className="mt-2 text-xs font-medium text-slate-500">Sistem Informasi Manajemen Pendidikan</p>
+          <div className="mt-8 h-1.5 w-36 overflow-hidden rounded-full bg-emerald-100">
+            <div className="h-full w-1/2 animate-pulse rounded-full bg-gradient-to-r from-[#087F49] to-[#35B98A]" />
+          </div>
+          <p className="mt-3 text-xs font-semibold text-[#087F49]">Menyiapkan ruang kerja Anda…</p>
+        </section>
       </main>
     );
   }
