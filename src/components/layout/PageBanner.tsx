@@ -7,6 +7,10 @@ import {
 import { NavTab } from './Sidebar';
 
 const pageDetails: Record<NavTab, { title: string; description: string; icon: React.ElementType }> = {
+  'school-profile': { title: 'Profil Sekolah', description: 'Identitas dan informasi SMP Islam Al-Wasi’', icon: School },
+  'school-programs': { title: 'Program Sekolah', description: 'Program unggulan dan kegiatan sekolah', icon: BookOpen },
+  complaints: { title: 'Pengaduan', description: 'Sampaikan laporan kepada pengelola SIMPATIK', icon: ClipboardPenLine },
+  evaluations: { title: 'Evaluasi', description: 'Evaluasi dan umpan balik seluruh pengguna', icon: ClipboardCheck },
   dashboard: { title: 'Beranda', description: 'Pusat informasi dan aktivitas sekolah', icon: Home },
   administrasi: { title: 'Administrasi', description: 'Pencetakan dokumen dan kartu peserta didik', icon: Printer },
   announcements: { title: 'Pengumuman', description: 'Informasi resmi untuk guru, pegawai, dan siswa', icon: Megaphone },
@@ -25,7 +29,7 @@ const pageDetails: Record<NavTab, { title: string; description: string; icon: Re
   master: { title: 'Master Data', description: 'Pengelolaan data guru dan siswa sekolah', icon: Users },
   ils: { title: 'ILS', description: 'Informasi dan layanan ILS SMP Islam Al-Wasi’', icon: Sparkles },
   homeroom: { title: 'Guru Wali', description: 'Ruang kerja dan pendampingan Guru Wali', icon: UserRound },
-  schedule: { title: 'Jadwal', description: 'Jadwal kegiatan dan pembelajaran sekolah', icon: CalendarDays },
+  schedule: { title: 'Jadwal Pintar', description: 'Jadwal mengajar dan jadwal pelajaran mingguan', icon: CalendarDays },
   more: { title: 'Layanan Simpatik', description: 'Akses layanan tambahan SIMPATIK SMP Islam Al-Wasi’', icon: MoreHorizontal },
 };
 

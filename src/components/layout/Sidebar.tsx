@@ -1,15 +1,14 @@
 import React from 'react';
 import { useAuth } from '../../context/AuthContext';
 import {
-  Home, UserRound, GraduationCap, BookOpen, Printer,
-  Users, NotebookPen,
-  FileText, LogOut, CalendarDays, MoreHorizontal, X, Settings
+  Home, UserRound, GraduationCap, BookOpen, Printer, MessageSquare, ClipboardList,
+  Users, NotebookPen, FileText, LogOut, CalendarDays, MoreHorizontal, X, Settings
 } from 'lucide-react';
 
 export type NavTab =
   | 'dashboard' | 'attendance' | 'journal'
   | 'assessment' | 'exams' | 'grades' | 'master' | 'reports'
-  | 'settings' | 'account' | 'classes' | 'subjects' | 'ils' | 'homeroom' | 'schedule' | 'more' | 'announcements' | 'administrasi' | 'google-form-exams' | 'spmb';
+  | 'settings' | 'account' | 'classes' | 'subjects' | 'ils' | 'homeroom' | 'schedule' | 'more' | 'announcements' | 'administrasi' | 'google-form-exams' | 'spmb' | 'school-profile' | 'school-programs' | 'complaints' | 'evaluations';
 
 interface SidebarProps {
   activeTab: NavTab;
@@ -27,14 +26,15 @@ interface DesktopSidebarProps {
 
 const primaryItems: { tab: NavTab; label: string; icon: React.ElementType }[] = [
   { tab: 'dashboard', label: 'Beranda', icon: Home },
-  { tab: 'administrasi', label: 'Administrasi', icon: Printer },
-  { tab: 'classes', label: 'Kelas', icon: GraduationCap },
-  { tab: 'subjects', label: 'Mapel', icon: BookOpen },
-  { tab: 'homeroom', label: 'Guru Wali', icon: UserRound },
+  { tab: 'school-profile', label: 'Profil Sekolah', icon: GraduationCap },
+  { tab: 'school-programs', label: 'Program Sekolah', icon: BookOpen },
   { tab: 'more', label: 'Layanan Simpatik', icon: MoreHorizontal },
+  { tab: 'complaints', label: 'Pengaduan', icon: MessageSquare },
+  { tab: 'evaluations', label: 'Evaluasi', icon: ClipboardList },
 ];
 
 const academicItems: { tab: NavTab; label: string; icon: React.ElementType }[] = [
+  { tab: 'homeroom', label: 'Guru Wali', icon: UserRound },
   { tab: 'attendance', label: 'Presensi Siswa', icon: Users },
   { tab: 'journal', label: 'Jurnal', icon: NotebookPen },
   { tab: 'exams', label: 'Ujian', icon: FileText },

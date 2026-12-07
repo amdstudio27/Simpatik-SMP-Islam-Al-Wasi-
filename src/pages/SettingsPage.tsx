@@ -5,7 +5,7 @@ import { initialSchoolSetting } from '../data/initialData';
 import { useAuth } from '../context/AuthContext';
 import { StaffRoleManager } from '../components/settings/StaffRoleManager';
 
-export const SettingsPage: React.FC = () => {
+export const SettingsPage: React.FC<{ section?: 'profile' | 'programs' }> = ({ section = 'profile' }) => {
   const { settings, extracurriculars } = useData();
   const { currentUser } = useAuth();
   const [assignedPrincipal, setAssignedPrincipal] = React.useState('');
@@ -24,7 +24,7 @@ export const SettingsPage: React.FC = () => {
 
   return (
     <div className="mx-auto max-w-5xl space-y-5 pb-6">
-      <section className="overflow-hidden rounded-3xl border border-[#D5EADB] bg-white shadow-sm">
+      {section === 'profile' && (<>      <section className="overflow-hidden rounded-3xl border border-[#D5EADB] bg-white shadow-sm">
         <div className="relative overflow-hidden bg-gradient-to-br from-[#087F49] via-[#0B8F4D] to-[#075B38] px-6 py-8 text-white sm:px-8 sm:py-10">
           <div className="absolute -right-10 -top-14 h-48 w-48 rounded-full border-[24px] border-white/10" />
           <div className="relative z-10 flex items-center gap-4">
@@ -61,40 +61,21 @@ export const SettingsPage: React.FC = () => {
           )}
         </div>
       </section>
+      </>)}
 
-      <section className="grid gap-4 md:grid-cols-2">
-        <article className="rounded-2xl border border-[#D5EADB] bg-white p-5 shadow-sm">
-          <div className="mb-3 flex items-center gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#E3F7EC] text-[#087F49]"><Sparkles size={20}/></span>
-            <h3 className="text-base font-extrabold text-slate-800">Visi Sekolah</h3>
-          </div>
-          <p className="text-sm leading-7 text-slate-700">Qurani, Ramah Anak dan Berkarakter.</p>
-        </article>
-        <article className="rounded-2xl border border-[#D5EADB] bg-white p-5 shadow-sm">
-          <div className="mb-3 flex items-center gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#E3F7EC] text-[#087F49]"><HeartHandshake size={20}/></span>
-            <h3 className="text-base font-extrabold text-slate-800">Misi Sekolah</h3>
-          </div>
-          <p className="text-sm leading-6 text-slate-500">Rumusan misi resmi sekolah belum dicantumkan.</p>
-        </article>
-        <article className="rounded-2xl border border-[#D5EADB] bg-white p-5 shadow-sm">
-          <div className="mb-3 flex items-center gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#E3F7EC] text-[#087F49]"><Target size={20}/></span>
-            <h3 className="text-base font-extrabold text-slate-800">Tujuan Sekolah</h3>
-          </div>
-          <p className="text-sm leading-6 text-slate-500">Tujuan resmi sekolah belum dicantumkan.</p>
-        </article>
-        <article className="rounded-2xl border border-[#D5EADB] bg-white p-5 shadow-sm">
-          <div className="mb-3 flex items-center gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#E3F7EC] text-[#087F49]"><BookOpen size={20}/></span>
-            <h3 className="text-base font-extrabold text-slate-800">Program Sekolah</h3>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {programs.map((program) => <span key={program} className="rounded-full bg-[#F0F9F3] px-3 py-1.5 text-xs font-semibold text-[#087F49]">{program}</span>)}
-          </div>
-        </article>
-      </section>
-      {currentUser?.role === 'super_admin' && <StaffRoleManager onPrincipalNameChange={setAssignedPrincipal} />}
+      {section === 'profile' ? (
+        <section className="grid gap-4 md:grid-cols-2">
+          <article className="rounded-2xl border border-[#D5EADB] bg-white p-5 shadow-sm"><div className="mb-3 flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#E3F7EC] text-[#087F49]"><Sparkles size={20}/></span><h3 className="text-base font-extrabold text-slate-800">Visi Sekolah</h3></div><p className="text-sm leading-7 text-slate-700">Qurani, Ramah Anak dan Berkarakter.</p></article>
+          <article className="rounded-2xl border border-[#D5EADB] bg-white p-5 shadow-sm"><div className="mb-3 flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#E3F7EC] text-[#087F49]"><HeartHandshake size={20}/></span><h3 className="text-base font-extrabold text-slate-800">Misi Sekolah</h3></div><p className="text-sm leading-6 text-slate-500">Rumusan misi resmi sekolah belum dicantumkan.</p></article>
+          <article className="rounded-2xl border border-[#D5EADB] bg-white p-5 shadow-sm"><div className="mb-3 flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#E3F7EC] text-[#087F49]"><Target size={20}/></span><h3 className="text-base font-extrabold text-slate-800">Tujuan Sekolah</h3></div><p className="text-sm leading-6 text-slate-500">Tujuan resmi sekolah belum dicantumkan.</p></article>
+        </section>
+      ) : (
+        <section className="rounded-2xl border border-[#D5EADB] bg-white p-5 shadow-sm">
+          <div className="mb-3 flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#E3F7EC] text-[#087F49]"><BookOpen size={20}/></span><h3 className="text-base font-extrabold text-slate-800">Program Sekolah</h3></div>
+          <div className="flex flex-wrap gap-2">{programs.map((program) => <span key={program} className="rounded-full bg-[#F0F9F3] px-3 py-1.5 text-xs font-semibold text-[#087F49]">{program}</span>)}</div>
+        </section>
+      )}
+      {section === 'profile' && currentUser?.role === 'super_admin' && <StaffRoleManager onPrincipalNameChange={setAssignedPrincipal} />}
     </div>
   );
 };
