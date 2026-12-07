@@ -157,7 +157,7 @@ export const HomeTopBar: React.FC<HomeTopBarProps> = ({ activeTab, onNavigate, o
           <span className="min-w-0 truncate text-xs font-bold text-slate-800 sm:text-sm">{profileName}</span>
         </div>
         {activeTab === 'dashboard' && <button type="button" onClick={() => { setMobileSearchOpen(open => !open); setSearch(''); }} aria-label="Cari seluruh SIMPATIK" title="Cari" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-transparent text-[#087F49] transition-colors hover:text-[#045F4E] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087F49]"><Search size={19} strokeWidth={2}/></button>}
-        <button type="button" onClick={() => window.alert('Belum ada notifikasi baru.')} aria-label="Notifikasi" title="Notifikasi" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-transparent text-[#087F49] transition-colors hover:text-[#045F4E] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087F49]"><Megaphone size={20} strokeWidth={2}/></button>
+        <button type="button" onClick={() => onNavigate('announcements')} aria-label="Pengumuman" title="Pengumuman" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-transparent text-[#087F49] transition-colors hover:text-[#045F4E] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087F49]"><Megaphone size={20} strokeWidth={2}/></button>
       </div>
       {activeTab === 'dashboard' && mobileSearchOpen && <div className="relative lg:hidden">{searchPanel(true)}</div>}
     </header>
