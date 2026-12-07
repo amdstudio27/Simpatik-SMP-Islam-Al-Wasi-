@@ -3,6 +3,7 @@ import { Megaphone, LogOut, Menu, RefreshCw, Search, X, Users, GraduationCap, Bo
 import { NavTab } from './Sidebar';
 import { useAuth } from '../../context/AuthContext';
 import { useData } from '../../context/DataContext';
+import { getSubjectCode } from '../../data/subjects';
 
 interface HomeTopBarProps {
   activeTab: NavTab;
@@ -35,7 +36,7 @@ const serviceResults: SearchResult[] = [
   { id: 'homeroom', title: 'Guru Wali', detail: 'Layanan guru wali kelas', category: 'Layanan', tab: 'homeroom', icon: Users },
   { id: 'schedule', title: 'Jadwal', detail: 'Jadwal kegiatan dan pembelajaran', category: 'Layanan', tab: 'schedule', icon: ClipboardList },
   { id: 'reports', title: 'Laporan', detail: 'Laporan kegiatan sekolah', category: 'Layanan', tab: 'reports', icon: ClipboardList },
-  { id: 'more', title: 'Layanan Lainnya', detail: 'Layanan tambahan SIMPATIK', category: 'Layanan', tab: 'more', icon: Layers },
+  { id: 'more', title: 'Portal Layanan', detail: 'Akses portal dan layanan tambahan SIMPATIK', category: 'Layanan', tab: 'more', icon: Layers },
 ];
 
 const normalize = (value: unknown) => String(value ?? '').toLocaleLowerCase('id-ID').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
@@ -73,7 +74,7 @@ export const HomeTopBar: React.FC<HomeTopBarProps> = ({ activeTab, onNavigate, o
       }
     });
     subjects.forEach((subject, index) => {
-      if (matches(query, [subject])) found.push({ id: 'subject-' + index, title: subject, detail: 'Mata pelajaran', category: 'Mapel', tab: 'subjects', icon: BookOpen });
+      if (matches(query, [subject])) found.push({ id: 'subject-' + index, title: `${getSubjectCode(subject)}. ${subject}`, detail: 'Mata pelajaran', category: 'Mapel', tab: 'subjects', icon: BookOpen });
     });
     classes.forEach((className, index) => {
       if (matches(query, [className])) found.push({ id: 'class-' + index, title: className, detail: 'Data kelas', category: 'Kelas', tab: 'classes', icon: GraduationCap });
