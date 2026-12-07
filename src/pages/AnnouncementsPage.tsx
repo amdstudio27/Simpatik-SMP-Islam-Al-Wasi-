@@ -72,9 +72,11 @@ export const AnnouncementsPage: React.FC<{ audience?: 'staf' | 'siswa' }> = ({ a
 
   const toggleAudience = (value: Audience) => {
     setForm(current => {
-      const next = current.sasaran.includes(value)
-        ? current.sasaran.filter(item => item !== value)
-        : [...current.sasaran.filter(item => item !== 'semua'), value];
+      const next = value === 'semua'
+        ? ['semua']
+        : current.sasaran.includes(value)
+          ? current.sasaran.filter(item => item !== value)
+          : [...current.sasaran.filter(item => item !== 'semua'), value];
       return { ...current, sasaran: next.length ? next : ['semua'] };
     });
   };
