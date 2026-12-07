@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Megaphone, Plus, Pencil, Archive, Send, X, CalendarDays, Users } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { supabase } from '../lib/supabase';
+import { publicSupabase, supabase } from '../lib/supabase';
 
 type Audience = 'semua' | 'staf' | 'siswa';
 type Announcement = {
@@ -40,7 +40,7 @@ export const AnnouncementsPage: React.FC<{ audience?: 'staf' | 'siswa' }> = ({ a
   const load = useCallback(async () => {
     setLoading(true);
     setError('');
-    let query = supabase.from('pengumuman').select('*').order('dibuat_pada', { ascending: false });
+    // Isolate student reads from any staff Supabase session in the same browser.\n    const client = audience === 'siswa' ? publicSupabase : supabase;\n    let query = client.from('pengumuman').select('*').order('dibuat_pada', { ascending: false });
     if (audience === 'siswa') {
       query = query.overlaps('sasaran', ['semua', 'siswa']).eq('status', 'terbit');
     } else if (!canManage) {
