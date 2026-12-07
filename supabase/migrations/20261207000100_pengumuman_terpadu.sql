@@ -23,17 +23,19 @@ alter table public.pengumuman enable row level security;
 grant select on public.pengumuman to anon, authenticated;
 grant insert, update, delete on public.pengumuman to authenticated;
 
-create policy "pengumuman dapat dibaca sesuai sasaran"
-on public.pengumuman for select to anon, authenticated
+create policy "siswa baca pengumuman terbit"
+on public.pengumuman for select to anon
 using (
-  (
-    status = 'terbit'
-    and diterbitkan_pada is not null
-    and diterbitkan_pada <= now()
-    and (kedaluwarsa_pada is null or kedaluwarsa_pada > now())
-    and (sasaran && array['semua','siswa']::text[])
-  )
-  or
+  status = 'terbit'
+  and diterbitkan_pada is not null
+  and diterbitkan_pada <= now()
+  and (kedaluwarsa_pada is null or kedaluwarsa_pada > now())
+  and (sasaran && array['semua','siswa']::text[])
+);
+
+create policy "staf baca pengumuman sesuai sasaran"
+on public.pengumuman for select to authenticated
+using (
   (
     (select private.is_staf())
     and (
@@ -44,6 +46,14 @@ using (
        and (sasaran && array['semua','staf']::text[]))
       or (select private.peran_saya()) in ('admin','operator')
     )
+  )
+  or
+  (
+    status = 'terbit'
+    and diterbitkan_pada is not null
+    and diterbitkan_pada <= now()
+    and (kedaluwarsa_pada is null or kedaluwarsa_pada > now())
+    and (sasaran && array['semua','siswa']::text[])
   )
 );
 
