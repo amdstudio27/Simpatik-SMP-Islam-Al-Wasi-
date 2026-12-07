@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Megaphone, Plus, Pencil, Archive, Send, X, CalendarDays, Users } from 'lucide-react';
+import { Megaphone, Plus, Pencil, Archive, Send, X, CalendarDays, Users, RefreshCw } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { publicSupabase, supabase } from '../lib/supabase';
 
@@ -55,6 +55,21 @@ export const AnnouncementsPage: React.FC<{ audience?: 'staf' | 'siswa' }> = ({ a
   }, [audience, canManage]);
 
   useEffect(() => { void load(); }, [load]);
+
+  // Student PWAs may stay open while staff publish a new announcement.
+  // Refresh the list whenever the student returns to the app.
+  useEffect(() => {
+    if (audience !== 'siswa') return;
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === 'visible') void load();
+    };
+    window.addEventListener('focus', refreshWhenVisible);
+    document.addEventListener('visibilitychange', refreshWhenVisible);
+    return () => {
+      window.removeEventListener('focus', refreshWhenVisible);
+      document.removeEventListener('visibilitychange', refreshWhenVisible);
+    };
+  }, [audience, load]);
 
   const openNew = () => {
     setEditing(null);
@@ -120,6 +135,7 @@ export const AnnouncementsPage: React.FC<{ audience?: 'staf' | 'siswa' }> = ({ a
     <div className="space-y-4 pb-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div><p className="text-sm text-slate-500">{audience === 'siswa' ? 'Informasi resmi untuk peserta didik' : 'Informasi resmi sekolah untuk guru dan pegawai'}</p></div>
+        {audience === 'siswa' && <button type="button" onClick={() => void load()} disabled={loading} className="inline-flex items-center gap-2 rounded-xl border border-[#D9EEE2] bg-white px-3 py-2 text-xs font-bold text-[#087F49] disabled:opacity-50" aria-label="Muat ulang pengumuman"><RefreshCw size={15} className={loading ? 'animate-spin' : ''}/> Muat ulang</button>}
         {canManage && audience !== 'siswa' && <button type="button" onClick={openNew} className="inline-flex items-center gap-2 rounded-xl bg-[#087F49] px-4 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-[#06683B]"><Plus size={17}/> Buat Pengumuman</button>}
       </div>
 

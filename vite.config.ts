@@ -15,7 +15,7 @@ export default defineConfig(() => {
         manifest: false,
         includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'icon.svg'],
         workbox: {
-          cacheId: 'simpatik-main-icons-v2',
+          cacheId: 'simpatik-main-icons-v3',
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
           globPatterns: ['**/*.{js,css,html,ico,png,svg,webmanifest,woff,woff2}'],
           navigateFallbackDenylist: [/\/students?(?:\/|$)/],
