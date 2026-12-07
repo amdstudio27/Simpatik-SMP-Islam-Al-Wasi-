@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import {
-  Home, Users, NotebookPen, UserRound, FileText, GraduationCap, ArrowLeft, MoreHorizontal
+  Home, Users, NotebookPen, UserRound, GraduationCap, ArrowLeft, MoreHorizontal
 } from 'lucide-react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { DataProvider } from './context/DataContext';
