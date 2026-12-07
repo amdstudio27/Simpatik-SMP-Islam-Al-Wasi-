@@ -26,6 +26,7 @@ export const AttendancePage: React.FC<{ onDirtyChange?: (dirty: boolean) => void
   const regularClassStudents = useMemo(() => allClassStudents.filter((student) => !student.isTahfiz), [allClassStudents]);
   const tahfizStudents = useMemo(() => allClassStudents.filter((student) => student.isTahfiz), [allClassStudents]);
   const classStudents = showTahfiz ? allClassStudents : regularClassStudents;
+  React.useEffect(() => { setShowTahfiz(false); }, [selectedClass]);
 
   // Existing attendance record for selected class & date
   const existingRecord = attendances.find(
