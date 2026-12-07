@@ -1,13 +1,29 @@
 import { createClient } from '@supabase/supabase-js';
 
+const SUPABASE_URL = 'https://kionzmyjgcjxbzuxacfp.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_PwXclKB1-hZ6i03NEjBRmQ_JhCPSEbt';
+
 export const supabase = createClient(
-  'https://kionzmyjgcjxbzuxacfp.supabase.co',
-  'sb_publishable_PwXclKB1-hZ6i03NEjBRmQ_JhCPSEbt',
+  SUPABASE_URL,
+  SUPABASE_PUBLISHABLE_KEY,
   {
     auth: {
       persistSession: true,
       autoRefreshToken: true,
       detectSessionInUrl: true,
+    },
+  },
+);
+
+// Student-facing public reads must not inherit a staff login session.
+export const publicSupabase = createClient(
+  SUPABASE_URL,
+  SUPABASE_PUBLISHABLE_KEY,
+  {
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
     },
   },
 );
