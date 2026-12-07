@@ -76,7 +76,7 @@ for insert to authenticated with check (
 );
 
 revoke all on table public.pengaduan_staf, public.evaluasi, public.evaluasi_pertanyaan, public.evaluasi_jawaban from anon;
-revoke truncate on table public.pengaduan_staf, public.evaluasi, public.evaluasi_pertanyaan, public.evaluasi_jawaban from authenticated;
+revoke all on table public.pengaduan_staf, public.evaluasi, public.evaluasi_pertanyaan, public.evaluasi_jawaban from authenticated;
 grant select, insert, update on table public.pengaduan_staf to authenticated;
 grant select, insert, update, delete on table public.evaluasi to authenticated;
 grant select, insert, update, delete on table public.evaluasi_pertanyaan to authenticated;
