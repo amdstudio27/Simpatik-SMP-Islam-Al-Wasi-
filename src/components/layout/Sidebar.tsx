@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import {
-  Home, UserRound, GraduationCap, BookOpen, Printer, MessageSquare, ClipboardList,
-  Users, NotebookPen, FileText, LogOut, CalendarDays, MoreHorizontal, X, Settings
+  Home, UserRound, GraduationCap, Printer, MessageSquare, ClipboardList,
+  Users, NotebookPen, FileText, LogOut, CalendarDays, MoreHorizontal, X,
+  Settings, BookOpen, ChevronDown
 } from 'lucide-react';
 
 export type NavTab =
@@ -25,12 +26,10 @@ interface DesktopSidebarProps {
 }
 
 const primaryItems: { tab: NavTab; label: string; icon: React.ElementType }[] = [
-  { tab: 'dashboard', label: 'Beranda', icon: Home },
+  { tab: 'dashboard', label: 'Home', icon: Home },
   { tab: 'school-profile', label: 'Profil Sekolah', icon: GraduationCap },
-  { tab: 'school-programs', label: 'Program Sekolah', icon: BookOpen },
-  { tab: 'more', label: 'Layanan Simpatik', icon: MoreHorizontal },
-  { tab: 'complaints', label: 'Pengaduan', icon: MessageSquare },
-  { tab: 'evaluations', label: 'Evaluasi', icon: ClipboardList },
+  { tab: 'administrasi', label: 'Administrasi', icon: Printer },
+  { tab: 'more', label: 'Portal Layanan', icon: MoreHorizontal },
 ];
 
 const academicItems: { tab: NavTab; label: string; icon: React.ElementType }[] = [
@@ -39,17 +38,33 @@ const academicItems: { tab: NavTab; label: string; icon: React.ElementType }[] =
   { tab: 'journal', label: 'Jurnal', icon: NotebookPen },
   { tab: 'exams', label: 'Ujian', icon: FileText },
   { tab: 'schedule', label: 'Jadwal', icon: CalendarDays },
-  { tab: 'reports', label: 'Laporan', icon: FileText },
 ];
 
+const serviceItems: { tab: NavTab; label: string; icon: React.ElementType }[] = [
+  { tab: 'complaints', label: 'Pengaduan', icon: MessageSquare },
+  { tab: 'evaluations', label: 'Evaluasi', icon: ClipboardList },
+];
+
+const academicTabs = academicItems.map((item) => item.tab);
+const serviceTabs = serviceItems.map((item) => item.tab);
+
 export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({ activeTab, onNavigate }) => {
-  const { currentUser } = useAuth();
+  const { currentUser, firebaseUser, logout } = useAuth();
   const canManageMasterData = ['super_admin', 'operator'].includes(currentUser?.role || '');
+  const [academicOpen, setAcademicOpen] = useState(academicTabs.includes(activeTab));
+  const [servicesOpen, setServicesOpen] = useState(serviceTabs.includes(activeTab));
+  useEffect(() => { if (academicTabs.includes(activeTab)) setAcademicOpen(true); }, [activeTab]);
+  useEffect(() => { if (serviceTabs.includes(activeTab)) setServicesOpen(true); }, [activeTab]);
+
   const itemClass = (tab: NavTab) =>
-    `flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-xs font-semibold leading-5 transition-colors ${
+    `flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs font-semibold leading-5 transition-colors ${
       activeTab === tab
         ? 'bg-[#E8F7EF] text-[#047857] shadow-sm'
         : 'text-slate-600 hover:bg-[#F2FAF5] hover:text-[#076B3A]'
+    }`;
+  const groupClass = (active: boolean) =>
+    `flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-xs font-extrabold transition-colors ${
+      active ? 'text-[#047857] bg-[#F0FAF4]' : 'text-slate-600 hover:bg-[#F2FAF5]'
     }`;
 
   return (
@@ -57,34 +72,54 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({ activeTab, onNav
       <div className="mb-2 border-b border-slate-200 px-2 pb-2">
         <p className="text-xs font-extrabold tracking-tight text-slate-900">SMP Islam Al-Wasi'</p>
       </div>
-
       <nav aria-label="Navigasi utama" className="min-h-0 flex-1 space-y-0.5 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {primaryItems.map(({ tab, label, icon: Icon }) => (
           <button key={tab} type="button" onClick={() => onNavigate(tab)} className={itemClass(tab)}>
             <Icon size={16} strokeWidth={1.9} />{label}
           </button>
         ))}
-        <p className="px-2.5 pb-0.5 pt-2.5 text-[9px] font-extrabold uppercase tracking-[0.14em] text-slate-400">Akademik</p>
-        {academicItems.map(({ tab, label, icon: Icon }) => (
-          <button key={tab} type="button" onClick={() => onNavigate(tab)} className={itemClass(tab)}>
-            <Icon size={16} strokeWidth={1.9} />{label}
-          </button>
-        ))}
-        <p className="px-2.5 pb-0.5 pt-2.5 text-[9px] font-extrabold uppercase tracking-[0.14em] text-slate-400">Sistem</p>
+        <button type="button" aria-expanded={academicOpen} onClick={() => setAcademicOpen((open) => !open)} className={groupClass(academicTabs.includes(activeTab))}>
+          <span className="flex items-center gap-2.5"><BookOpen size={16} strokeWidth={1.9}/>Akademik</span>
+          <ChevronDown size={15} className={academicOpen ? 'rotate-180 transition-transform' : 'transition-transform'}/>
+        </button>
+        {academicOpen && <div className="ml-2 space-y-0.5 border-l border-[#D5EADB] pl-2">
+          {academicItems.map(({ tab, label, icon: Icon }) => (
+            <button key={tab} type="button" onClick={() => onNavigate(tab)} className={itemClass(tab)}>
+              <Icon size={15} strokeWidth={1.9}/>{label}
+            </button>
+          ))}
+        </div>}
         {canManageMasterData && <button type="button" onClick={() => onNavigate('master')} className={itemClass('master')}>
-          <Users size={16} strokeWidth={1.9} />Master Data
+          <Users size={16} strokeWidth={1.9}/>Master Data
         </button>}
+        <button type="button" aria-expanded={servicesOpen} onClick={() => setServicesOpen((open) => !open)} className={groupClass(serviceTabs.includes(activeTab))}>
+          <span className="flex items-center gap-2.5"><MessageSquare size={16} strokeWidth={1.9}/>Layanan dan Pengaduan</span>
+          <ChevronDown size={15} className={servicesOpen ? 'rotate-180 transition-transform' : 'transition-transform'}/>
+        </button>
+        {servicesOpen && <div className="ml-2 space-y-0.5 border-l border-[#D5EADB] pl-2">
+          {serviceItems.map(({ tab, label, icon: Icon }) => (
+            <button key={tab} type="button" onClick={() => onNavigate(tab)} className={itemClass(tab)}>
+              <Icon size={15} strokeWidth={1.9}/>{label}
+            </button>
+          ))}
+        </div>}
         <button type="button" onClick={() => onNavigate('account')} className={itemClass('account')}>
-          <UserRound size={16} strokeWidth={1.9} />Akun
+          <UserRound size={16} strokeWidth={1.9}/>Akun
         </button>
         <button type="button" onClick={() => onNavigate('settings')} className={itemClass('settings')}>
-          <Settings size={16} strokeWidth={1.9} />Pengaturan
+          <Settings size={16} strokeWidth={1.9}/>Pengaturan
         </button>
       </nav>
+      {firebaseUser && !firebaseUser.isAnonymous && currentUser && (
+        <div className="border-t border-slate-100 pt-2">
+          <button type="button" onClick={() => void logout()} className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-bold text-rose-600 transition hover:bg-rose-50">
+            <LogOut size={16}/>Keluar
+          </button>
+        </div>
+      )}
     </aside>
   );
 };
-
 
 interface MobileSidebarProps {
   activeTab: NavTab;
@@ -96,6 +131,10 @@ interface MobileSidebarProps {
 export const MobileSidebar: React.FC<MobileSidebarProps> = ({ activeTab, onNavigate, isOpen, onClose }) => {
   const { currentUser, firebaseUser, logout } = useAuth();
   const canManageMasterData = ['super_admin', 'operator'].includes(currentUser?.role || '');
+  const [academicOpen, setAcademicOpen] = useState(academicTabs.includes(activeTab));
+  const [servicesOpen, setServicesOpen] = useState(serviceTabs.includes(activeTab));
+  useEffect(() => { if (academicTabs.includes(activeTab)) setAcademicOpen(true); }, [activeTab]);
+  useEffect(() => { if (serviceTabs.includes(activeTab)) setServicesOpen(true); }, [activeTab]);
   if (!isOpen) return null;
 
   const itemClass = (tab: NavTab) =>
@@ -103,6 +142,10 @@ export const MobileSidebar: React.FC<MobileSidebarProps> = ({ activeTab, onNavig
       activeTab === tab
         ? 'bg-gradient-to-br from-[#27C879] via-[#18B66A] to-[#0B9654] text-white shadow-sm'
         : 'text-slate-600 hover:bg-[#F2FAF5] hover:text-[#076B3A]'
+    }`;
+  const groupClass = (active: boolean) =>
+    `flex w-full items-center justify-between rounded-xl px-3 py-3 text-left text-sm font-extrabold transition-colors ${
+      active ? 'bg-[#F0FAF4] text-[#047857]' : 'text-slate-600 hover:bg-[#F2FAF5]'
     }`;
 
   return (
@@ -123,14 +166,29 @@ export const MobileSidebar: React.FC<MobileSidebarProps> = ({ activeTab, onNavig
               <Icon size={19} strokeWidth={1.9}/>{label}
             </button>
           ))}
-          <p className="px-3 pb-1 pt-5 text-[10px] font-extrabold uppercase tracking-[0.16em] text-slate-400">Akademik</p>
-          {academicItems.map(({ tab, label, icon: Icon }) => (
-            <button key={tab} type="button" onClick={() => onNavigate(tab)} className={itemClass(tab)}>
-              <Icon size={19} strokeWidth={1.9}/>{label}
-            </button>
-          ))}
-          <p className="px-3 pb-1 pt-5 text-[10px] font-extrabold uppercase tracking-[0.16em] text-slate-400">Sistem</p>
+          <button type="button" aria-expanded={academicOpen} onClick={() => setAcademicOpen((open) => !open)} className={groupClass(academicTabs.includes(activeTab))}>
+            <span className="flex items-center gap-3"><BookOpen size={19} strokeWidth={1.9}/>Akademik</span>
+            <ChevronDown size={16} className={academicOpen ? 'rotate-180 transition-transform' : 'transition-transform'}/>
+          </button>
+          {academicOpen && <div className="ml-3 space-y-1 border-l border-[#D5EADB] pl-2">
+            {academicItems.map(({ tab, label, icon: Icon }) => (
+              <button key={tab} type="button" onClick={() => onNavigate(tab)} className={itemClass(tab)}>
+                <Icon size={18} strokeWidth={1.9}/>{label}
+              </button>
+            ))}
+          </div>}
           {canManageMasterData && <button type="button" onClick={() => onNavigate('master')} className={itemClass('master')}><Users size={19}/>Master Data</button>}
+          <button type="button" aria-expanded={servicesOpen} onClick={() => setServicesOpen((open) => !open)} className={groupClass(serviceTabs.includes(activeTab))}>
+            <span className="flex items-center gap-3"><MessageSquare size={19} strokeWidth={1.9}/>Layanan dan Pengaduan</span>
+            <ChevronDown size={16} className={servicesOpen ? 'rotate-180 transition-transform' : 'transition-transform'}/>
+          </button>
+          {servicesOpen && <div className="ml-3 space-y-1 border-l border-[#D5EADB] pl-2">
+            {serviceItems.map(({ tab, label, icon: Icon }) => (
+              <button key={tab} type="button" onClick={() => onNavigate(tab)} className={itemClass(tab)}>
+                <Icon size={18} strokeWidth={1.9}/>{label}
+              </button>
+            ))}
+          </div>}
           <button type="button" onClick={() => onNavigate('account')} className={itemClass('account')}><UserRound size={19}/>Akun</button>
           <button type="button" onClick={() => onNavigate('settings')} className={itemClass('settings')}><Settings size={19}/>Pengaturan</button>
         </nav>
