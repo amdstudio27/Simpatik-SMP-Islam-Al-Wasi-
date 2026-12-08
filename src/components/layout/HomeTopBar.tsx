@@ -140,7 +140,7 @@ export const HomeTopBar: React.FC<HomeTopBarProps> = ({ activeTab, onNavigate, o
     }).format(new Date());
 
     return (
-      <header aria-label="Header Beranda" className="relative z-20 flex h-[136px] w-full flex-col overflow-visible rounded-b-[26px] bg-gradient-to-r from-[#087F49] via-[#087F49] to-[#045F4E] text-white shadow-[0_8px_22px_rgba(4,95,78,0.18)]">
+      <header aria-label="Header Beranda" className="relative z-20 flex h-[136px] w-full flex-col overflow-visible rounded-[26px] bg-gradient-to-r from-[#087F49] via-[#087F49] to-[#045F4E] text-white shadow-[0_8px_22px_rgba(4,95,78,0.18)]">
         <div className="flex h-4/5 min-h-0 w-full items-center gap-2 px-4 sm:gap-3 sm:px-6">
           <button type="button" onClick={onOpenMore} aria-label="Buka sidebar navigasi" aria-haspopup="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white transition hover:bg-white/15"><Menu size={25} strokeWidth={2.2}/></button>
           <div className="flex min-w-0 flex-1 items-center gap-2.5">
