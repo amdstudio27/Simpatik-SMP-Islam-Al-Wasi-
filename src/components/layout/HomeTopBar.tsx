@@ -49,7 +49,6 @@ export const HomeTopBar: React.FC<HomeTopBarProps> = ({ activeTab, onNavigate, o
   const { currentUser, firebaseUser, logout } = useAuth();
   const { students, teachers, classes, subjects, extracurriculars, journals, assessments, behaviors, counselings } = useData();
   const [search, setSearch] = useState('');
-  const [searchOpen, setSearchOpen] = useState(false);
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const profileName = currentUser?.fullName || currentUser?.displayName || firebaseUser?.displayName || currentUser?.email || 'Pengguna';
   const query = normalize(search);
@@ -100,7 +99,6 @@ export const HomeTopBar: React.FC<HomeTopBarProps> = ({ activeTab, onNavigate, o
     if (result.studentId) onOpenStudentProfile(result.studentId);
     else onNavigate(result.tab);
     setSearch('');
-    setSearchOpen(false);
     setMobileSearchOpen(false);
   };
 
@@ -123,7 +121,7 @@ export const HomeTopBar: React.FC<HomeTopBarProps> = ({ activeTab, onNavigate, o
       {mobile && <div className="flex items-center gap-2 rounded-xl border border-[#D5EADB] bg-[#F8FCF9] px-3 py-2.5">
         <Search size={17} className="shrink-0 text-[#087F49]"/>
         <input autoFocus value={search} onChange={event => setSearch(event.target.value)} onKeyDown={event => {
-          if (event.key === 'Escape') { setSearch(''); setSearchOpen(false); setMobileSearchOpen(false); }
+          if (event.key === 'Escape') { setSearch(''); setMobileSearchOpen(false); }
           if (event.key === 'Enter' && results.length) openResult(results[0]);
         }} type="search" aria-label="Cari seluruh SIMPATIK" placeholder="Cari siswa, guru, mapel, kelas, layanan..." className="w-full min-w-0 bg-transparent text-sm text-slate-700 outline-none placeholder:text-slate-400"/>
         {search && <button type="button" onClick={() => setSearch('')} aria-label="Hapus pencarian" className="text-slate-400 hover:text-slate-700"><X size={16}/></button>}
@@ -131,6 +129,27 @@ export const HomeTopBar: React.FC<HomeTopBarProps> = ({ activeTab, onNavigate, o
       {!query ? <p className="px-2 py-3 text-xs text-slate-500">Ketik satu huruf atau lebih untuk melihat saran dari seluruh data dan layanan SIMPATIK.</p> : renderResults()}
     </div>
   );
+
+  if (activeTab === 'dashboard') {
+    return (
+      <header className="sticky top-0 z-[80] w-full">
+        <div className="relative mx-auto flex min-h-[112px] w-full items-center gap-3 bg-gradient-to-br from-[#0B8F4D] via-[#087F49] to-[#045F4E] px-3 py-4 text-white shadow-lg sm:min-h-[120px] sm:gap-4 sm:px-6 lg:px-7">
+          <button type="button" onClick={onOpenMore} aria-label="Buka menu SIMPATIK" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/30 bg-white/15 text-white transition hover:bg-white/25"><Menu size={22}/></button>
+          {firebaseUser?.photoURL ? <img src={firebaseUser.photoURL} alt="Foto profil" referrerPolicy="no-referrer" className="h-11 w-11 shrink-0 rounded-full border-2 border-white/50 object-cover sm:h-12 sm:w-12"/> : <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 border-white/35 bg-white/15 text-lg font-extrabold sm:h-12 sm:w-12">{profileName.trim().charAt(0).toUpperCase()}</span>}
+          <div className="min-w-0 flex-1">
+            <p className="text-[11px] font-semibold leading-tight text-emerald-100 sm:text-xs">Assalamu'alaikum</p>
+            <h1 className="mt-0.5 truncate text-lg font-black leading-tight tracking-tight sm:text-xl md:text-2xl">{profileName}</h1>
+            <p className="mt-1 truncate text-[9px] font-bold uppercase tracking-[0.14em] text-white/80 sm:text-[10px]">SIMPATIK · SMP ISLAM AL-WASI’</p>
+          </div>
+          <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+            <button type="button" onClick={() => { setMobileSearchOpen(open => !open); if (mobileSearchOpen) setSearch(''); }} aria-label="Cari seluruh SIMPATIK" title="Cari" className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/30 bg-white/15 text-white transition hover:bg-white/25"><Search size={20}/></button>
+            <button type="button" onClick={() => onNavigate('announcements')} aria-label="Pengumuman" title="Pengumuman" className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/30 bg-white/15 text-white transition hover:bg-white/25"><Megaphone size={20} className="-scale-x-100"/></button>
+          </div>
+          {mobileSearchOpen && searchPanel(true)}
+        </div>
+      </header>
+    );
+  }
 
   return (
     <header className="sticky top-0 z-40 w-full border-b border-[#E1EEE6] bg-white/95 shadow-[0_2px_10px_rgba(15,70,40,0.04)] backdrop-blur">
@@ -140,10 +159,6 @@ export const HomeTopBar: React.FC<HomeTopBarProps> = ({ activeTab, onNavigate, o
           <span className="max-w-[300px] truncate text-sm font-bold text-slate-800">{profileName}</span>
         </div>
         <div className="flex min-w-0 flex-1 items-center justify-end gap-2">
-          {activeTab === 'dashboard' && <div className="relative w-full max-w-[390px]">
-            <div className="flex h-10 w-full items-center gap-2 rounded-xl border border-[#D5EADB] bg-[#F8FCF9] px-3"><Search size={17} className="shrink-0 text-[#0B8F4D]"/><input value={search} onFocus={() => setSearchOpen(true)} onChange={event => setSearch(event.target.value)} onKeyDown={event => { if (event.key === 'Escape') { setSearch(''); setSearchOpen(false); } if (event.key === 'Enter' && results.length) openResult(results[0]); }} type="search" aria-label="Cari seluruh SIMPATIK" placeholder="Cari apa saja di SIMPATIK..." className="w-full min-w-0 bg-transparent text-sm text-slate-700 outline-none placeholder:text-slate-400"/>{search && <button type="button" onClick={() => setSearch('')} aria-label="Hapus pencarian" className="text-slate-400"><X size={16}/></button>}</div>
-            {searchOpen && searchPanel()}
-          </div>}
           <button type="button" onClick={() => onNavigate('announcements')} aria-label="Pengumuman" title="Pengumuman" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-transparent text-[#087F49] transition-colors hover:text-[#045F4E] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087F49]"><Megaphone size={19} strokeWidth={2} className='-scale-x-100'/></button>
           <button type="button" onClick={() => window.location.reload()} aria-label="Refresh halaman" title="Refresh" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#D5EADB] bg-white text-[#087F49] transition hover:bg-[#F0FAF4]"><RefreshCw size={18} strokeWidth={2}/></button>
           <button type="button" onClick={() => void logout()} aria-label="Keluar dari akun" title="Keluar" className="flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl border border-[#F1D8D8] bg-white px-3 text-sm font-semibold text-[#B42318] transition hover:bg-[#FFF5F5]"><LogOut size={18} strokeWidth={2}/><span>Keluar</span></button>
@@ -155,10 +170,8 @@ export const HomeTopBar: React.FC<HomeTopBarProps> = ({ activeTab, onNavigate, o
           {firebaseUser?.photoURL ? <img src={firebaseUser.photoURL} alt="Foto profil" referrerPolicy="no-referrer" className="h-9 w-9 shrink-0 rounded-full border border-[#D5EADB] object-cover" /> : <div aria-label="Foto profil" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#E3F7EC] text-sm font-bold text-[#087F49]">{profileName.trim().charAt(0).toUpperCase()}</div>}
           <span className="min-w-0 truncate text-xs font-bold text-slate-800 sm:text-sm">{profileName}</span>
         </div>
-        {activeTab === 'dashboard' && <button type="button" onClick={() => { setMobileSearchOpen(open => !open); setSearch(''); }} aria-label="Cari seluruh SIMPATIK" title="Cari" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-transparent text-[#087F49] transition-colors hover:text-[#045F4E] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087F49]"><Search size={19} strokeWidth={2}/></button>}
         <button type="button" onClick={() => onNavigate('announcements')} aria-label="Pengumuman" title="Pengumuman" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-transparent text-[#087F49] transition-colors hover:text-[#045F4E] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087F49]"><Megaphone size={20} strokeWidth={2} className='-scale-x-100'/></button>
       </div>
-      {activeTab === 'dashboard' && mobileSearchOpen && <div className="relative lg:hidden">{searchPanel(true)}</div>}
     </header>
   );
 };
