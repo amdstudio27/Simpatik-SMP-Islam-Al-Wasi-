@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import {
   Home, Users, NotebookPen, UserRound, GraduationCap, ArrowLeft, MoreHorizontal, CalendarDays, MessageSquare,
-  BookOpen, ClipboardCheck, FileText, X
+  ClipboardCheck, FileText, X
 } from 'lucide-react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { DataProvider } from './context/DataContext';
@@ -62,6 +62,13 @@ function AppContent() {
   const [selectedStudentProfileId, setSelectedStudentProfileId] = useState<string | null>(null);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [academicMenuOpen, setAcademicMenuOpen] = useState(false);
+  React.useEffect(() => {
+    if (!academicMenuOpen) return;
+    const closeOnEscape = (event: KeyboardEvent) => { if (event.key === 'Escape') setAcademicMenuOpen(false); };
+    window.addEventListener('keydown', closeOnEscape);
+    return () => window.removeEventListener('keydown', closeOnEscape);
+  }, [academicMenuOpen]);
+
   const [attendanceHasUnsaved, setAttendanceHasUnsaved] = useState(false);
   const [pendingNavigation, setPendingNavigation] = useState<NavTab | null>(null);
   const [showUnsavedDialog, setShowUnsavedDialog] = useState(false);
