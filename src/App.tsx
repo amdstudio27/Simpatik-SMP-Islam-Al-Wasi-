@@ -61,14 +61,6 @@ function AppContent() {
   const handleAdministrasiBackHandlerChange = React.useCallback((handler: () => void) => setAdministrasiBackHandler(() => handler), []);
   const [selectedStudentProfileId, setSelectedStudentProfileId] = useState<string | null>(null);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
-  const [academicMenuOpen, setAcademicMenuOpen] = useState(false);
-  React.useEffect(() => {
-    if (!academicMenuOpen) return;
-    const closeOnEscape = (event: KeyboardEvent) => { if (event.key === 'Escape') setAcademicMenuOpen(false); };
-    window.addEventListener('keydown', closeOnEscape);
-    return () => window.removeEventListener('keydown', closeOnEscape);
-  }, [academicMenuOpen]);
-
   const [attendanceHasUnsaved, setAttendanceHasUnsaved] = useState(false);
   const [pendingNavigation, setPendingNavigation] = useState<NavTab | null>(null);
   const [showUnsavedDialog, setShowUnsavedDialog] = useState(false);
@@ -77,10 +69,10 @@ function AppContent() {
 
   const mobileNavItems: { tab: NavTab; label: string; icon: React.ElementType }[] = [
     { tab: 'dashboard', label: 'Home', icon: Home },
-    { tab: 'schedule', label: 'Jadwal', icon: CalendarDays },
-    { tab: 'academic', label: 'Akademik', icon: GraduationCap },
+    { tab: 'attendance', label: 'Presensi', icon: Users },
+    { tab: 'journal', label: 'Jurnal', icon: NotebookPen },
     { tab: 'homeroom', label: 'Guru Wali', icon: UserRound },
-    { tab: 'complaints', label: 'Pengaduan', icon: MessageSquare },
+    { tab: 'schedule', label: 'Jadwal', icon: CalendarDays },
   ];
 
   const commitNavigation = (tab: NavTab) => {
@@ -290,39 +282,15 @@ function AppContent() {
 
       <nav aria-label="Navigasi bawah" className="fixed inset-x-0 bottom-0 z-[100] grid grid-cols-5 border-t border-[#D5EADB] bg-white/95 px-1 pb-[max(env(safe-area-inset-bottom),8px)] pt-2 shadow-[0_-6px_20px_rgba(15,70,40,0.08)] backdrop-blur md:hidden">
         {mobileNavItems.map(({ tab, label, icon: Icon }) => {
-          const selected = tab === 'academic' ? academicMenuOpen : activeTab === tab;
+          const selected = activeTab === tab;
           return (
-            <button key={tab} type="button" onClick={() => tab === 'academic' ? setAcademicMenuOpen(true) : setActiveTab(tab)} aria-haspopup={tab === 'academic' ? 'dialog' : undefined} aria-expanded={tab === 'academic' ? academicMenuOpen : undefined} aria-current={tab !== 'academic' && activeTab === tab ? 'page' : undefined} className={`flex min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-[10px] font-bold transition-colors ${selected ? 'text-[#087F49]' : 'text-slate-500'}`}>
+            <button key={tab} type="button" onClick={() => setActiveTab(tab)} aria-current={selected ? 'page' : undefined} className={`flex min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-[10px] font-bold transition-colors ${selected ? 'text-[#087F49]' : 'text-slate-500'}`}>
               <span className={`flex h-8 w-9 items-center justify-center rounded-xl ${selected ? 'bg-[#E3F7EC]' : ''}`}><Icon size={19} strokeWidth={selected ? 2.4 : 1.9}/></span>
               <span>{label}</span>
             </button>
           );
         })}
       </nav>
-      {academicMenuOpen && (
-        <div className="fixed inset-0 z-[160] flex items-center justify-center bg-slate-950/35 p-4 backdrop-blur-md md:hidden" role="dialog" aria-modal="true" aria-labelledby="academic-menu-title" onClick={() => setAcademicMenuOpen(false)}>
-          <section className="w-full max-w-sm rounded-[28px] border border-white/70 bg-white/95 p-5 shadow-2xl" onClick={event => event.stopPropagation()}>
-            <div className="mb-5 flex items-start justify-between gap-3">
-              <div><p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#087F49]">SIMPATIK · MENU PINTAS</p><h2 id="academic-menu-title" className="mt-1 text-xl font-black text-slate-900">Akademik</h2><p className="mt-1 text-xs text-slate-500">Pilih layanan akademik yang ingin dibuka.</p></div>
-              <button type="button" onClick={() => setAcademicMenuOpen(false)} aria-label="Tutup menu Akademik" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-600"><X size={18}/></button>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              {[
-                {tab:'attendance' as NavTab,label:'Presensi',description:'Kehadiran peserta didik',Icon:Users,tone:'bg-emerald-50 text-emerald-700'},
-                {tab:'journal' as NavTab,label:'Jurnal',description:'Catatan pembelajaran',Icon:NotebookPen,tone:'bg-sky-50 text-sky-700'},
-                {tab:'assessment' as NavTab,label:'Penilaian',description:'Input dan hasil belajar',Icon:ClipboardCheck,tone:'bg-violet-50 text-violet-700'},
-                {tab:'exams' as NavTab,label:'Ujian',description:'Pengelolaan ujian sekolah',Icon:FileText,tone:'bg-amber-50 text-amber-700'}
-              ].map(({tab,label,description,Icon,tone})=>(
-                <button key={tab} type="button" onClick={() => {setAcademicMenuOpen(false);setActiveTab(tab);}} className="flex min-h-[126px] flex-col items-start rounded-2xl border border-[#D5EADB] bg-white p-3 text-left shadow-sm transition hover:border-[#9CCFB0] hover:bg-[#F7FCF8]">
-                  <span className={`flex h-10 w-10 items-center justify-center rounded-xl ${tone}`}><Icon size={21}/></span>
-                  <span className="mt-3 text-sm font-extrabold text-slate-800">{label}</span>
-                  <span className="mt-1 text-[11px] leading-4 text-slate-500">{description}</span>
-                </button>
-              ))}
-            </div>
-          </section>
-        </div>
-      )}
       {showUnsavedDialog && (
         <div className="fixed inset-0 z-[300] flex items-center justify-center bg-slate-950/50 p-4" role="alertdialog" aria-modal="true" aria-labelledby="unsaved-title">
           <div className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-2xl">
