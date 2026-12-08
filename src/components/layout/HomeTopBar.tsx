@@ -51,6 +51,7 @@ export const HomeTopBar: React.FC<HomeTopBarProps> = ({ activeTab, onNavigate, o
   const [search, setSearch] = useState('');
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const profileName = currentUser?.fullName || currentUser?.displayName || firebaseUser?.displayName || currentUser?.email || 'Pengguna';
+  const profilePosition = currentUser?.position?.trim() || (currentUser?.role === 'super_admin' ? 'Admin Utama' : 'Guru');
   const query = normalize(search);
 
   const results = useMemo<SearchResult[]>(() => {
@@ -132,16 +133,20 @@ export const HomeTopBar: React.FC<HomeTopBarProps> = ({ activeTab, onNavigate, o
 
   if (activeTab === 'dashboard') {
     return (
-      <header aria-label="Header Beranda" className="relative z-20 w-full border-b border-[#E5EEE8] bg-white">
-        <div className="mx-auto flex min-h-[76px] w-full items-center gap-2 px-4 py-2 sm:gap-3 sm:px-6">
-          <button type="button" onClick={onOpenMore} aria-label="Buka sidebar navigasi" aria-haspopup="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[#087F49] transition hover:bg-[#F0FAF4]"><Menu size={25} strokeWidth={2.2}/></button>
+      <header aria-label="Header Beranda" className="relative z-20 w-full rounded-b-[26px] bg-gradient-to-r from-[#087F49] via-[#087F49] to-[#045F4E] text-white shadow-[0_8px_22px_rgba(4,95,78,0.18)]">
+        <div className="mx-auto flex min-h-[92px] w-full items-center gap-2 px-4 py-3 sm:gap-3 sm:px-6">
+          <button type="button" onClick={onOpenMore} aria-label="Buka sidebar navigasi" aria-haspopup="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white transition hover:bg-white/15"><Menu size={25} strokeWidth={2.2}/></button>
           <div className="flex min-w-0 flex-1 items-center gap-2.5">
-            {firebaseUser?.photoURL ? <img src={firebaseUser.photoURL} alt="Foto profil" referrerPolicy="no-referrer" className="h-14 w-14 shrink-0 rounded-full border border-[#D5EADB] object-cover" /> : <div aria-label="Foto profil" className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-[#D5EADB] bg-[#E3F7EC] text-lg font-bold text-[#087F49]">{profileName.trim().charAt(0).toUpperCase()}</div>}
-            <span className="min-w-0 truncate text-sm font-bold text-slate-800 sm:text-base">{profileName}</span>
+            {firebaseUser?.photoURL ? <img src={firebaseUser.photoURL} alt="Foto profil" referrerPolicy="no-referrer" className="h-14 w-14 shrink-0 rounded-full border-2 border-white/50 object-cover" /> : <div aria-label="Foto profil" className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border-2 border-white/40 bg-white/15 text-lg font-bold text-white">{profileName.trim().charAt(0).toUpperCase()}</div>}
+            <div className="min-w-0 flex-1">
+              <p className="text-[11px] font-medium leading-4 text-white/85">Assalamu’alaikum</p>
+              <p className="truncate text-sm font-extrabold leading-5 text-white sm:text-base">{profileName}</p>
+              <p className="truncate text-[11px] font-medium leading-4 text-white/85">{profilePosition}</p>
+            </div>
           </div>
           <div className="flex shrink-0 items-center gap-1 sm:gap-2">
-            <button type="button" onClick={() => setMobileSearchOpen(open => !open)} aria-label="Cari seluruh SIMPATIK" title="Cari" className="flex h-10 w-10 items-center justify-center rounded-xl text-[#087F49] transition hover:bg-[#F0FAF4]"><Search size={25}/></button>
-            <button type="button" onClick={() => onNavigate('announcements')} aria-label="Pengumuman" title="Pengumuman" className="flex h-10 w-10 items-center justify-center rounded-xl text-[#087F49] transition hover:bg-[#F0FAF4]"><Megaphone size={25}/></button>
+            <button type="button" onClick={() => setMobileSearchOpen(open => !open)} aria-label="Cari seluruh SIMPATIK" title="Cari" className="flex h-10 w-10 items-center justify-center rounded-xl text-white transition hover:bg-white/15"><Search size={25}/></button>
+            <button type="button" onClick={() => onNavigate('announcements')} aria-label="Pengumuman" title="Pengumuman" className="flex h-10 w-10 items-center justify-center rounded-xl text-white transition hover:bg-white/15"><Megaphone size={25}/></button>
           </div>
         </div>
         {mobileSearchOpen && <div className="relative">{searchPanel(true)}</div>}
