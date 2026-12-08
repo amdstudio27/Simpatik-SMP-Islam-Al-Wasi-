@@ -239,7 +239,6 @@ export const DashboardPage: React.FC<{ onNavigate: (tab: NavTab) => void }> = ({
             <div className="flex w-full shrink-0 justify-center sm:w-auto sm:justify-end">
               <img src={`${import.meta.env.BASE_URL}images/file_00000000eb048211946c4f7244fe33ac.png`} alt="Ilustrasi pembelajaran digital SIMPATIK" className="h-40 w-56 object-contain sm:h-24 sm:w-36 md:h-32 md:w-44 lg:h-40 lg:w-56" width="224" height="160" loading="eager" />
             </div>
-          </div>
       </section>
       <section className="relative z-10 bg-white pb-2 pt-3 shadow-[0_-8px_24px_rgba(15,70,40,0.06)]">
         <div className="mx-auto max-w-[1240px] px-4 sm:px-6 md:px-8">
