@@ -9,7 +9,7 @@ import {
 export type NavTab =
   | 'dashboard' | 'attendance' | 'journal'
   | 'assessment' | 'exams' | 'grades' | 'master' | 'reports'
-  | 'settings' | 'account' | 'classes' | 'subjects' | 'ils' | 'homeroom' | 'schedule' | 'more' | 'announcements' | 'administrasi' | 'google-form-exams' | 'spmb' | 'school-profile' | 'school-programs' | 'complaints' | 'evaluations';
+  | 'settings' | 'account' | 'classes' | 'subjects' | 'ils' | 'homeroom' | 'academic' | 'schedule' | 'more' | 'announcements' | 'administrasi' | 'google-form-exams' | 'spmb' | 'school-profile' | 'school-programs' | 'complaints' | 'evaluations';
 
 interface SidebarProps {
   activeTab: NavTab;

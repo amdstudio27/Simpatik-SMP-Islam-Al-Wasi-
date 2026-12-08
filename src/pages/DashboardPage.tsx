@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { UserRoundPlus, UsersRound, HeartHandshake, FileText } from 'lucide-react';
+import { UserRoundPlus, UsersRound, HeartHandshake, FileText, Menu } from 'lucide-react';
 import { useData } from '../context/DataContext';
 import { NavTab } from '../components/layout/Sidebar';
 import { getClassLevel } from '../lib/classes';
@@ -32,9 +32,18 @@ function localDateString() {
   return [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-');
 }
 
-export const DashboardPage: React.FC<{ onNavigate: (tab: NavTab) => void }> = ({ onNavigate }) => {
+export const DashboardPage: React.FC<{ onNavigate: (tab: NavTab) => void; onOpenMore?: () => void }> = ({ onNavigate, onOpenMore }) => {
   const { students: localStudents, attendances: localAttendances, behaviors: localBehaviors, studentJournals: localStudentJournals, settings } = useData();
-  const { currentUser } = useAuth();
+  const { currentUser, firebaseUser } = useAuth();
+  const [showStickyTopBar, setShowStickyTopBar] = useState(false);
+  const profileName = currentUser?.fullName || currentUser?.displayName || firebaseUser?.displayName || currentUser?.email || 'Pengguna';
+
+  useEffect(() => {
+    const onScroll = () => setShowStickyTopBar(window.scrollY > 110);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
   const [showAbsent, setShowAbsent] = useState(false);
   const [supabaseDashboard, setSupabaseDashboard] = useState<{
     students: Student[];
@@ -231,40 +240,42 @@ export const DashboardPage: React.FC<{ onNavigate: (tab: NavTab) => void }> = ({
 
   return (
     <div className="min-h-screen w-full bg-white font-sans text-slate-800 antialiased">
-      <section className="relative w-full bg-white pb-2 pt-1">
+      <div className={`fixed inset-x-0 top-0 z-[90] flex items-center gap-3 bg-[#087F49] px-4 py-3 text-white shadow-lg transition-all duration-300 ${showStickyTopBar ? 'translate-y-0 opacity-100' : '-translate-y-full opacity-0'}`} aria-hidden={!showStickyTopBar}>
+        <button type="button" onClick={onOpenMore} aria-label="Buka menu SIMPATIK" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-white hover:bg-white/10"><Menu size={21}/></button>
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/15 text-sm font-bold">{profileName.trim().charAt(0).toUpperCase()}</span>
+        <div className="min-w-0"><p className="text-[10px] font-medium text-emerald-100">Assalamu'alaikum</p><p className="truncate text-sm font-extrabold">{profileName}</p></div>
+      </div>
+      <section className="relative w-full bg-white pt-3">
         <div className="mx-auto max-w-[1240px] px-4 sm:px-6 md:px-8">
-        <div className="flex min-h-[112px] flex-col items-center gap-3 py-4 sm:min-h-[132px] sm:flex-row sm:justify-between sm:gap-5 md:min-h-[150px] lg:py-5">
-          <div className="w-full min-w-0 flex-1 text-center sm:text-left">
-            <p className="text-[21px] font-bold leading-tight text-[#087F49]">Selamat datang ✨</p>
-            <h1 className="mt-1 text-[25px] font-black leading-tight tracking-tight text-[#087F49] sm:text-3xl md:text-5xl lg:text-6xl">Simpatik SMP Islam Al-Wasi'</h1>
-            <p className="mt-2 whitespace-nowrap text-[9px] font-semibold leading-snug text-slate-700 sm:text-xs md:text-sm lg:text-[15px]">Sistem Informasi Manajemen, Pembelajaran dan Asesmen</p>
-            <p className="mt-1 whitespace-nowrap text-[9px] font-medium text-slate-500 sm:text-[11px] md:text-xs lg:text-sm">Terpadu, Interaktif &amp; Kolaboratif</p>
-          </div>
-          <div className="flex w-full shrink-0 justify-center sm:w-auto sm:justify-end">
-            <img src={`${import.meta.env.BASE_URL}images/file_00000000eb048211946c4f7244fe33ac.png`} alt="Ilustrasi pembelajaran digital SIMPATIK" className="h-40 w-56 object-contain sm:h-24 sm:w-36 md:h-32 md:w-44 lg:h-40 lg:w-56" width="224" height="160" loading="eager" />
+          <div className="mb-3 flex items-center gap-3 rounded-2xl border border-[#D5EADB] bg-[#F5FBF7] px-3 py-3 shadow-sm">
+            <button type="button" onClick={onOpenMore} aria-label="Buka menu SIMPATIK" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[#087F49] transition hover:bg-[#E3F7EC]"><Menu size={21}/></button>
+            {firebaseUser?.photoURL ? <img src={firebaseUser.photoURL} alt="Foto profil" referrerPolicy="no-referrer" className="h-11 w-11 shrink-0 rounded-full border border-[#D5EADB] object-cover"/> : <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#E3F7EC] text-base font-bold text-[#087F49]">{profileName.trim().charAt(0).toUpperCase()}</span>}
+            <div className="min-w-0"><p className="text-xs font-medium text-slate-500">Assalamu'alaikum</p><p className="truncate text-sm font-extrabold text-slate-900">{profileName}</p></div>
           </div>
         </div>
-        <section aria-label="Layanan Simpatik" className="pb-3 pt-1">
-          <h2 className="mb-3 text-left text-sm font-extrabold tracking-wide text-[#075B3A] sm:text-base">Layanan Simpatik</h2>
-          <div className="grid grid-cols-4 gap-2">
-            <button type="button" onClick={() => onNavigate('spmb')} className="group flex min-h-[64px] flex-col items-center justify-center gap-1 px-1 py-1 text-center transition hover:-translate-y-0.5">
-              <UserRoundPlus size={23} strokeWidth={2} className="text-amber-600 transition group-hover:scale-110" />
-              <span className="text-[10px] font-extrabold leading-tight text-slate-800">SPMB</span>
-            </button>
-            <button type="button" onClick={() => window.location.assign('https://amdstudio27.github.io/Simpatik-for-students-V2/')} className="group flex min-h-[64px] flex-col items-center justify-center gap-1 px-1 py-1 text-center transition hover:-translate-y-0.5">
-              <UsersRound size={23} strokeWidth={2} className="text-blue-600 transition group-hover:scale-110" />
-              <span className="text-[10px] font-extrabold leading-tight text-slate-800">Students</span>
-            </button>
-            <button type="button" onClick={() => window.location.assign('https://amiruddin-stack.github.io/Simpatik-for-Counseling/')} className="group flex min-h-[64px] flex-col items-center justify-center gap-1 px-1 py-1 text-center transition hover:-translate-y-0.5">
-              <HeartHandshake size={23} strokeWidth={2} className="text-violet-600 transition group-hover:scale-110" />
-              <span className="text-[10px] font-extrabold leading-tight text-slate-800">Counseling</span>
-            </button>
-            <button type="button" onClick={() => window.location.assign('https://amdstudio27.github.io/Simpatik-for-report/')} className="group flex min-h-[64px] flex-col items-center justify-center gap-1 px-1 py-1 text-center transition hover:-translate-y-0.5">
-              <FileText size={23} strokeWidth={2} className="text-emerald-700 transition group-hover:scale-110" />
-              <span className="text-[10px] font-extrabold leading-tight text-slate-800">Report</span>
-            </button>
+      </section>
+      <div className="sticky z-20 flex min-h-[112px] flex-col items-center gap-3 bg-white py-4 shadow-[0_5px_12px_rgba(15,70,40,0.04)] sm:min-h-[132px] sm:flex-row sm:justify-between sm:gap-5 md:min-h-[150px] lg:py-5" style={{ top: showStickyTopBar ? 56 : 0 }}>
+            <div className="w-full min-w-0 flex-1 text-center sm:text-left">
+              <p className="text-[21px] font-bold leading-tight text-[#087F49]">Selamat datang ✨</p>
+              <h1 className="mt-1 text-[25px] font-black leading-tight tracking-tight text-[#087F49] sm:text-3xl md:text-5xl lg:text-6xl">Simpatik SMP Islam Al-Wasi'</h1>
+              <p className="mt-2 whitespace-nowrap text-[9px] font-semibold leading-snug text-slate-700 sm:text-xs md:text-sm lg:text-[15px]">Sistem Informasi Manajemen, Pembelajaran dan Asesmen</p>
+              <p className="mt-1 whitespace-nowrap text-[9px] font-medium text-slate-500 sm:text-[11px] md:text-xs lg:text-sm">Terpadu, Interaktif &amp; Kolaboratif</p>
+            </div>
+            <div className="flex w-full shrink-0 justify-center sm:w-auto sm:justify-end">
+              <img src={`${import.meta.env.BASE_URL}images/file_00000000eb048211946c4f7244fe33ac.png`} alt="Ilustrasi pembelajaran digital SIMPATIK" className="h-40 w-56 object-contain sm:h-24 sm:w-36 md:h-32 md:w-44 lg:h-40 lg:w-56" width="224" height="160" loading="eager" />
+            </div>
           </div>
-        </section>
+      <section className="relative z-10 bg-white pb-2 pt-3">
+        <div className="mx-auto max-w-[1240px] px-4 sm:px-6 md:px-8">
+          <section aria-label="Layanan Simpatik" className="pb-3 pt-3">
+            <h2 className="mb-3 text-left text-sm font-extrabold tracking-wide text-[#075B3A] sm:text-base">Layanan Simpatik</h2>
+            <div className="grid grid-cols-4 gap-2">
+              <button type="button" onClick={() => onNavigate('spmb')} className="group flex min-h-[64px] flex-col items-center justify-center gap-1 px-1 py-1 text-center transition hover:-translate-y-0.5"><UserRoundPlus size={23} strokeWidth={2} className="text-amber-600 transition group-hover:scale-110" /><span className="text-[10px] font-extrabold leading-tight text-slate-800">SPMB</span></button>
+              <button type="button" onClick={() => window.location.assign('https://amdstudio27.github.io/Simpatik-for-students-V2/')} className="group flex min-h-[64px] flex-col items-center justify-center gap-1 px-1 py-1 text-center transition hover:-translate-y-0.5"><UsersRound size={23} strokeWidth={2} className="text-blue-600 transition group-hover:scale-110" /><span className="text-[10px] font-extrabold leading-tight text-slate-800">Students</span></button>
+              <button type="button" onClick={() => window.location.assign('https://amiruddin-stack.github.io/Simpatik-for-Counseling/')} className="group flex min-h-[64px] flex-col items-center justify-center gap-1 px-1 py-1 text-center transition hover:-translate-y-0.5"><HeartHandshake size={23} strokeWidth={2} className="text-violet-600 transition group-hover:scale-110" /><span className="text-[10px] font-extrabold leading-tight text-slate-800">Counseling</span></button>
+              <button type="button" onClick={() => window.location.assign('https://amdstudio27.github.io/Simpatik-for-report/')} className="group flex min-h-[64px] flex-col items-center justify-center gap-1 px-1 py-1 text-center transition hover:-translate-y-0.5"><FileText size={23} strokeWidth={2} className="text-emerald-700 transition group-hover:scale-110" /><span className="text-[10px] font-extrabold leading-tight text-slate-800">Report</span></button>
+            </div>
+          </section>
         </div>
       </section>
 
