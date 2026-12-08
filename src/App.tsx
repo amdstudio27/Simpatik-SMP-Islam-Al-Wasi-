@@ -276,7 +276,7 @@ function AppContent() {
       <div className="flex min-h-screen w-full">
         <DesktopSidebar activeTab={activeTab} onNavigate={setActiveTab} />
         <div className="min-w-0 flex-1">
-          {activeTab !== 'dashboard' && <HomeTopBar activeTab={activeTab} onNavigate={setActiveTab} onOpenMore={() => setMobileSidebarOpen(open => !open)} onOpenStudentProfile={setSelectedStudentProfileId} />}
+          {activeTab !== 'dashboard' && activeTab !== 'schedule' && <HomeTopBar activeTab={activeTab} onNavigate={setActiveTab} onOpenMore={() => setMobileSidebarOpen(open => !open)} onOpenStudentProfile={setSelectedStudentProfileId} />}
           <main className="min-h-screen w-full p-0">
             <div className={activeTab === 'dashboard' ? 'w-full' : 'mx-auto w-full max-w-7xl px-4 pt-5 pb-24 md:px-6 md:py-6'}>
               {activeTab !== 'dashboard' && activeTab !== 'subjects' && activeTab !== 'academic' && <PageBanner activeTab={activeTab} title={activeTab === 'administrasi' ? administrasiBanner.title : activeTab === 'exams' && examSection === 'gform' ? 'Ujian G-Form' : undefined} description={activeTab === 'administrasi' ? administrasiBanner.description : activeTab === 'exams' && examSection === 'gform' ? 'Pengelolaan ujian berbasis Google Forms' : undefined} onBack={() => { if (selectedStudentProfileId) { setSelectedStudentProfileId(null); return; } if (activeTab === 'administrasi' && administrasiBanner.isSubpage) { administrasiBackHandler(); return; } if (activeTab === 'exams' && examSection !== 'home') { setExamSection('home'); return; } setActiveTab('dashboard'); }} />}
