@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import {
-  Home, Users, NotebookPen, UserRound, GraduationCap, ArrowLeft, MoreHorizontal, CalendarDays
+  Home, Users, NotebookPen, UserRound, GraduationCap, ArrowLeft, MoreHorizontal, CalendarDays, MessageSquare
 } from 'lucide-react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { DataProvider } from './context/DataContext';
