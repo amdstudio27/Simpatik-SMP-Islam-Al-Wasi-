@@ -29,7 +29,8 @@ export const DataHubPage: React.FC<{ mode?: 'data' | 'guruWali' }> = ({ mode = '
   const [setorans,setSetorans] = React.useState<Setoran[]>([]);
   const [selectedTeacher,setSelectedTeacher] = React.useState<Teacher|null>(null);
   const [selectedStudent,setSelectedStudent] = React.useState<Student|null>(null);
-  const [classes,setClasses] = React.useState<any[]>([]);\n  const [rombels,setRombels] = React.useState<any[]>([]);
+  const [classes,setClasses] = React.useState<any[]>([]);
+  const [rombels,setRombels] = React.useState<any[]>([]);
   const [subjects,setSubjects] = React.useState<any[]>([]);
   const [schedules,setSchedules] = React.useState<any[]>([]);
   const [years,setYears] = React.useState<any[]>([]);
@@ -51,7 +52,8 @@ export const DataHubPage: React.FC<{ mode?: 'data' | 'guruWali' }> = ({ mode = '
       supabase.from('siswa').select('id,nama,nis,nisn,kelas_id,status,kelas:kelas(nama)').order('nama'),
       supabase.from('guru_wali_siswa').select('siswa_id,guru_id'),
       supabase.from('setoran_guru_wali').select('siswa_id,bacaan_sholat,bacaan_wudhu,bacaan_tayammum,bacaan_mandi_wajib'),
-      supabase.from('kelas').select('id,nama,tingkat').order('tingkat'),\n      supabase.from('rombel').select('id,nama,kelas_id,wali_kelas_id,tahun_ajaran_id,status').eq('status','aktif').order('nama'),
+      supabase.from('kelas').select('id,nama,tingkat').order('tingkat'),
+      supabase.from('rombel').select('id,nama,kelas_id,wali_kelas_id,tahun_ajaran_id,status').eq('status','aktif').order('nama'),
       supabase.from('mapel').select('id,nama').order('nama'),
       supabase.from('jadwal_pelajaran').select('mapel_id,guru_id,guru:tenaga_pendidik(nama_lengkap)'),
       supabase.from('tahun_ajaran').select('id,nama,mulai,selesai,aktif').order('mulai',{ascending:false}),
