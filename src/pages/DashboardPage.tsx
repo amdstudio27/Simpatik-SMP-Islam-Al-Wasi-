@@ -230,10 +230,8 @@ export const DashboardPage: React.FC<{ onNavigate: (tab: NavTab) => void; onOpen
 
   return (
     <div className="min-h-screen w-full bg-white font-sans text-slate-800 antialiased">
-      <section aria-label="Konten Beranda" className="relative isolate w-full overflow-hidden bg-white">
-      <div className="w-full">
-        <HomeTopBar activeTab="dashboard" onNavigate={onNavigate} onOpenMore={onOpenMore} onOpenStudentProfile={onOpenStudentProfile} />
-      </div>
+      <HomeTopBar activeTab="dashboard" onNavigate={onNavigate} onOpenMore={onOpenMore} onOpenStudentProfile={onOpenStudentProfile} />
+      <section aria-label="Konten Beranda" className="relative isolate w-full overflow-hidden bg-white pt-14 lg:pt-[82px]">
       <section className="relative flex min-h-[220px] flex-col items-center gap-3 bg-white px-4 py-4 sm:min-h-[230px] sm:flex-row sm:justify-between sm:gap-5 sm:px-6 md:min-h-[250px] md:px-8 lg:py-5">
             <div className="w-full min-w-0 flex-1 text-center sm:text-left">
               <p className="text-[21px] font-bold leading-tight text-[#087F49]">Selamat datang ✨</p>
