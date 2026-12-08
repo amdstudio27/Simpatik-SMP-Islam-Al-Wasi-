@@ -35,6 +35,14 @@ function localDateString() {
 export const DashboardPage: React.FC<{ onNavigate: (tab: NavTab) => void; onOpenMore: () => void; onOpenStudentProfile: (studentId: string) => void }> = ({ onNavigate, onOpenMore, onOpenStudentProfile }) => {
   const { students: localStudents, attendances: localAttendances, behaviors: localBehaviors, studentJournals: localStudentJournals, settings } = useData();
   const [showAbsent, setShowAbsent] = useState(false);
+  const [showStickyHomeTopBar, setShowStickyHomeTopBar] = useState(() => window.scrollY > 0);
+
+  useEffect(() => {
+    const updateTopBarVisibility = () => setShowStickyHomeTopBar(window.scrollY > 1);
+    updateTopBarVisibility();
+    window.addEventListener('scroll', updateTopBarVisibility, { passive: true });
+    return () => window.removeEventListener('scroll', updateTopBarVisibility);
+  }, []);
   const [supabaseDashboard, setSupabaseDashboard] = useState<{
     students: Student[];
     attendances: AttendanceRecord[];
@@ -230,6 +238,16 @@ export const DashboardPage: React.FC<{ onNavigate: (tab: NavTab) => void; onOpen
 
   return (
     <div className="min-h-screen w-full bg-white font-sans text-slate-800 antialiased">
+      <div
+        aria-hidden={!showStickyHomeTopBar}
+        className={`fixed inset-x-0 top-0 z-[90] transform transition-all duration-300 ease-out motion-reduce:transition-none ${
+          showStickyHomeTopBar
+            ? 'translate-y-0 opacity-100'
+            : '-translate-y-3 pointer-events-none opacity-0'
+        }`}
+      >
+        <HomeTopBar activeTab="attendance" onNavigate={onNavigate} onOpenMore={onOpenMore} onOpenStudentProfile={onOpenStudentProfile} />
+      </div>
       <section aria-label="Konten Beranda" className="relative isolate w-full overflow-hidden bg-white">
       <div className="mx-auto w-full max-w-7xl px-4 md:px-6">
         <HomeTopBar activeTab="dashboard" onNavigate={onNavigate} onOpenMore={onOpenMore} onOpenStudentProfile={onOpenStudentProfile} />
