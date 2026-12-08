@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ClipboardList, Users, CreditCard, ChevronRight, ArrowLeft } from 'lucide-react';
+import { ClipboardList, Users, CreditCard, ChevronRight } from 'lucide-react';
 import { useData } from '../context/DataContext';
 import { SCHOOL_CLASSES } from '../lib/classes';
 import { AttendanceSheetPrint } from '../components/reports/AttendanceSheetPrint';
@@ -14,23 +14,30 @@ const printItems: { type: PrintType; title: string; description: string; icon: R
   { type: 'ujian', title: 'Cetak Kartu', description: 'Kartu peserta ujian seluruh peserta didik.', icon: CreditCard },
 ];
 
-export const AdministrasiPage: React.FC = () => {
+export const AdministrasiPage: React.FC<{ onHeaderChange?: (header: {title:string;description:string;isSubpage:boolean}) => void; onBackHandlerChange?: (handler: () => void) => void }> = ({ onHeaderChange, onBackHandlerChange }) => {
   const { classes } = useData();
   const [selectedPrint, setSelectedPrint] = useState<PrintType | null>(null);
   const [selectedClass, setSelectedClass] = useState<string>(SCHOOL_CLASSES[0]);
+  const selectedItem = printItems.find(item => item.type === selectedPrint);
+  const bannerTitle = selectedPrint === 'absensi' ? 'Absen Harian Siswa' : selectedPrint === 'daftar' ? 'Daftar Peserta Didik' : selectedPrint === 'pelajar' ? 'Kartu Pelajar' : selectedPrint === 'ujian' ? 'Kartu Peserta Ujian' : 'Administrasi';
+  const bannerDescription = selectedPrint === 'absensi'
+    ? 'Pratinjau dan cetak daftar hadir siswa per kelas.'
+    : selectedPrint === 'daftar'
+      ? 'Pratinjau dan cetak daftar resmi peserta didik.'
+      : selectedPrint === 'pelajar'
+        ? 'Pratinjau dan cetak kartu identitas peserta didik.'
+        : selectedPrint === 'ujian'
+          ? 'Pratinjau dan cetak kartu peserta ujian.'
+          : 'Pencetakan dokumen dan kartu peserta didik.';
+  React.useEffect(() => {
+    onHeaderChange?.({ title: bannerTitle, description: bannerDescription, isSubpage: Boolean(selectedPrint) });
+    onBackHandlerChange?.(() => setSelectedPrint(null));
+  }, [selectedPrint, bannerTitle, bannerDescription, onHeaderChange, onBackHandlerChange]);
+
 
   if (selectedPrint === 'absensi') {
     return (
       <section className="mx-auto max-w-6xl space-y-4">
-        <div className="flex items-center gap-3">
-          <button type="button" onClick={() => setSelectedPrint(null)} aria-label="Kembali ke Administrasi" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#D5EADB] bg-white text-[#087F49]">
-            <ArrowLeft size={18}/>
-          </button>
-          <div>
-            <h2 className="text-base font-extrabold text-slate-900">Absen Harian Siswa</h2>
-            <p className="text-xs text-slate-500">Pratinjau dan cetak menggunakan format resmi yang sama dengan menu Laporan.</p>
-          </div>
-        </div>
         <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4">
           <label htmlFor="administrasi-absen-class" className="text-xs font-semibold text-slate-600">Pilih Kelas:</label>
           <select id="administrasi-absen-class" value={selectedClass} onChange={event => setSelectedClass(event.target.value)} className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-medium text-slate-900 focus:border-[#076B3A] focus:outline-none">
@@ -43,7 +50,7 @@ export const AdministrasiPage: React.FC = () => {
   }
 
   if (selectedPrint) {
-    return <MasterDataPage key={selectedPrint} initialSubTab="cetak-siswa" initialPrintType={selectedPrint} showPrintTypeOptions={false} onExitPrint={() => setSelectedPrint(null)} />;
+    return <MasterDataPage key={selectedPrint} initialSubTab="cetak-siswa" initialPrintType={selectedPrint} showPrintTypeOptions={false} hidePrintHeader onExitPrint={() => setSelectedPrint(null)} />;
   }
 
   return (
