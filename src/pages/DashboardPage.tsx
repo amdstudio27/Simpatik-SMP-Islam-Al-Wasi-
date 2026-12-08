@@ -246,22 +246,22 @@ export const DashboardPage: React.FC<{ onNavigate: (tab: NavTab) => void }> = ({
         </div>
         <section aria-label="Layanan SIMPATIK" className="pb-3 pt-1">
           <h2 className="mb-3 text-center text-sm font-extrabold tracking-wide text-[#075B3A] sm:text-left sm:text-base">Layanan SIMPATIK</h2>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
-            <button type="button" onClick={() => onNavigate('spmb')} className="group flex min-h-[104px] flex-col items-center justify-center gap-2 rounded-2xl border border-[#D5EADB] bg-white px-3 py-4 text-center shadow-sm transition hover:-translate-y-0.5 hover:border-[#8ED6AE] hover:bg-[#F7FCF9] hover:shadow-md">
-              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-50 text-amber-600 transition group-hover:bg-amber-100"><UserRoundPlus size={25} strokeWidth={2}/></span>
-              <span className="text-xs font-extrabold text-slate-800 sm:text-sm">SPMB</span>
+          <div className="grid grid-cols-4 gap-2">
+            <button type="button" onClick={() => onNavigate('spmb')} className="group flex min-h-[76px] flex-col items-center justify-center gap-1.5 rounded-xl border border-[#D5EADB] bg-white px-1.5 py-2 text-center shadow-sm transition hover:-translate-y-0.5 hover:border-[#8ED6AE] hover:bg-[#F7FCF9] hover:shadow-md">
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-50 text-amber-600 transition group-hover:bg-amber-100"><UserRoundPlus size={19} strokeWidth={2}/></span>
+              <span className="text-[10px] font-extrabold leading-tight text-slate-800">SPMB</span>
             </button>
-            <button type="button" onClick={() => window.location.assign('https://amdstudio27.github.io/Simpatik-For-Students/')} className="group flex min-h-[104px] flex-col items-center justify-center gap-2 rounded-2xl border border-[#D5EADB] bg-white px-3 py-4 text-center shadow-sm transition hover:-translate-y-0.5 hover:border-[#8ED6AE] hover:bg-[#F7FCF9] hover:shadow-md">
-              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-blue-600 transition group-hover:bg-blue-100"><UsersRound size={24} strokeWidth={2}/></span>
-              <span className="text-xs font-extrabold text-slate-800 sm:text-sm">Students</span>
+            <button type="button" onClick={() => window.location.assign('https://amdstudio27.github.io/Simpatik-for-students-V2/')} className="group flex min-h-[76px] flex-col items-center justify-center gap-1.5 rounded-xl border border-[#D5EADB] bg-white px-1.5 py-2 text-center shadow-sm transition hover:-translate-y-0.5 hover:border-[#8ED6AE] hover:bg-[#F7FCF9] hover:shadow-md">
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-50 text-blue-600 transition group-hover:bg-blue-100"><UsersRound size={19} strokeWidth={2}/></span>
+              <span className="text-[10px] font-extrabold leading-tight text-slate-800">Students</span>
             </button>
-            <button type="button" onClick={() => window.location.assign('https://amiruddin-stack.github.io/Simpatik-for-Counseling/')} className="group flex min-h-[104px] flex-col items-center justify-center gap-2 rounded-2xl border border-[#D5EADB] bg-white px-3 py-4 text-center shadow-sm transition hover:-translate-y-0.5 hover:border-[#8ED6AE] hover:bg-[#F7FCF9] hover:shadow-md">
-              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-violet-50 text-violet-600 transition group-hover:bg-violet-100"><HeartHandshake size={24} strokeWidth={2}/></span>
-              <span className="text-xs font-extrabold text-slate-800 sm:text-sm">Counseling</span>
+            <button type="button" onClick={() => window.location.assign('https://amiruddin-stack.github.io/Simpatik-for-Counseling/')} className="group flex min-h-[76px] flex-col items-center justify-center gap-1.5 rounded-xl border border-[#D5EADB] bg-white px-1.5 py-2 text-center shadow-sm transition hover:-translate-y-0.5 hover:border-[#8ED6AE] hover:bg-[#F7FCF9] hover:shadow-md">
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-violet-50 text-violet-600 transition group-hover:bg-violet-100"><HeartHandshake size={19} strokeWidth={2}/></span>
+              <span className="text-[10px] font-extrabold leading-tight text-slate-800">Counseling</span>
             </button>
-            <button type="button" onClick={() => window.location.assign('https://amdstudio27.github.io/Simpatik-for-report/')} className="group flex min-h-[104px] flex-col items-center justify-center gap-2 rounded-2xl border border-[#D5EADB] bg-white px-3 py-4 text-center shadow-sm transition hover:-translate-y-0.5 hover:border-[#8ED6AE] hover:bg-[#F7FCF9] hover:shadow-md">
-              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 transition group-hover:bg-emerald-100"><FileText size={24} strokeWidth={2}/></span>
-              <span className="text-xs font-extrabold text-slate-800 sm:text-sm">Report</span>
+            <button type="button" onClick={() => window.location.assign('https://amdstudio27.github.io/Simpatik-for-report/')} className="group flex min-h-[76px] flex-col items-center justify-center gap-1.5 rounded-xl border border-[#D5EADB] bg-white px-1.5 py-2 text-center shadow-sm transition hover:-translate-y-0.5 hover:border-[#8ED6AE] hover:bg-[#F7FCF9] hover:shadow-md">
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700 transition group-hover:bg-emerald-100"><FileText size={19} strokeWidth={2}/></span>
+              <span className="text-[10px] font-extrabold leading-tight text-slate-800">Report</span>
             </button>
           </div>
         </section>
