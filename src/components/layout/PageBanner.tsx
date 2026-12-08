@@ -29,6 +29,7 @@ const pageDetails: Record<NavTab, { title: string; description: string; icon: Re
   master: { title: 'Master Data', description: 'Pengelolaan data guru dan siswa sekolah', icon: Users },
   ils: { title: 'ILS', description: 'Informasi dan layanan ILS SMP Islam Al-Wasi’', icon: Sparkles },
   homeroom: { title: 'Guru Wali', description: 'Ruang kerja dan pendampingan Guru Wali', icon: UserRound },
+  academic: { title: 'Akademik', description: 'Pintasan layanan akademik SIMPATIK', icon: BookOpen },
   schedule: { title: 'Jadwal Pintar', description: 'Jadwal mengajar dan jadwal pelajaran mingguan', icon: CalendarDays },
   more: { title: 'Data', description: 'Data induk sekolah dan pendampingan peserta didik', icon: Database },
 };
