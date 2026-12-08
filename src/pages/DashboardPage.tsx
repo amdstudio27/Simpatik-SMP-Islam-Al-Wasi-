@@ -229,7 +229,7 @@ export const DashboardPage: React.FC<{ onNavigate: (tab: NavTab) => void }> = ({
 
   return (
     <div className="min-h-screen w-full bg-white font-sans text-slate-800 antialiased">
-      <section className="sticky top-[112px] z-0 flex min-h-[220px] flex-col items-center gap-3 bg-gradient-to-b from-white via-white to-[#F6FBF7] px-4 py-4 shadow-[0_5px_12px_rgba(15,70,40,0.04)] sm:min-h-[230px] sm:flex-row sm:justify-between sm:gap-5 sm:px-6 md:min-h-[250px] md:px-8 lg:py-5">
+      <section className="sticky top-[112px] z-0 sm:top-[120px] flex min-h-[220px] flex-col items-center gap-3 bg-gradient-to-b from-white via-white to-[#F6FBF7] px-4 py-4 shadow-[0_5px_12px_rgba(15,70,40,0.04)] sm:min-h-[230px] sm:flex-row sm:justify-between sm:gap-5 sm:px-6 md:min-h-[250px] md:px-8 lg:py-5">
             <div className="w-full min-w-0 flex-1 text-center sm:text-left">
               <p className="text-[21px] font-bold leading-tight text-[#087F49]">Selamat datang ✨</p>
               <h1 className="mt-1 text-[25px] font-black leading-tight tracking-tight text-[#087F49] sm:text-3xl md:text-5xl lg:text-6xl">Simpatik SMP Islam Al-Wasi'</h1>
