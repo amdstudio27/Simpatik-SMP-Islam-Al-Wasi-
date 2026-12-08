@@ -251,7 +251,7 @@ export const DashboardPage: React.FC<{ onNavigate: (tab: NavTab) => void }> = ({
               <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-50 text-amber-600 transition group-hover:bg-amber-100"><GraduationCap size={25} strokeWidth={2}/></span>
               <span className="text-xs font-extrabold text-slate-800 sm:text-sm">SPMB</span>
             </button>
-            <button type="button" onClick={() => window.location.assign('https://amiruddin-stack.github.io/Simpatik-for-Students/')} className="group flex min-h-[104px] flex-col items-center justify-center gap-2 rounded-2xl border border-[#D5EADB] bg-white px-3 py-4 text-center shadow-sm transition hover:-translate-y-0.5 hover:border-[#8ED6AE] hover:bg-[#F7FCF9] hover:shadow-md">
+            <button type="button" onClick={() => window.location.assign('https://amdstudio27.github.io/Simpatik-For-Students/')} className="group flex min-h-[104px] flex-col items-center justify-center gap-2 rounded-2xl border border-[#D5EADB] bg-white px-3 py-4 text-center shadow-sm transition hover:-translate-y-0.5 hover:border-[#8ED6AE] hover:bg-[#F7FCF9] hover:shadow-md">
               <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-blue-600 transition group-hover:bg-blue-100"><UsersRound size={24} strokeWidth={2}/></span>
               <span className="text-xs font-extrabold text-slate-800 sm:text-sm">Students</span>
             </button>
