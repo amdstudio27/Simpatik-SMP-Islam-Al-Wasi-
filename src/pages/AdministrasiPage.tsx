@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ClipboardList, Users, CreditCard, ChevronRight } from 'lucide-react';
+import { ClipboardList, Users, CreditCard, ChevronRight, ArrowLeft } from 'lucide-react';
 import { useData } from '../context/DataContext';
 import { SCHOOL_CLASSES } from '../lib/classes';
 import { AttendanceSheetPrint } from '../components/reports/AttendanceSheetPrint';
