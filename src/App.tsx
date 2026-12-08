@@ -198,7 +198,7 @@ function AppContent() {
 
   const renderCurrentPage = () => {
     switch (activeTab) {
-      case 'dashboard': return <DashboardPage onNavigate={setActiveTab} />;
+      case 'dashboard': return <DashboardPage onNavigate={setActiveTab} onOpenMore={() => setMobileSidebarOpen(true)} />;
       case 'announcements': return <AnnouncementsPage audience="staf" />;
       case 'administrasi': return <AdministrasiPage onHeaderChange={setAdministrasiBanner} onBackHandlerChange={handleAdministrasiBackHandlerChange} />;
       case 'attendance': return <AttendancePage onDirtyChange={setAttendanceHasUnsaved} />;
