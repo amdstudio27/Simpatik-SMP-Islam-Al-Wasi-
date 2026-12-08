@@ -55,6 +55,7 @@ function AppContent() {
   const [activeTab, setActiveTabState] = useState<NavTab>(() => (new URLSearchParams(window.location.search).get('page') as NavTab) || 'dashboard');
   const [administrasiBanner, setAdministrasiBanner] = useState({ title: 'Administrasi', description: 'Pencetakan dokumen dan kartu peserta didik', isSubpage: false });
   const [administrasiBackHandler, setAdministrasiBackHandler] = useState<() => void>(() => () => setActiveTabState('dashboard'));
+  const handleAdministrasiBackHandlerChange = React.useCallback((handler: () => void) => setAdministrasiBackHandler(() => handler), []);
   const [selectedStudentProfileId, setSelectedStudentProfileId] = useState<string | null>(null);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [attendanceHasUnsaved, setAttendanceHasUnsaved] = useState(false);
@@ -197,7 +198,7 @@ function AppContent() {
     switch (activeTab) {
       case 'dashboard': return <DashboardPage onNavigate={setActiveTab} />;
       case 'announcements': return <AnnouncementsPage audience="staf" />;
-      case 'administrasi': return <AdministrasiPage onHeaderChange={setAdministrasiBanner} onBackHandlerChange={handler => setAdministrasiBackHandler(() => handler)} />;
+      case 'administrasi': return <AdministrasiPage onHeaderChange={setAdministrasiBanner} onBackHandlerChange={handleAdministrasiBackHandlerChange} />;
       case 'attendance': return <AttendancePage onDirtyChange={setAttendanceHasUnsaved} />;
       case 'journal': return <JournalPage />;
       case 'assessment': return <AssessmentPage />;
