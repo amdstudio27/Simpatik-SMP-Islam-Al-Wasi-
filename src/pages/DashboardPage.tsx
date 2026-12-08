@@ -4,7 +4,6 @@ import { useData } from '../context/DataContext';
 import { NavTab } from '../components/layout/Sidebar';
 import { getClassLevel } from '../lib/classes';
 import { supabase } from '../lib/supabase';
-import { HomeTopBar } from '../components/layout/HomeTopBar';
 import type { AttendanceRecord, BehaviorRecord, Student, StudentJournalEntry } from '../types';
 
 type PrayerLevel = 'Lancar' | 'Cukup Lancar' | 'Perlu Bimbingan';
@@ -32,7 +31,7 @@ function localDateString() {
   return [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-');
 }
 
-export const DashboardPage: React.FC<{ onNavigate: (tab: NavTab) => void; onOpenMore: () => void; onOpenStudentProfile: (studentId: string) => void }> = ({ onNavigate, onOpenMore, onOpenStudentProfile }) => {
+export const DashboardPage: React.FC<{ onNavigate: (tab: NavTab) => void }> = ({ onNavigate }) => {
   const { students: localStudents, attendances: localAttendances, behaviors: localBehaviors, studentJournals: localStudentJournals, settings } = useData();
   const [showAbsent, setShowAbsent] = useState(false);
   const [supabaseDashboard, setSupabaseDashboard] = useState<{
@@ -232,11 +231,16 @@ export const DashboardPage: React.FC<{ onNavigate: (tab: NavTab) => void; onOpen
     <div className="min-h-screen w-full bg-white font-sans text-slate-800 antialiased">
       <section aria-label="Konten Beranda" className="relative isolate w-full overflow-hidden bg-white">
       <div className="mx-auto w-full max-w-7xl px-4 md:px-6">
-        <section aria-label="Banner Beranda" className="page-banner relative mb-5 flex min-h-[104px] w-full items-center justify-between gap-4 px-4 py-4 text-white sm:min-h-[116px] sm:px-6 md:px-7">
-          <HomeTopBar activeTab="dashboard" onNavigate={onNavigate} onOpenMore={onOpenMore} onOpenStudentProfile={onOpenStudentProfile} />
+        <section aria-label="Banner Beranda" className="page-banner relative mb-4 flex min-h-[104px] w-full items-center justify-between gap-4 px-4 py-4 text-white sm:min-h-[116px] sm:px-6 md:px-7">
+          <div className="relative z-10 min-w-0">
+            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-white/85 sm:text-[11px]">SIMPATIK · SMP ISLAM AL-WASI’</p>
+            <h1 className="mt-0.5 text-xl font-black tracking-tight text-white sm:text-2xl md:text-[28px]">Beranda</h1>
+            <p className="mt-0.5 text-[11px] font-medium text-white/90 sm:text-xs">Pusat informasi dan aktivitas sekolah</p>
+          </div>
+          <div className="relative z-10 flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-white/30 bg-white/15 text-white shadow-sm sm:h-14 sm:w-14"><span className="text-2xl font-light">⌂</span></div>
         </section>
       </div>
-      <section className="relative flex min-h-[220px] flex-col items-center gap-3 bg-white px-4 py-4 sm:min-h-[230px] sm:flex-row sm:justify-between sm:gap-5 sm:px-6 md:min-h-[250px] md:px-8 lg:py-5">
+      <section className="relative flex min-h-[220px] flex-col items-center gap-3 bg-gradient-to-b from-white via-white to-[#F6FBF7] px-4 py-4 shadow-[0_5px_12px_rgba(15,70,40,0.04)] sm:min-h-[230px] sm:flex-row sm:justify-between sm:gap-5 sm:px-6 md:min-h-[250px] md:px-8 lg:py-5">
             <div className="w-full min-w-0 flex-1 text-center sm:text-left">
               <p className="text-[21px] font-bold leading-tight text-[#087F49]">Selamat datang ✨</p>
               <h1 className="mt-1 text-[25px] font-black leading-tight tracking-tight text-[#087F49] sm:text-3xl md:text-5xl lg:text-6xl">Simpatik SMP Islam Al-Wasi'</h1>
