@@ -232,7 +232,7 @@ function AppContent() {
       case 'schedule': return <SchedulePage />;
       case 'more': return <DataHubPage />;
       case 'spmb': return <SpmbAdminPage />;
-      default: return <DashboardPage onNavigate={setActiveTab} />;
+      default: return <DashboardPage onNavigate={setActiveTab} onOpenMore={() => setMobileSidebarOpen(open => !open)} onOpenStudentProfile={setSelectedStudentProfileId} />;
     }
   };
 
