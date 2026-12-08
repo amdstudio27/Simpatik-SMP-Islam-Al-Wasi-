@@ -231,10 +231,8 @@ export const DashboardPage: React.FC<{ onNavigate: (tab: NavTab) => void; onOpen
   return (
     <div className="min-h-screen w-full bg-white font-sans text-slate-800 antialiased">
       <section aria-label="Konten Beranda" className="relative isolate w-full overflow-hidden bg-white">
-      <div className="mx-auto w-full max-w-7xl px-4 md:px-6">
-        <section aria-label="Banner Beranda" className="page-banner relative mb-5 flex min-h-[104px] w-full items-center justify-between gap-4 px-4 py-4 text-white sm:min-h-[116px] sm:px-6 md:px-7">
-          <HomeTopBar activeTab="dashboard" onNavigate={onNavigate} onOpenMore={onOpenMore} onOpenStudentProfile={onOpenStudentProfile} />
-        </section>
+      <div className="w-full">
+        <HomeTopBar activeTab="dashboard" onNavigate={onNavigate} onOpenMore={onOpenMore} onOpenStudentProfile={onOpenStudentProfile} />
       </div>
       <section className="relative flex min-h-[220px] flex-col items-center gap-3 bg-white px-4 py-4 sm:min-h-[230px] sm:flex-row sm:justify-between sm:gap-5 sm:px-6 md:min-h-[250px] md:px-8 lg:py-5">
             <div className="w-full min-w-0 flex-1 text-center sm:text-left">
