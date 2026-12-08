@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { UserRoundPlus, UsersRound, HeartHandshake, FileText } from 'lucide-react';
+import { UserRoundPlus, UsersRound, HeartHandshake, FileText, Menu } from 'lucide-react';
 import { useData } from '../context/DataContext';
 import { NavTab } from '../components/layout/Sidebar';
 import { getClassLevel } from '../lib/classes';
@@ -32,7 +32,7 @@ function localDateString() {
   return [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-');
 }
 
-export const DashboardPage: React.FC<{ onNavigate: (tab: NavTab) => void }> = ({ onNavigate }) => {
+export const DashboardPage: React.FC<{ onNavigate: (tab: NavTab) => void; onOpenMore?: () => void }> = ({ onNavigate, onOpenMore }) => {
   const { students: localStudents, attendances: localAttendances, behaviors: localBehaviors, studentJournals: localStudentJournals, settings } = useData();
   const { currentUser, firebaseUser } = useAuth();
   const [showStickyTopBar, setShowStickyTopBar] = useState(false);
@@ -241,12 +241,14 @@ export const DashboardPage: React.FC<{ onNavigate: (tab: NavTab) => void }> = ({
   return (
     <div className="min-h-screen w-full bg-white font-sans text-slate-800 antialiased">
       <div className={`fixed inset-x-0 top-0 z-[90] flex items-center gap-3 bg-[#087F49] px-4 py-3 text-white shadow-lg transition-all duration-300 ${showStickyTopBar ? 'translate-y-0 opacity-100' : '-translate-y-full opacity-0'}`} aria-hidden={!showStickyTopBar}>
+        <button type="button" onClick={onOpenMore} aria-label="Buka menu SIMPATIK" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-white hover:bg-white/10"><Menu size={21}/></button>
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/15 text-sm font-bold">{profileName.trim().charAt(0).toUpperCase()}</span>
         <div className="min-w-0"><p className="text-[10px] font-medium text-emerald-100">Assalamu'alaikum</p><p className="truncate text-sm font-extrabold">{profileName}</p></div>
       </div>
       <section className="relative w-full bg-white pt-3">
         <div className="mx-auto max-w-[1240px] px-4 sm:px-6 md:px-8">
-          <div className="mb-3 flex items-center gap-3 rounded-2xl border border-[#D5EADB] bg-[#F5FBF7] px-4 py-3 shadow-sm">
+          <div className="mb-3 flex items-center gap-3 rounded-2xl border border-[#D5EADB] bg-[#F5FBF7] px-3 py-3 shadow-sm">
+            <button type="button" onClick={onOpenMore} aria-label="Buka menu SIMPATIK" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[#087F49] transition hover:bg-[#E3F7EC]"><Menu size={21}/></button>
             {firebaseUser?.photoURL ? <img src={firebaseUser.photoURL} alt="Foto profil" referrerPolicy="no-referrer" className="h-11 w-11 shrink-0 rounded-full border border-[#D5EADB] object-cover"/> : <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#E3F7EC] text-base font-bold text-[#087F49]">{profileName.trim().charAt(0).toUpperCase()}</span>}
             <div className="min-w-0"><p className="text-xs font-medium text-slate-500">Assalamu'alaikum</p><p className="truncate text-sm font-extrabold text-slate-900">{profileName}</p></div>
           </div>
