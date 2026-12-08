@@ -229,6 +229,7 @@ export const DashboardPage: React.FC<{ onNavigate: (tab: NavTab) => void }> = ({
 
   return (
     <div className="min-h-screen w-full bg-white font-sans text-slate-800 antialiased">
+      <section aria-label="Konten Beranda" className="relative isolate w-full overflow-hidden bg-white">
       <div className="mx-auto w-full max-w-7xl px-4 md:px-6">
         <section aria-label="Banner Beranda" className="page-banner relative mb-4 flex min-h-[104px] w-full items-center justify-between gap-4 px-4 py-4 text-white sm:min-h-[116px] sm:px-6 md:px-7">
           <div className="relative z-10 min-w-0">
@@ -239,7 +240,7 @@ export const DashboardPage: React.FC<{ onNavigate: (tab: NavTab) => void }> = ({
           <div className="relative z-10 flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-white/30 bg-white/15 text-white shadow-sm sm:h-14 sm:w-14"><span className="text-2xl font-light">⌂</span></div>
         </section>
       </div>
-      <section className="sticky top-[176px] z-0 sm:top-[188px] lg:top-[218px] flex min-h-[220px] flex-col items-center gap-3 bg-gradient-to-b from-white via-white to-[#F6FBF7] px-4 py-4 shadow-[0_5px_12px_rgba(15,70,40,0.04)] sm:min-h-[230px] sm:flex-row sm:justify-between sm:gap-5 sm:px-6 md:min-h-[250px] md:px-8 lg:py-5">
+      <section className="relative flex min-h-[220px] flex-col items-center gap-3 bg-gradient-to-b from-white via-white to-[#F6FBF7] px-4 py-4 shadow-[0_5px_12px_rgba(15,70,40,0.04)] sm:min-h-[230px] sm:flex-row sm:justify-between sm:gap-5 sm:px-6 md:min-h-[250px] md:px-8 lg:py-5">
             <div className="w-full min-w-0 flex-1 text-center sm:text-left">
               <p className="text-[21px] font-bold leading-tight text-[#087F49]">Selamat datang ✨</p>
               <h1 className="mt-1 text-[25px] font-black leading-tight tracking-tight text-[#087F49] sm:text-3xl md:text-5xl lg:text-6xl">Simpatik SMP Islam Al-Wasi'</h1>
@@ -250,7 +251,7 @@ export const DashboardPage: React.FC<{ onNavigate: (tab: NavTab) => void }> = ({
               <img src={`${import.meta.env.BASE_URL}images/file_00000000eb048211946c4f7244fe33ac.png`} alt="Ilustrasi pembelajaran digital SIMPATIK" className="h-40 w-56 object-contain sm:h-24 sm:w-36 md:h-32 md:w-44 lg:h-40 lg:w-56" width="224" height="160" loading="eager" />
             </div>
       </section>
-      <section className="relative z-10 bg-white pb-2 pt-3 shadow-[0_-8px_24px_rgba(15,70,40,0.06)]">
+      <section className="bg-white pb-2 pt-3">
         <div className="mx-auto max-w-[1240px] px-4 sm:px-6 md:px-8">
           <section aria-label="Layanan Simpatik" className="pb-3 pt-3">
             <h2 className="mb-3 text-left text-sm font-extrabold tracking-wide text-[#075B3A] sm:text-base">Layanan Simpatik</h2>
@@ -264,7 +265,7 @@ export const DashboardPage: React.FC<{ onNavigate: (tab: NavTab) => void }> = ({
         </div>
       </section>
 
-<main className="relative z-10 mx-auto max-w-[1240px] space-y-5 px-4 pt-3 pb-24 md:px-8 md:pb-8">
+<main className="mx-auto max-w-[1240px] space-y-5 px-4 pt-3 pb-24 md:px-8 md:pb-8">
         
         <div className="grid grid-cols-1 items-stretch gap-4 md:grid-cols-2 xl:grid-cols-3">
           <section className="overflow-hidden rounded-[24px] border border-[#D5EADB] bg-white shadow-sm">
@@ -338,6 +339,7 @@ export const DashboardPage: React.FC<{ onNavigate: (tab: NavTab) => void }> = ({
           </div>
         </section>
       </main>
+      </section>
     </div>
   );
 };
