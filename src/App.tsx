@@ -20,7 +20,7 @@ import { ExamPage } from './pages/ExamPage';
 import { ExamHubPage } from './pages/ExamHubPage';
 import { GoogleFormExamPage } from './pages/GoogleFormExamPage';
 import { LoginPage } from './pages/LoginPage';
-import { MorePage } from './pages/MorePage';
+import { DataHubPage } from './pages/DataHubPage';
 import { StudentPortalPage } from './pages/StudentPortalPage';
 import { StudentProfilePage } from './pages/StudentProfilePage';
 import { AccountPage } from './pages/AccountPage';
@@ -216,9 +216,9 @@ function AppContent() {
       case 'exams': return <ExamHubPage section={examSection} onSectionChange={setExamSection} />;
       case 'google-form-exams': return <GoogleFormExamPage />;
       case 'ils': return <ComingSoonPage title="ILS" description="Informasi dan layanan ILS sedang dalam tahap persiapan." />;
-      case 'homeroom': return <ComingSoonPage title="Guru Wali" description="Ruang kerja Guru Wali sedang dalam tahap persiapan." />;
+      case 'homeroom': return <DataHubPage mode="guruWali" />;
       case 'schedule': return <SchedulePage />;
-      case 'more': return <MorePage />;
+      case 'more': return <DataHubPage />;
       case 'spmb': return <SpmbAdminPage />;
       default: return <DashboardPage onNavigate={setActiveTab} />;
     }
