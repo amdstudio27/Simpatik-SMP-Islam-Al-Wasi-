@@ -3,13 +3,14 @@ import { ClipboardList, Users, CreditCard, ChevronRight } from 'lucide-react';
 import { useData } from '../context/DataContext';
 import { SCHOOL_CLASSES } from '../lib/classes';
 import { AttendanceSheetPrint } from '../components/reports/AttendanceSheetPrint';
+import { StudentListPrint } from '../components/reports/StudentListPrint';
 import { MasterDataPage } from './MasterDataPage';
 
 type PrintType = 'absensi' | 'daftar' | 'pelajar' | 'ujian';
 
 const printItems: { type: PrintType; title: string; description: string; icon: React.ElementType }[] = [
   { type: 'absensi', title: 'Cetak Daftar Hadir', description: 'Pratinjau dan cetak Absen Harian Siswa dengan format yang sama seperti menu Laporan.', icon: ClipboardList },
-  { type: 'daftar', title: 'Cetak Daftar Peserta Didik', description: 'Daftar resmi siswa dengan nomor, TTL, nama, NIS, dan NISN.', icon: Users },
+  { type: 'daftar', title: 'Cetak Daftar Peserta Didik', description: 'Daftar resmi siswa dengan nomor, nama, NIS, NISN, dan tempat tanggal lahir.', icon: Users },
   { type: 'pelajar', title: 'Cetak Kartu Pelajar', description: 'Kartu identitas peserta didik per siswa, per kelas, atau seluruhnya.', icon: CreditCard },
   { type: 'ujian', title: 'Cetak Kartu', description: 'Kartu peserta ujian seluruh peserta didik.', icon: CreditCard },
 ];
@@ -45,6 +46,23 @@ export const AdministrasiPage: React.FC<{ onHeaderChange?: (header: {title:strin
           </select>
         </div>
         <AttendanceSheetPrint selectedClass={selectedClass}/>
+      </section>
+    );
+  }
+
+  if (selectedPrint === 'daftar') {
+    return (
+      <section className="mx-auto max-w-6xl space-y-4">
+        <div className="flex items-center gap-3">
+          <button type="button" onClick={() => setSelectedPrint(null)} aria-label="Kembali ke Administrasi" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#D5EADB] bg-white text-[#087F49]">
+            <ArrowLeft size={18}/>
+          </button>
+          <div>
+            <h2 className="text-base font-extrabold text-slate-900">Daftar Peserta Didik</h2>
+            <p className="text-xs text-slate-500">Pratinjau dan cetak daftar resmi siswa aktif, per kelas atau seluruh kelas.</p>
+          </div>
+        </div>
+        <StudentListPrint/>
       </section>
     );
   }

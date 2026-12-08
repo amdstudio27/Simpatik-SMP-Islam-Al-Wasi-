@@ -9,7 +9,8 @@ import { getClassLevel } from '../../lib/classes';
  * mengikuti perubahan data (mis. wali kelas diganti di Data Guru).
  */
 
-const LOGO_SRC = '/logo-rapor.webp';
+// Wajib memakai BASE_URL: di GitHub Pages aplikasi berjalan di sub-alamat, bukan di akar domain.
+const LOGO_SRC = `${import.meta.env.BASE_URL}logo-rapor.webp`;
 const KOP_WILAYAH = 'KABUPATEN MAROS SULAWESI SELATAN';
 const KOP_ALAMAT = 'Alamat : Kuri Lompo Desa Nisombalia Kec. Marusu Kab. Maros Sulawesi Selatan';
 const DEFAULT_SCHOOL_NAME = "SMP ISLAM AL-WASI'";
