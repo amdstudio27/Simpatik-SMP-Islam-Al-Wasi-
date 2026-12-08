@@ -132,23 +132,16 @@ export const HomeTopBar: React.FC<HomeTopBarProps> = ({ activeTab, onNavigate, o
   );
 
   if (activeTab === 'dashboard') {
-    const today = new Intl.DateTimeFormat('id-ID', {
-      weekday: 'long',
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
-    }).format(new Date());
-
     return (
-      <header aria-label="Header Beranda" className="relative z-20 flex min-h-[80px] w-full items-center gap-2 border-b border-[#EEF2F0] bg-white px-3 text-slate-800 sm:px-5">
-        <button type="button" onClick={onOpenMore} aria-label="Buka sidebar navigasi" aria-haspopup="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[#087F49] transition hover:bg-[#F0FAF4]"><Menu size={27} strokeWidth={2.2}/></button>
-        <div className="flex min-w-0 flex-1 items-center gap-2.5">
-          {firebaseUser?.photoURL ? <img src={firebaseUser.photoURL} alt="Foto profil" referrerPolicy="no-referrer" className="h-14 w-14 shrink-0 rounded-full border border-[#D5EADB] object-cover" /> : <div aria-label="Foto profil" className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-[#D5EADB] bg-[#E3F7EC] text-lg font-bold text-[#087F49]">{profileName.trim().charAt(0).toUpperCase()}</div>}
-          <span className="min-w-0 truncate text-sm font-bold text-slate-800 sm:text-base">{profileName}</span>
+      <header aria-label="Header Beranda" className="fixed inset-x-0 top-0 z-50 flex h-14 w-full items-center gap-2 border-b border-[#EEF2F0] bg-white px-3 text-slate-800 shadow-sm lg:h-[82px] sm:px-5">
+        <button type="button" onClick={onOpenMore} aria-label="Buka sidebar navigasi" aria-haspopup="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-transparent text-[#087F49] transition-colors hover:bg-[#F0FAF4]"><Menu size={25} strokeWidth={2.2}/></button>
+        <div className="flex min-w-0 flex-1 items-center gap-2">
+          {firebaseUser?.photoURL ? <img src={firebaseUser.photoURL} alt="Foto profil" referrerPolicy="no-referrer" className="h-9 w-9 shrink-0 rounded-full border border-[#D5EADB] object-cover lg:h-10 lg:w-10" /> : <div aria-label="Foto profil" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#E3F7EC] text-sm font-bold text-[#087F49] lg:h-10 lg:w-10">{profileName.trim().charAt(0).toUpperCase()}</div>}
+          <span className="min-w-0 truncate text-xs font-bold text-slate-800 sm:text-sm">{profileName}</span>
         </div>
         <div className="flex shrink-0 items-center gap-1 sm:gap-2">
-          <button type="button" onClick={() => setMobileSearchOpen(open => !open)} aria-label="Cari seluruh SIMPATIK" title="Cari" className="flex h-10 w-10 items-center justify-center rounded-xl text-[#087F49] transition hover:bg-[#F0FAF4]"><Search size={27}/></button>
-          <button type="button" onClick={() => onNavigate('announcements')} aria-label="Pengumuman" title="Pengumuman" className="flex h-10 w-10 items-center justify-center rounded-xl text-[#087F49] transition hover:bg-[#F0FAF4]"><Megaphone size={27}/></button>
+          <button type="button" onClick={() => setMobileSearchOpen(open => !open)} aria-label="Cari seluruh SIMPATIK" title="Cari" className="flex h-10 w-10 items-center justify-center rounded-full bg-transparent text-[#087F49] transition-colors hover:bg-[#F0FAF4]"><Search size={20}/></button>
+          <button type="button" onClick={() => onNavigate('announcements')} aria-label="Pengumuman" title="Pengumuman" className="flex h-10 w-10 items-center justify-center rounded-full bg-transparent text-[#087F49] transition-colors hover:bg-[#F0FAF4]"><Megaphone size={20} className="-scale-x-100"/></button>
         </div>
         {mobileSearchOpen && <div className="absolute inset-x-0 top-full z-50">{searchPanel(true)}</div>}
       </header>
