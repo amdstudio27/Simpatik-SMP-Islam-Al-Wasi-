@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { GraduationCap, UsersRound, HeartHandshake, FileText } from 'lucide-react';
+import { UserRoundPlus, UsersRound, HeartHandshake, FileText } from 'lucide-react';
 import { useData } from '../context/DataContext';
 import { NavTab } from '../components/layout/Sidebar';
 import { getClassLevel } from '../lib/classes';
@@ -248,7 +248,7 @@ export const DashboardPage: React.FC<{ onNavigate: (tab: NavTab) => void }> = ({
           <h2 className="mb-3 text-center text-sm font-extrabold tracking-wide text-[#075B3A] sm:text-left sm:text-base">Layanan SIMPATIK</h2>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
             <button type="button" onClick={() => onNavigate('spmb')} className="group flex min-h-[104px] flex-col items-center justify-center gap-2 rounded-2xl border border-[#D5EADB] bg-white px-3 py-4 text-center shadow-sm transition hover:-translate-y-0.5 hover:border-[#8ED6AE] hover:bg-[#F7FCF9] hover:shadow-md">
-              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-50 text-amber-600 transition group-hover:bg-amber-100"><GraduationCap size={25} strokeWidth={2}/></span>
+              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-50 text-amber-600 transition group-hover:bg-amber-100"><UserRoundPlus size={25} strokeWidth={2}/></span>
               <span className="text-xs font-extrabold text-slate-800 sm:text-sm">SPMB</span>
             </button>
             <button type="button" onClick={() => window.location.assign('https://amdstudio27.github.io/Simpatik-For-Students/')} className="group flex min-h-[104px] flex-col items-center justify-center gap-2 rounded-2xl border border-[#D5EADB] bg-white px-3 py-4 text-center shadow-sm transition hover:-translate-y-0.5 hover:border-[#8ED6AE] hover:bg-[#F7FCF9] hover:shadow-md">
