@@ -3,7 +3,7 @@ import { useAuth } from '../../context/AuthContext';
 import {
   Home, UserRound, GraduationCap, BookOpen, Printer, MessageSquare,
   Users, NotebookPen, FileText, LogOut, CalendarDays, MoreHorizontal,
-  X, Settings, ChevronDown
+  X, Settings, ChevronDown, Database
 } from 'lucide-react';
 
 export type NavTab =
@@ -26,7 +26,7 @@ const primaryItems: { tab: NavTab; label: string; icon: React.ElementType }[] = 
   { tab: 'dashboard', label: 'Home', icon: Home },
   { tab: 'school-profile', label: 'Profil Sekolah', icon: GraduationCap },
   { tab: 'administrasi', label: 'Administrasi', icon: Printer },
-  { tab: 'more', label: 'Portal Layanan', icon: MoreHorizontal },
+  { tab: 'more', label: 'Data', icon: Database },
 ];
 const academicItems: { tab: NavTab; label: string; icon: React.ElementType }[] = [
   { tab: 'homeroom', label: 'Guru Wali', icon: UserRound },
