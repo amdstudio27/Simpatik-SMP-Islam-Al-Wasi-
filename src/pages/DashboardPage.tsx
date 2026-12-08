@@ -244,13 +244,15 @@ export const DashboardPage: React.FC<{ onNavigate: (tab: NavTab) => void }> = ({
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/15 text-sm font-bold">{profileName.trim().charAt(0).toUpperCase()}</span>
         <div className="min-w-0"><p className="text-[10px] font-medium text-emerald-100">Assalamu'alaikum</p><p className="truncate text-sm font-extrabold">{profileName}</p></div>
       </div>
-      <section className="relative w-full bg-white pb-2 pt-3">
+      <section className="relative w-full bg-white pt-3">
         <div className="mx-auto max-w-[1240px] px-4 sm:px-6 md:px-8">
           <div className="mb-3 flex items-center gap-3 rounded-2xl border border-[#D5EADB] bg-[#F5FBF7] px-4 py-3 shadow-sm">
             {firebaseUser?.photoURL ? <img src={firebaseUser.photoURL} alt="Foto profil" referrerPolicy="no-referrer" className="h-11 w-11 shrink-0 rounded-full border border-[#D5EADB] object-cover"/> : <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#E3F7EC] text-base font-bold text-[#087F49]">{profileName.trim().charAt(0).toUpperCase()}</span>}
             <div className="min-w-0"><p className="text-xs font-medium text-slate-500">Assalamu'alaikum</p><p className="truncate text-sm font-extrabold text-slate-900">{profileName}</p></div>
           </div>
-          <div className="sticky z-20 flex min-h-[112px] flex-col items-center gap-3 bg-white py-4 shadow-[0_5px_12px_rgba(15,70,40,0.04)] sm:min-h-[132px] sm:flex-row sm:justify-between sm:gap-5 md:min-h-[150px] lg:py-5" style={{ top: showStickyTopBar ? 56 : 0 }}>
+        </div>
+      </section>
+      <div className="sticky z-20 flex min-h-[112px] flex-col items-center gap-3 bg-white py-4 shadow-[0_5px_12px_rgba(15,70,40,0.04)] sm:min-h-[132px] sm:flex-row sm:justify-between sm:gap-5 md:min-h-[150px] lg:py-5" style={{ top: showStickyTopBar ? 56 : 0 }}>
             <div className="w-full min-w-0 flex-1 text-center sm:text-left">
               <p className="text-[21px] font-bold leading-tight text-[#087F49]">Selamat datang ✨</p>
               <h1 className="mt-1 text-[25px] font-black leading-tight tracking-tight text-[#087F49] sm:text-3xl md:text-5xl lg:text-6xl">Simpatik SMP Islam Al-Wasi'</h1>
@@ -261,6 +263,8 @@ export const DashboardPage: React.FC<{ onNavigate: (tab: NavTab) => void }> = ({
               <img src={`${import.meta.env.BASE_URL}images/file_00000000eb048211946c4f7244fe33ac.png`} alt="Ilustrasi pembelajaran digital SIMPATIK" className="h-40 w-56 object-contain sm:h-24 sm:w-36 md:h-32 md:w-44 lg:h-40 lg:w-56" width="224" height="160" loading="eager" />
             </div>
           </div>
+      <section className="relative z-10 bg-white pb-2 pt-3">
+        <div className="mx-auto max-w-[1240px] px-4 sm:px-6 md:px-8">
           <section aria-label="Layanan Simpatik" className="pb-3 pt-3">
             <h2 className="mb-3 text-left text-sm font-extrabold tracking-wide text-[#075B3A] sm:text-base">Layanan Simpatik</h2>
             <div className="grid grid-cols-4 gap-2">
