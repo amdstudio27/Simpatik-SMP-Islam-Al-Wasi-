@@ -53,6 +53,9 @@ function AppContent() {
   }, [currentUser?.uid, currentUser?.fullName, currentUser?.nickname, currentUser?.position, currentUser?.displayName]);
   const [examSection, setExamSection] = useState<'home' | 'simpatik' | 'gform' | 'cards'>('home');
   const [activeTab, setActiveTabState] = useState<NavTab>(() => (new URLSearchParams(window.location.search).get('page') as NavTab) || 'dashboard');
+  const [administrasiBanner, setAdministrasiBanner] = useState({ title: 'Administrasi', description: 'Pencetakan dokumen dan kartu peserta didik', isSubpage: false });
+  const [administrasiBackHandler, setAdministrasiBackHandler] = useState<() => void>(() => () => setActiveTabState('dashboard'));
+  const handleAdministrasiBackHandlerChange = React.useCallback((handler: () => void) => setAdministrasiBackHandler(() => handler), []);
   const [selectedStudentProfileId, setSelectedStudentProfileId] = useState<string | null>(null);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [attendanceHasUnsaved, setAttendanceHasUnsaved] = useState(false);
@@ -195,7 +198,7 @@ function AppContent() {
     switch (activeTab) {
       case 'dashboard': return <DashboardPage onNavigate={setActiveTab} />;
       case 'announcements': return <AnnouncementsPage audience="staf" />;
-      case 'administrasi': return <AdministrasiPage />;
+      case 'administrasi': return <AdministrasiPage onHeaderChange={setAdministrasiBanner} onBackHandlerChange={handleAdministrasiBackHandlerChange} />;
       case 'attendance': return <AttendancePage onDirtyChange={setAttendanceHasUnsaved} />;
       case 'journal': return <JournalPage />;
       case 'assessment': return <AssessmentPage />;
@@ -264,7 +267,7 @@ function AppContent() {
           <HomeTopBar activeTab={activeTab} onNavigate={setActiveTab} onOpenMore={() => setMobileSidebarOpen(open => !open)} onOpenStudentProfile={setSelectedStudentProfileId} />
           <main className="min-h-screen w-full p-0">
             <div className={activeTab === 'dashboard' ? 'w-full' : 'mx-auto w-full max-w-7xl px-4 pt-5 pb-24 md:px-6 md:py-6'}>
-              {activeTab !== 'dashboard' && activeTab !== 'subjects' && <PageBanner activeTab={activeTab} title={activeTab === 'exams' && examSection === 'gform' ? 'Ujian G-Form' : undefined} description={activeTab === 'exams' && examSection === 'gform' ? 'Pengelolaan ujian berbasis Google Forms' : undefined} onBack={() => { if (selectedStudentProfileId) { setSelectedStudentProfileId(null); return; } if (activeTab === 'exams' && examSection !== 'home') { setExamSection('home'); return; } setActiveTab('dashboard'); }} />}
+              {activeTab !== 'dashboard' && activeTab !== 'subjects' && <PageBanner activeTab={activeTab} title={activeTab === 'administrasi' ? administrasiBanner.title : activeTab === 'exams' && examSection === 'gform' ? 'Ujian G-Form' : undefined} description={activeTab === 'administrasi' ? administrasiBanner.description : activeTab === 'exams' && examSection === 'gform' ? 'Pengelolaan ujian berbasis Google Forms' : undefined} onBack={() => { if (selectedStudentProfileId) { setSelectedStudentProfileId(null); return; } if (activeTab === 'administrasi' && administrasiBanner.isSubpage) { administrasiBackHandler(); return; } if (activeTab === 'exams' && examSection !== 'home') { setExamSection('home'); return; } setActiveTab('dashboard'); }} />}
               {selectedStudentProfileId ? <StudentProfilePage studentId={selectedStudentProfileId} onBack={() => setSelectedStudentProfileId(null)} /> : renderCurrentPage()}
             </div>
           </main>
