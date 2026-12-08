@@ -140,26 +140,17 @@ export const HomeTopBar: React.FC<HomeTopBarProps> = ({ activeTab, onNavigate, o
     }).format(new Date());
 
     return (
-      <header aria-label="Header Beranda" className="relative z-20 flex h-[136px] w-full flex-col overflow-visible rounded-[26px] bg-gradient-to-r from-[#087F49] via-[#087F49] to-[#045F4E] text-white shadow-[0_8px_22px_rgba(4,95,78,0.18)]">
-        <div className="flex h-4/5 min-h-0 w-full items-center gap-2 px-4 sm:gap-3 sm:px-6">
-          <button type="button" onClick={onOpenMore} aria-label="Buka sidebar navigasi" aria-haspopup="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white transition hover:bg-white/15"><Menu size={25} strokeWidth={2.2}/></button>
-          <div className="flex min-w-0 flex-1 items-center gap-2.5">
-            {firebaseUser?.photoURL ? <img src={firebaseUser.photoURL} alt="Foto profil" referrerPolicy="no-referrer" className="h-14 w-14 shrink-0 rounded-full border-2 border-white/50 object-cover" /> : <div aria-label="Foto profil" className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border-2 border-white/40 bg-white/15 text-lg font-bold text-white">{profileName.trim().charAt(0).toUpperCase()}</div>}
-            <div className="min-w-0 flex-1">
-              <p className="text-[11px] font-medium leading-4 text-white/85">Assalamu’alaikum</p>
-              <p className="truncate text-sm font-extrabold leading-5 text-white sm:text-base">{profileName}</p>
-              <p className="truncate text-[11px] font-medium leading-4 text-white/85">{profilePosition}</p>
-            </div>
-          </div>
-          <div className="flex shrink-0 items-center gap-1 sm:gap-2">
-            <button type="button" onClick={() => setMobileSearchOpen(open => !open)} aria-label="Cari seluruh SIMPATIK" title="Cari" className="flex h-10 w-10 items-center justify-center rounded-xl text-white transition hover:bg-white/15"><Search size={25}/></button>
-            <button type="button" onClick={() => onNavigate('announcements')} aria-label="Pengumuman" title="Pengumuman" className="flex h-10 w-10 items-center justify-center rounded-xl text-white transition hover:bg-white/15"><Megaphone size={25}/></button>
-          </div>
+      <header aria-label="Header Beranda" className="relative z-20 flex min-h-[80px] w-full items-center gap-2 border-b border-[#EEF2F0] bg-white px-3 text-slate-800 sm:px-5">
+        <button type="button" onClick={onOpenMore} aria-label="Buka sidebar navigasi" aria-haspopup="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[#087F49] transition hover:bg-[#F0FAF4]"><Menu size={27} strokeWidth={2.2}/></button>
+        <div className="flex min-w-0 flex-1 items-center gap-2.5">
+          {firebaseUser?.photoURL ? <img src={firebaseUser.photoURL} alt="Foto profil" referrerPolicy="no-referrer" className="h-14 w-14 shrink-0 rounded-full border border-[#D5EADB] object-cover" /> : <div aria-label="Foto profil" className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-[#D5EADB] bg-[#E3F7EC] text-lg font-bold text-[#087F49]">{profileName.trim().charAt(0).toUpperCase()}</div>}
+          <span className="min-w-0 truncate text-sm font-bold text-slate-800 sm:text-base">{profileName}</span>
         </div>
-        <div className="flex h-1/5 min-h-0 w-full items-center justify-center border-t border-white/25 px-4">
-          <p className="truncate text-[11px] font-semibold tracking-wide text-white/95">{today}</p>
+        <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+          <button type="button" onClick={() => setMobileSearchOpen(open => !open)} aria-label="Cari seluruh SIMPATIK" title="Cari" className="flex h-10 w-10 items-center justify-center rounded-xl text-[#087F49] transition hover:bg-[#F0FAF4]"><Search size={27}/></button>
+          <button type="button" onClick={() => onNavigate('announcements')} aria-label="Pengumuman" title="Pengumuman" className="flex h-10 w-10 items-center justify-center rounded-xl text-[#087F49] transition hover:bg-[#F0FAF4]"><Megaphone size={27}/></button>
         </div>
-        {mobileSearchOpen && <div className="relative z-50">{searchPanel(true)}</div>}
+        {mobileSearchOpen && <div className="absolute inset-x-0 top-full z-50">{searchPanel(true)}</div>}
       </header>
     );
   }
