@@ -244,23 +244,23 @@ export const DashboardPage: React.FC<{ onNavigate: (tab: NavTab) => void }> = ({
             <img src={`${import.meta.env.BASE_URL}images/file_00000000eb048211946c4f7244fe33ac.png`} alt="Ilustrasi pembelajaran digital SIMPATIK" className="h-40 w-56 object-contain sm:h-24 sm:w-36 md:h-32 md:w-44 lg:h-40 lg:w-56" width="224" height="160" loading="eager" />
           </div>
         </div>
-        <section aria-label="Layanan SIMPATIK" className="pb-3 pt-1">
-          <h2 className="mb-3 text-center text-sm font-extrabold tracking-wide text-[#075B3A] sm:text-left sm:text-base">Layanan SIMPATIK</h2>
+        <section aria-label="Layanan Simpatik" className="pb-3 pt-1">
+          <h2 className="mb-3 text-left text-sm font-extrabold tracking-wide text-[#075B3A] sm:text-base">Layanan Simpatik</h2>
           <div className="grid grid-cols-4 gap-2">
-            <button type="button" onClick={() => onNavigate('spmb')} className="group flex min-h-[76px] flex-col items-center justify-center gap-1.5 rounded-xl border border-[#D5EADB] bg-white px-1.5 py-2 text-center shadow-sm transition hover:-translate-y-0.5 hover:border-[#8ED6AE] hover:bg-[#F7FCF9] hover:shadow-md">
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-50 text-amber-600 transition group-hover:bg-amber-100"><UserRoundPlus size={19} strokeWidth={2}/></span>
+            <button type="button" onClick={() => onNavigate('spmb')} className="group flex min-h-[64px] flex-col items-center justify-center gap-1 px-1 py-1 text-center transition hover:-translate-y-0.5">
+              <UserRoundPlus size={23} strokeWidth={2} className="text-amber-600 transition group-hover:scale-110" />
               <span className="text-[10px] font-extrabold leading-tight text-slate-800">SPMB</span>
             </button>
-            <button type="button" onClick={() => window.location.assign('https://amdstudio27.github.io/Simpatik-for-students-V2/')} className="group flex min-h-[76px] flex-col items-center justify-center gap-1.5 rounded-xl border border-[#D5EADB] bg-white px-1.5 py-2 text-center shadow-sm transition hover:-translate-y-0.5 hover:border-[#8ED6AE] hover:bg-[#F7FCF9] hover:shadow-md">
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-50 text-blue-600 transition group-hover:bg-blue-100"><UsersRound size={19} strokeWidth={2}/></span>
+            <button type="button" onClick={() => window.location.assign('https://amdstudio27.github.io/Simpatik-for-students-V2/')} className="group flex min-h-[64px] flex-col items-center justify-center gap-1 px-1 py-1 text-center transition hover:-translate-y-0.5">
+              <UsersRound size={23} strokeWidth={2} className="text-blue-600 transition group-hover:scale-110" />
               <span className="text-[10px] font-extrabold leading-tight text-slate-800">Students</span>
             </button>
-            <button type="button" onClick={() => window.location.assign('https://amiruddin-stack.github.io/Simpatik-for-Counseling/')} className="group flex min-h-[76px] flex-col items-center justify-center gap-1.5 rounded-xl border border-[#D5EADB] bg-white px-1.5 py-2 text-center shadow-sm transition hover:-translate-y-0.5 hover:border-[#8ED6AE] hover:bg-[#F7FCF9] hover:shadow-md">
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-violet-50 text-violet-600 transition group-hover:bg-violet-100"><HeartHandshake size={19} strokeWidth={2}/></span>
+            <button type="button" onClick={() => window.location.assign('https://amiruddin-stack.github.io/Simpatik-for-Counseling/')} className="group flex min-h-[64px] flex-col items-center justify-center gap-1 px-1 py-1 text-center transition hover:-translate-y-0.5">
+              <HeartHandshake size={23} strokeWidth={2} className="text-violet-600 transition group-hover:scale-110" />
               <span className="text-[10px] font-extrabold leading-tight text-slate-800">Counseling</span>
             </button>
-            <button type="button" onClick={() => window.location.assign('https://amdstudio27.github.io/Simpatik-for-report/')} className="group flex min-h-[76px] flex-col items-center justify-center gap-1.5 rounded-xl border border-[#D5EADB] bg-white px-1.5 py-2 text-center shadow-sm transition hover:-translate-y-0.5 hover:border-[#8ED6AE] hover:bg-[#F7FCF9] hover:shadow-md">
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700 transition group-hover:bg-emerald-100"><FileText size={19} strokeWidth={2}/></span>
+            <button type="button" onClick={() => window.location.assign('https://amdstudio27.github.io/Simpatik-for-report/')} className="group flex min-h-[64px] flex-col items-center justify-center gap-1 px-1 py-1 text-center transition hover:-translate-y-0.5">
+              <FileText size={23} strokeWidth={2} className="text-emerald-700 transition group-hover:scale-110" />
               <span className="text-[10px] font-extrabold leading-tight text-slate-800">Report</span>
             </button>
           </div>
