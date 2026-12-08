@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { GraduationCap, UsersRound, HeartHandshake, FileText } from 'lucide-react';
 import { useData } from '../context/DataContext';
 import { NavTab } from '../components/layout/Sidebar';
 import { getClassLevel } from '../lib/classes';
@@ -231,7 +232,8 @@ export const DashboardPage: React.FC<{ onNavigate: (tab: NavTab) => void }> = ({
   return (
     <div className="min-h-screen w-full bg-white font-sans text-slate-800 antialiased">
       <section className="relative w-full bg-white pb-2 pt-1">
-        <div className="mx-auto flex min-h-[112px] max-w-[1240px] flex-col items-center gap-3 px-4 py-4 sm:min-h-[132px] sm:flex-row sm:justify-between sm:gap-5 sm:px-6 md:min-h-[150px] md:px-8 lg:py-5">
+        <div className="mx-auto max-w-[1240px] px-4 sm:px-6 md:px-8">
+        <div className="flex min-h-[112px] flex-col items-center gap-3 py-4 sm:min-h-[132px] sm:flex-row sm:justify-between sm:gap-5 md:min-h-[150px] lg:py-5">
           <div className="w-full min-w-0 flex-1 text-center sm:text-left">
             <p className="text-[21px] font-bold leading-tight text-[#087F49]">Selamat datang ✨</p>
             <h1 className="mt-1 text-[25px] font-black leading-tight tracking-tight text-[#087F49] sm:text-3xl md:text-5xl lg:text-6xl">Simpatik SMP Islam Al-Wasi'</h1>
@@ -241,6 +243,28 @@ export const DashboardPage: React.FC<{ onNavigate: (tab: NavTab) => void }> = ({
           <div className="flex w-full shrink-0 justify-center sm:w-auto sm:justify-end">
             <img src={`${import.meta.env.BASE_URL}images/file_00000000eb048211946c4f7244fe33ac.png`} alt="Ilustrasi pembelajaran digital SIMPATIK" className="h-40 w-56 object-contain sm:h-24 sm:w-36 md:h-32 md:w-44 lg:h-40 lg:w-56" width="224" height="160" loading="eager" />
           </div>
+        </div>
+        <section aria-label="Layanan SIMPATIK" className="pb-3 pt-1">
+          <h2 className="mb-3 text-center text-sm font-extrabold tracking-wide text-[#075B3A] sm:text-left sm:text-base">Layanan SIMPATIK</h2>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
+            <button type="button" onClick={() => onNavigate('spmb')} className="group flex min-h-[104px] flex-col items-center justify-center gap-2 rounded-2xl border border-[#D5EADB] bg-white px-3 py-4 text-center shadow-sm transition hover:-translate-y-0.5 hover:border-[#8ED6AE] hover:bg-[#F7FCF9] hover:shadow-md">
+              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-50 text-amber-600 transition group-hover:bg-amber-100"><GraduationCap size={25} strokeWidth={2}/></span>
+              <span className="text-xs font-extrabold text-slate-800 sm:text-sm">SPMB</span>
+            </button>
+            <button type="button" onClick={() => window.location.assign('https://amiruddin-stack.github.io/Simpatik-for-Students/')} className="group flex min-h-[104px] flex-col items-center justify-center gap-2 rounded-2xl border border-[#D5EADB] bg-white px-3 py-4 text-center shadow-sm transition hover:-translate-y-0.5 hover:border-[#8ED6AE] hover:bg-[#F7FCF9] hover:shadow-md">
+              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-blue-600 transition group-hover:bg-blue-100"><UsersRound size={24} strokeWidth={2}/></span>
+              <span className="text-xs font-extrabold text-slate-800 sm:text-sm">Students</span>
+            </button>
+            <button type="button" onClick={() => window.location.assign('https://amiruddin-stack.github.io/Simpatik-for-Counseling/')} className="group flex min-h-[104px] flex-col items-center justify-center gap-2 rounded-2xl border border-[#D5EADB] bg-white px-3 py-4 text-center shadow-sm transition hover:-translate-y-0.5 hover:border-[#8ED6AE] hover:bg-[#F7FCF9] hover:shadow-md">
+              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-violet-50 text-violet-600 transition group-hover:bg-violet-100"><HeartHandshake size={24} strokeWidth={2}/></span>
+              <span className="text-xs font-extrabold text-slate-800 sm:text-sm">Counseling</span>
+            </button>
+            <button type="button" onClick={() => window.location.assign('https://amdstudio27.github.io/Simpatik-for-report/')} className="group flex min-h-[104px] flex-col items-center justify-center gap-2 rounded-2xl border border-[#D5EADB] bg-white px-3 py-4 text-center shadow-sm transition hover:-translate-y-0.5 hover:border-[#8ED6AE] hover:bg-[#F7FCF9] hover:shadow-md">
+              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 transition group-hover:bg-emerald-100"><FileText size={24} strokeWidth={2}/></span>
+              <span className="text-xs font-extrabold text-slate-800 sm:text-sm">Report</span>
+            </button>
+          </div>
+        </section>
         </div>
       </section>
 
