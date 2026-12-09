@@ -8,6 +8,7 @@ import { NavTab } from './Sidebar';
 
 const pageDetails: Record<NavTab, { title: string; description: string; icon: React.ElementType }> = {
   'school-profile': { title: 'Profil Sekolah', description: 'Identitas dan informasi SMP Islam Al-Wasi’', icon: School },
+  'education-calendar': { title: 'Kalender Pendidikan', description: 'Kalender resmi Kabupaten Maros dan agenda SMP Islam Al-Wasi’ 2026/2027', icon: CalendarDays },
   'school-programs': { title: 'Program Sekolah', description: 'Program unggulan dan kegiatan sekolah', icon: BookOpen },
   complaints: { title: 'Layanan dan Pengaduan', description: 'Akses evaluasi dan sampaikan pengaduan kepada pengelola SIMPATIK', icon: ClipboardPenLine },
   evaluations: { title: 'Evaluasi', description: 'Evaluasi dan umpan balik seluruh pengguna', icon: ClipboardCheck },

@@ -10,7 +10,7 @@ import {
 export type NavTab =
   | 'dashboard' | 'attendance' | 'journal'
   | 'assessment' | 'exams' | 'grades' | 'master' | 'reports'
-  | 'settings' | 'account' | 'classes' | 'subjects' | 'ils' | 'homeroom' | 'academic' | 'schedule' | 'more' | 'announcements' | 'administrasi' | 'google-form-exams' | 'spmb' | 'school-profile' | 'school-programs' | 'complaints' | 'evaluations' | 'catatan' | 'qa' | 'theme';
+  | 'settings' | 'account' | 'classes' | 'subjects' | 'ils' | 'homeroom' | 'academic' | 'schedule' | 'more' | 'announcements' | 'administrasi' | 'google-form-exams' | 'spmb' | 'school-profile' | 'school-programs' | 'education-calendar' | 'complaints' | 'evaluations' | 'catatan' | 'qa' | 'theme';
 
 interface SidebarProps {
   activeTab: NavTab;
@@ -26,6 +26,7 @@ interface MobileSidebarProps { activeTab: NavTab; onNavigate: (tab: NavTab) => v
 const primaryItems: { tab: NavTab; label: string; icon: React.ElementType }[] = [
   { tab: 'dashboard', label: 'Home', icon: Home },
   { tab: 'school-profile', label: 'Profil Sekolah', icon: GraduationCap },
+  { tab: 'education-calendar', label: 'Kalender Pendidikan', icon: CalendarDays },
   { tab: 'administrasi', label: 'Administrasi', icon: Printer },
   { tab: 'more', label: 'Data', icon: Database },
 ];
