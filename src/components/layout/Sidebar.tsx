@@ -2,8 +2,9 @@ import React, { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import {
   Home, UserRound, GraduationCap, BookOpen, Printer, MessageSquare,
-  Users, NotebookPen, FileText, LogOut, CalendarDays, MoreHorizontal,
-  X, Settings, ChevronDown, Database, ClipboardCheck, NotebookText, CircleHelp, SunMoon
+  Users, NotebookPen, FileText, LogOut, CalendarDays, X, Settings,
+  ChevronDown, Database, ClipboardCheck, NotebookText, CircleHelp,
+  SunMoon, Megaphone
 } from 'lucide-react';
 
 export type NavTab =
@@ -48,8 +49,11 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({ activeTab, onNav
       activeTab === tab ? 'bg-[#E8F7EF] text-[#047857] shadow-sm' : 'text-slate-600 hover:bg-[#F2FAF5] hover:text-[#076B3A]'
     }`;
   return (
-    <aside className="sticky top-0 hidden h-screen w-[258px] shrink-0 flex-col border-r border-slate-200 bg-white px-3 pb-3 pt-2 md:flex">
-      <div className="mb-2 border-b border-slate-200 px-2 pb-2"><p className="text-xs font-extrabold tracking-tight text-slate-900">SMP Islam Al-Wasi'</p></div>
+    <aside className="sticky top-0 hidden h-screen w-[258px] shrink-0 flex-col border-r border-slate-200 bg-white px-3 pb-3 pt-3 md:flex">
+      <div className="mb-3 flex items-center gap-2.5 border-b border-slate-200 px-2 pb-3">
+        <img src={`${import.meta.env.BASE_URL}logo-alwasi.png`} alt="Logo SMP Islam Al-Wasi'" className="h-9 w-9 shrink-0 object-contain" />
+        <span className="min-w-0 text-xs font-extrabold tracking-tight text-slate-900">SMP Islam Al-Wasi'</span>
+      </div>
       <nav aria-label="Navigasi utama" className="min-h-0 flex-1 space-y-0.5 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {primaryItems.map(({ tab, label, icon: Icon }) => <button key={tab} type="button" onClick={() => onNavigate(tab)} className={itemClass(tab)}><Icon size={16} strokeWidth={1.9}/>{label}</button>)}
         <button type="button" onClick={() => setAcademicOpen((open) => !open)} aria-expanded={academicOpen} className={`flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-50 ${isAcademicTab(activeTab) ? 'text-[#087F49]' : ''}`}>
@@ -62,6 +66,7 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({ activeTab, onNav
           <button type="button" onClick={() => onNavigate('complaints')} className={itemClass('complaints')}><MessageSquare size={16} strokeWidth={1.9}/>Pengaduan</button>
           <button type="button" onClick={() => onNavigate('evaluations')} className={itemClass('evaluations')}><ClipboardCheck size={16} strokeWidth={1.9}/>Evaluasi</button>
           <button type="button" onClick={() => onNavigate('catatan')} className={itemClass('catatan')}><NotebookText size={16} strokeWidth={1.9}/>Catatan</button>
+          <button type="button" onClick={() => onNavigate('announcements')} className={itemClass('announcements')}><Megaphone size={16} strokeWidth={1.9}/>Pengumuman</button>
         </div>
         <button type="button" onClick={() => onNavigate('account')} className={itemClass('account')}><UserRound size={16} strokeWidth={1.9}/>Akun</button>
         <button type="button" onClick={() => onNavigate('qa')} className={itemClass('qa')}><CircleHelp size={16} strokeWidth={1.9}/>Q&A</button>
@@ -88,8 +93,11 @@ export const MobileSidebar: React.FC<MobileSidebarProps> = ({ activeTab, onNavig
     <>
       <button type="button" aria-label="Tutup sidebar" onClick={onClose} className="fixed inset-0 z-[120] bg-slate-900/35 md:hidden"/>
       <aside aria-label="Sidebar navigasi mobile" className="fixed inset-y-0 left-0 z-[130] flex h-dvh w-[min(86vw,320px)] flex-col border-r border-[#D5EADB] bg-white px-4 py-5 shadow-2xl md:hidden">
-        <div className="mb-5 flex items-start justify-between border-b border-slate-100 px-2 pb-5">
-          <div className="min-w-0"><p className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">SIMPATIK</p><p className="mt-1 truncate text-base font-extrabold tracking-tight text-slate-900">{currentUser?.displayName || currentUser?.email || 'Pengguna'}</p><p className="mt-0.5 text-[10px] font-semibold text-slate-400">{currentUser?.role === 'super_admin' ? 'Admin Utama' : 'Guru'}</p></div>
+        <div className="mb-5 flex items-center justify-between border-b border-slate-100 px-2 pb-4">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <img src={`${import.meta.env.BASE_URL}logo-alwasi.png`} alt="Logo SMP Islam Al-Wasi'" className="h-9 w-9 shrink-0 object-contain" />
+            <span className="min-w-0 text-sm font-extrabold tracking-tight text-slate-900">SMP Islam Al-Wasi'</span>
+          </div>
           <button type="button" onClick={onClose} aria-label="Tutup sidebar" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-600"><X size={19}/></button>
         </div>
         <nav aria-label="Navigasi utama" className="min-h-0 flex-1 space-y-1 overflow-y-auto">
@@ -102,6 +110,7 @@ export const MobileSidebar: React.FC<MobileSidebarProps> = ({ activeTab, onNavig
             <button type="button" onClick={() => navigate('complaints')} className={itemClass('complaints')}><MessageSquare size={19}/>Pengaduan</button>
             <button type="button" onClick={() => navigate('evaluations')} className={itemClass('evaluations')}><ClipboardCheck size={19}/>Evaluasi</button>
             <button type="button" onClick={() => navigate('catatan')} className={itemClass('catatan')}><NotebookText size={19}/>Catatan</button>
+            <button type="button" onClick={() => navigate('announcements')} className={itemClass('announcements')}><Megaphone size={19}/>Pengumuman</button>
           </div>
           <button type="button" onClick={() => navigate('account')} className={itemClass('account')}><UserRound size={19}/>Akun</button>
           <button type="button" onClick={() => navigate('qa')} className={itemClass('qa')}><CircleHelp size={19}/>Q&A</button>
