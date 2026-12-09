@@ -229,22 +229,10 @@ export const DashboardPage: React.FC<{ onNavigate: (tab: NavTab) => void; onOpen
   }, [behaviors]);
 
   return (
-    <div className="min-h-screen w-full bg-[#F4FBF6] font-sans text-slate-800 antialiased">
-      <section aria-label="Konten Beranda" className="relative isolate w-full overflow-hidden bg-[#F4FBF6]">
-      <div className="mx-auto w-full max-w-7xl px-4 md:px-6">
-        <section aria-label="Banner Beranda" className="page-banner relative mb-0 flex min-h-[104px] w-full flex-col justify-center gap-2 overflow-visible px-3 py-3 text-white sm:min-h-[116px] sm:px-5 md:px-7">
-          <HomeTopBar activeTab="dashboard" onNavigate={onNavigate} onOpenMore={onOpenMore} onOpenStudentProfile={onOpenStudentProfile} />
-          <div className="relative z-10 flex items-center justify-between gap-4">
-            <div className="min-w-0">
-              <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-white/85 sm:text-[11px]">SIMPATIK · SMP ISLAM AL-WASI’</p>
-              <h1 className="mt-0.5 text-xl font-black tracking-tight text-white sm:text-2xl md:text-[28px]">Beranda</h1>
-              <p className="mt-0.5 text-[11px] font-medium text-white/90 sm:text-xs">Pusat informasi dan aktivitas sekolah</p>
-            </div>
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-white/30 bg-white/15 text-white shadow-sm sm:h-14 sm:w-14"><span className="text-2xl font-light">⌂</span></div>
-          </div>
-        </section>
-      </div>
-      <section className="page-banner relative flex min-h-[220px] flex-col items-center gap-3 px-4 py-4 sm:min-h-[230px] sm:flex-row sm:justify-between sm:gap-5 sm:px-6 md:min-h-[250px] md:px-8 lg:py-5">
+    <div className="min-h-screen w-full bg-white font-sans text-slate-800 antialiased">
+      <HomeTopBar activeTab="dashboard" onNavigate={onNavigate} onOpenMore={onOpenMore} onOpenStudentProfile={onOpenStudentProfile} />
+      <section aria-label="Konten Beranda" className="relative isolate w-full overflow-hidden bg-white pt-14 lg:pt-[82px]">
+      <section className="relative flex min-h-[220px] flex-col items-center gap-3 bg-white px-4 py-4 sm:min-h-[230px] sm:flex-row sm:justify-between sm:gap-5 sm:px-6 md:min-h-[250px] md:px-8 lg:py-5">
             <div className="w-full min-w-0 flex-1 text-center sm:text-left">
               <p className="text-[21px] font-bold leading-tight text-[#087F49]">Selamat datang ✨</p>
               <h1 className="mt-1 text-[25px] font-black leading-tight tracking-tight text-[#087F49] sm:text-3xl md:text-5xl lg:text-6xl">Simpatik SMP Islam Al-Wasi'</h1>

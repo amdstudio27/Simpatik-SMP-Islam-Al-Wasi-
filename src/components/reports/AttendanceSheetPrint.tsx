@@ -51,7 +51,8 @@ const PREVIEW_CSS = `
 .absen-sig { position: relative; margin-left: 122pt; width: 836pt; height: 100pt; margin-top: 14pt; font-size: 8pt; font-weight: bold; }
 .absen-sig .blk { position: absolute; top: 0; text-align: center; }
 .absen-sig .name { display: inline-block; min-width: 90pt; border-bottom: 0.7pt solid #000; padding: 0 2pt; }
-@media screen and (max-width: 1100px) { .absen-sheet-pages { zoom: 0.52; } }
+@media screen and (min-width: 601px) and (max-width: 1100px) { .absen-sheet-pages { zoom: 0.5; } }
+@media screen and (max-width: 600px) { .absen-sheet-pages { zoom: 0.28; } }
 `;
 
 const ColGroup: React.FC = () => (
@@ -207,8 +208,7 @@ export const AttendanceSheetPrint: React.FC<{ selectedClass: string }> = ({ sele
                 <div className="absen-sheet-table-wrap">
                   <table className="absen-sheet-table">
                     <ColGroup />
-                    {isFirst && (
-                      <thead>
+                    <thead>
                         <tr style={{ height: '11.5pt' }}>
                           <th rowSpan={3}>NO</th>
                           <th rowSpan={3}>NAMA SISWA</th>
@@ -223,8 +223,7 @@ export const AttendanceSheetPrint: React.FC<{ selectedClass: string }> = ({ sele
                         <tr style={{ height: '18.7pt' }}>
                           {Array.from({ length: MEETINGS + 4 }, (_, i) => <th key={i} />)}
                         </tr>
-                      </thead>
-                    )}
+                    </thead>
                     <BodyRows rows={pageRows} />
                   </table>
                 </div>

@@ -34,7 +34,10 @@ export function paginateList<T>(rows: T[]): { pages: T[][]; rowH: number } {
 
 // Font bawaan PDF hanya mendukung huruf Latin; karakter lain diganti agar tidak error.
 const safe = (value: unknown): string =>
-  String(value ?? '').replace(/[^\x20-\x7E\u00A0-\u00FF\u2018\u2019\u201C\u201D\u2013\u2014\u2022\u2026]/g, '?');
+  String(value ?? '')
+    .replace(/\u00B7/g, ' - ')
+    .replace(/[\u2013\u2014]/g, '-')
+    .replace(/[^\x20-\x7E\u00A0-\u00FF\u2018\u2019\u201C\u201D\u2022\u2026]/g, '?');
 
 type Fonts = { regular: PDFFont; bold: PDFFont };
 
@@ -56,8 +59,15 @@ function makePen(lib: PdfLib, page: PDFPage, fonts: Fonts) {
     /** Teks dikecilkan sampai muat di lebar maxW (minimal minSize). */
     fitText(str: string, x: number, yBase: number, size: number, maxW: number, opts: { bold?: boolean; align?: 'left' | 'center' | 'right' } = {}, minSize = 6): void {
       let s = size;
-      while (s > minSize && pen.width(str, s, opts.bold) > maxW) s -= 0.25;
-      pen.text(str, x, yBase, s, opts);
+      const value = safe(str);
+      while (s > minSize && pen.width(value, s, opts.bold) > maxW) s = Math.max(minSize, s - 0.25);
+      let fitted = value;
+      if (pen.width(fitted, s, opts.bold) > maxW) {
+        const suffix = '…';
+        while (fitted.length > 0 && pen.width(fitted + suffix, s, opts.bold) > maxW) fitted = fitted.slice(0, -1);
+        fitted = fitted ? fitted + suffix : '';
+      }
+      pen.text(fitted, x, yBase, s, opts);
     },
     line(x1: number, y1: number, x2: number, y2: number, thickness = 0.5): void {
       page.drawLine({ start: { x: x1, y: H - y1 }, end: { x: x2, y: H - y2 }, thickness, color: black });
@@ -221,6 +231,7 @@ export async function buildAttendancePdf(input: AttendancePdfInput): Promise<Uin
     const isLast = pageIndex === pages.length - 1;
     let y: number;
 
+    let headerTop: number;
     if (isFirst) {
       drawLogo(page, logo, 182.25, 43.5, 32.25, 35.25);
       pen.text(input.schoolName, PW / 2, 53, 12, { bold: true, align: 'center' });
@@ -232,26 +243,28 @@ export async function buildAttendancePdf(input: AttendancePdfInput): Promise<Uin
       pen.text(`Kelas ${input.level}`, 125, 171.5, 8, { bold: true });
       pen.text('Tahun Ajaran', 783, 171.5, 8, { bold: true });
       pen.text(`: ${input.academicYear}`, 891, 171.5, 8, { bold: true });
-
-      // Judul tabel (3 baris, sebagian sel menyatu)
-      const cell = (c0: number, c1: number, yTop: number, h: number, label: string, size = 7) => {
-        pen.rect(xs[c0], yTop, xs[c1 + 1] - xs[c0], h);
-        if (label) pen.text(label, (xs[c0] + xs[c1 + 1]) / 2, yTop + h / 2 + size * 0.33, size, { bold: true, align: 'center' });
-      };
-      const y2 = HEAD_Y + HEAD_H[0];
-      const y3 = y2 + HEAD_H[1];
-      cell(0, 0, HEAD_Y, HEAD_TOTAL, 'NO');
-      cell(1, 1, HEAD_Y, HEAD_TOTAL, 'NAMA SISWA');
-      cell(2, 2, HEAD_Y, HEAD_TOTAL, 'L/P');
-      cell(firstMeeting, ketCol, HEAD_Y, HEAD_H[0], 'PERTEMUAN / TANGGAL');
-      for (let m = 0; m < MEETINGS; m += 1) cell(firstMeeting + m, firstMeeting + m, y2, HEAD_H[1], String(m + 1));
-      ['H', 'A', 'I', 'S'].forEach((label, i) => cell(firstStatus + i, firstStatus + i, y2, HEAD_H[1], label));
-      cell(ketCol, ketCol, y2, HEAD_H[1] + HEAD_H[2], 'KET');
-      for (let c = firstMeeting; c < ketCol; c += 1) cell(c, c, y3, HEAD_H[2], '');
-      y = HEAD_Y + HEAD_TOTAL;
+      headerTop = HEAD_Y;
     } else {
-      y = 53;
+      pen.text('ABSEN HARIAN SISWA — LANJUTAN', PW / 2, 32, 10, { bold: true, align: 'center' });
+      headerTop = 53;
     }
+
+    // Kepala tabel diulang pada setiap halaman agar halaman lanjutan tetap mudah dibaca.
+    const cell = (c0: number, c1: number, yTop: number, h: number, label: string, size = 7) => {
+      pen.rect(xs[c0], yTop, xs[c1 + 1] - xs[c0], h);
+      if (label) pen.text(label, (xs[c0] + xs[c1 + 1]) / 2, yTop + h / 2 + size * 0.33, size, { bold: true, align: 'center' });
+    };
+    const y2 = headerTop + HEAD_H[0];
+    const y3 = y2 + HEAD_H[1];
+    cell(0, 0, headerTop, HEAD_TOTAL, 'NO');
+    cell(1, 1, headerTop, HEAD_TOTAL, 'NAMA SISWA');
+    cell(2, 2, headerTop, HEAD_TOTAL, 'L/P');
+    cell(firstMeeting, ketCol, headerTop, HEAD_H[0], 'PERTEMUAN / TANGGAL');
+    for (let m = 0; m < MEETINGS; m += 1) cell(firstMeeting + m, firstMeeting + m, y2, HEAD_H[1], String(m + 1));
+    ['H', 'A', 'I', 'S'].forEach((label, i) => cell(firstStatus + i, firstStatus + i, y2, HEAD_H[1], label));
+    cell(ketCol, ketCol, y2, HEAD_H[1] + HEAD_H[2], 'KET');
+    for (let c = firstMeeting; c < ketCol; c += 1) cell(c, c, y3, HEAD_H[2], '');
+    y = headerTop + HEAD_TOTAL;
 
     // Baris siswa: garis tabel lalu isi
     const bodyTop = y;
