@@ -48,7 +48,6 @@ export const KalenderPendidikanPage: React.FC = () => {
   const [title, setTitle] = React.useState('');
   const [date, setDate] = React.useState('2026-07-13');
   const [description, setDescription] = React.useState('');
-  const [category, setCategory] = React.useState<EventCategory>('sekolah');
   const [filter, setFilter] = React.useState<'semua' | EventCategory>('semua');
   const [storageNotice, setStorageNotice] = React.useState(false);
 
@@ -75,7 +74,7 @@ export const KalenderPendidikanPage: React.FC = () => {
     setSchoolEvents(current => [...current, { id: `school-${Date.now()}`, date, title: title.trim(), category: 'sekolah', source: 'sekolah', description: description.trim() || undefined }].sort((a, b) => a.date.localeCompare(b.date)));
     setMonth(new Date(parseDate(date).getFullYear(), parseDate(date).getMonth(), 1));
     setSelectedDate(date);
-    setTitle(''); setDescription(''); setDate('2026-07-13'); setCategory('sekolah'); setShowForm(false);
+    setTitle(''); setDescription(''); setDate('2026-07-13'); setShowForm(false);
   };
   const removeEvent = (id: string) => setSchoolEvents(current => current.filter(event => event.id !== id));
 
