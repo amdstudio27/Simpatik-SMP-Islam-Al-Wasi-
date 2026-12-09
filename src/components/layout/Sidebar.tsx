@@ -4,13 +4,13 @@ import {
   Home, UserRound, GraduationCap, BookOpen, Printer, MessageSquare,
   Users, NotebookPen, FileText, LogOut, CalendarDays, X, Settings,
   ChevronDown, Database, ClipboardCheck, NotebookText, CircleHelp,
-  SunMoon, Megaphone
+  SunMoon, Megaphone, Globe2
 } from 'lucide-react';
 
 export type NavTab =
   | 'dashboard' | 'attendance' | 'journal'
   | 'assessment' | 'exams' | 'grades' | 'master' | 'reports'
-  | 'settings' | 'account' | 'classes' | 'subjects' | 'ils' | 'homeroom' | 'academic' | 'schedule' | 'more' | 'announcements' | 'administrasi' | 'google-form-exams' | 'spmb' | 'school-profile' | 'school-programs' | 'education-calendar' | 'complaints' | 'evaluations' | 'catatan' | 'qa' | 'theme';
+  | 'settings' | 'account' | 'classes' | 'subjects' | 'ils' | 'homeroom' | 'academic' | 'schedule' | 'more' | 'announcements' | 'administrasi' | 'google-form-exams' | 'spmb' | 'school-profile' | 'school-programs' | 'education-calendar' | 'complaints' | 'evaluations' | 'catatan' | 'qa' | 'theme' | 'website';
 
 interface SidebarProps {
   activeTab: NavTab;
@@ -88,6 +88,7 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({ activeTab, onNav
           <span className="flex items-center gap-2"><BookOpen size={16} strokeWidth={1.9}/>Akademik</span><ChevronDown size={15} className={`transition-transform ${academicOpen ? 'rotate-180' : ''}`}/>
         </button>
         {academicOpen && <div className="ml-2 space-y-0.5 border-l border-slate-100 pl-2">{academicItems.map(({ tab, label, icon: Icon }) => <button key={tab} type="button" onClick={() => onNavigate(tab)} className={itemClass(tab)}><Icon size={16} strokeWidth={1.9}/>{label}</button>)}</div>}
+        {canManageMasterData && <button type="button" onClick={() => onNavigate('website')} className={itemClass('website')}><Globe2 size={16} strokeWidth={1.9}/>Website Sekolah</button>}
         {canManageMasterData && <button type="button" onClick={() => onNavigate('master')} className={itemClass('master')}><Users size={16} strokeWidth={1.9}/>Master Data</button>}
         <div className="pt-1">
           <p className="px-2.5 py-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">Layanan dan Pengaduan</p>
@@ -132,6 +133,7 @@ export const MobileSidebar: React.FC<MobileSidebarProps> = ({ activeTab, onNavig
           {primaryItems.map(({ tab, label, icon: Icon }) => <button key={tab} type="button" onClick={() => navigate(tab)} className={itemClass(tab)}><Icon size={19} strokeWidth={1.9}/>{label}</button>)}
           <button type="button" onClick={() => setAcademicOpen((open) => !open)} aria-expanded={academicOpen} className="flex w-full items-center justify-between rounded-xl px-3 py-3 text-left text-sm font-medium text-slate-700 hover:bg-slate-50"><span className="flex items-center gap-3"><BookOpen size={19} strokeWidth={1.9}/>Akademik</span><ChevronDown size={17} className={`transition-transform ${academicOpen ? 'rotate-180' : ''}`}/></button>
           {academicOpen && <div className="ml-2 space-y-1 border-l border-slate-100 pl-2">{academicItems.map(({ tab, label, icon: Icon }) => <button key={tab} type="button" onClick={() => navigate(tab)} className={itemClass(tab)}><Icon size={19} strokeWidth={1.9}/>{label}</button>)}</div>}
+          {canManageMasterData && <button type="button" onClick={() => navigate('website')} className={itemClass('website')}><Globe2 size={19}/>Website Sekolah</button>}
           {canManageMasterData && <button type="button" onClick={() => navigate('master')} className={itemClass('master')}><Users size={19}/>Master Data</button>}
           <div className="pt-2">
             <p className="px-3 py-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">Layanan dan Pengaduan</p>
