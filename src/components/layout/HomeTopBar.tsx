@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from 'react';
-import { Menu, Search, X, Users, GraduationCap, BookOpen, Layers, ClipboardList } from 'lucide-react';
+import { Menu, Search, X, Users, GraduationCap, BookOpen, Layers, ClipboardList, UserRound, Megaphone } from 'lucide-react';
 import { NavTab } from './Sidebar';
 import { useData } from '../../context/DataContext';
+import { useAuth } from '../../context/AuthContext';
 
 interface HomeTopBarProps {
   activeTab: NavTab;
@@ -34,6 +35,7 @@ const serviceResults: SearchResult[] = [
   { id: 'homeroom', title: 'Guru Wali', detail: 'Layanan guru wali kelas', category: 'Layanan', tab: 'homeroom', icon: Users },
   { id: 'schedule', title: 'Jadwal', detail: 'Jadwal kegiatan dan pembelajaran', category: 'Layanan', tab: 'schedule', icon: ClipboardList },
   { id: 'reports', title: 'Laporan', detail: 'Laporan kegiatan sekolah', category: 'Layanan', tab: 'reports', icon: ClipboardList },
+  { id: 'announcements', title: 'Pengumuman', detail: 'Informasi dan pengumuman sekolah', category: 'Informasi', tab: 'announcements', icon: Megaphone },
   { id: 'more', title: 'Portal Layanan', detail: 'Akses layanan tambahan SIMPATIK', category: 'Layanan', tab: 'more', icon: Layers },
 ];
 
@@ -46,9 +48,21 @@ const matches = (query: string, values: unknown[]) => {
 
 export const HomeTopBar: React.FC<HomeTopBarProps> = ({ activeTab, onNavigate, onOpenMore, onOpenStudentProfile }) => {
   const { students, teachers, classes, subjects, extracurriculars, journals, assessments, behaviors, counselings } = useData();
+  const { currentUser, firebaseUser } = useAuth();
+  const displayName = currentUser?.fullName?.trim() || currentUser?.displayName || currentUser?.email || 'Pengguna';
+  const photoURL = firebaseUser?.photoURL;
   const [search, setSearch] = useState('');
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const query = normalize(search);
+
+  const profileIdentity = (compact = false) => (
+    <div className="flex min-w-0 items-center gap-2.5">
+      <span className={`flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#D5EADB] bg-[#E3F7EC] text-[#087F49] ${compact ? 'h-8 w-8' : ''}`}>
+        {photoURL ? <img src={photoURL} alt={`Foto profil ${displayName}`} className="h-full w-full object-cover"/> : <UserRound size={compact ? 17 : 19}/>}
+      </span>
+      <span className="min-w-0 truncate text-xs font-extrabold text-slate-800 sm:text-sm">{displayName}</span>
+    </div>
+  );
 
   const results = useMemo<SearchResult[]>(() => {
     if (!query) return [];
@@ -127,17 +141,18 @@ export const HomeTopBar: React.FC<HomeTopBarProps> = ({ activeTab, onNavigate, o
     </div>
   );
 
+  const searchButton = (
+    <button type="button" onClick={() => setMobileSearchOpen(open => !open)} aria-label="Cari seluruh SIMPATIK" title="Cari" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-transparent text-[#087F49] transition-colors hover:bg-[#F0FAF4]">
+      <Search size={20}/>
+    </button>
+  );
+
   if (activeTab === 'dashboard') {
     return (
       <header aria-label="Header Beranda" className="fixed inset-x-0 top-0 z-50 flex h-14 w-full items-center gap-2 border-b border-[#EEF2F0] bg-white px-3 text-slate-800 shadow-sm lg:h-[82px] sm:px-5">
         <button type="button" onClick={onOpenMore} aria-label="Buka sidebar navigasi" aria-haspopup="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-transparent text-[#087F49] transition-colors hover:bg-[#F0FAF4]"><Menu size={25} strokeWidth={2.2}/></button>
-        <div className="flex min-w-0 flex-1 items-center gap-2">
-          <img src={`${import.meta.env.BASE_URL}logo-alwasi.png`} alt="Logo SMP Islam Al-Wasi'" className="h-9 w-9 shrink-0 object-contain lg:h-10 lg:w-10" />
-          <span className="min-w-0 truncate text-xs font-extrabold text-slate-800 sm:text-sm">SMP ISLAM AL-WASI'</span>
-        </div>
-        <div className="flex shrink-0 items-center gap-1 sm:gap-2">
-          <button type="button" onClick={() => setMobileSearchOpen(open => !open)} aria-label="Cari seluruh SIMPATIK" title="Cari" className="flex h-10 w-10 items-center justify-center rounded-full bg-transparent text-[#087F49] transition-colors hover:bg-[#F0FAF4]"><Search size={20}/></button>
-        </div>
+        <div className="min-w-0 flex-1">{profileIdentity(true)}</div>
+        {searchButton}
         {mobileSearchOpen && <div className="absolute inset-x-0 top-full z-50">{searchPanel(true)}</div>}
       </header>
     );
@@ -146,22 +161,16 @@ export const HomeTopBar: React.FC<HomeTopBarProps> = ({ activeTab, onNavigate, o
   return (
     <header className="sticky top-0 z-40 w-full border-b border-[#E1EEE6] bg-white/95 shadow-[0_2px_10px_rgba(15,70,40,0.04)] backdrop-blur">
       <div className="mx-auto hidden min-h-[82px] w-full items-center justify-between gap-4 px-7 lg:flex">
-        <div className="flex min-w-0 items-center gap-3">
-          <img src={`${import.meta.env.BASE_URL}logo-alwasi.png`} alt="Logo SMP Islam Al-Wasi'" className="h-10 w-10 shrink-0 object-contain" />
-          <span className="max-w-[300px] truncate text-sm font-extrabold text-slate-800">SMP ISLAM AL-WASI'</span>
-        </div>
+        {profileIdentity()}
         <div className="relative flex min-w-0 flex-1 items-center justify-end gap-2">
-          <button type="button" onClick={() => setMobileSearchOpen(open => !open)} aria-label="Cari seluruh SIMPATIK" title="Cari" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-transparent text-[#087F49]"><Search size={20}/></button>
+          {searchButton}
           {mobileSearchOpen && searchPanel(true)}
         </div>
       </div>
       <div className="mx-auto flex min-h-[56px] w-full items-center gap-2 px-3 py-2 sm:px-5 lg:hidden">
         <button type="button" onClick={onOpenMore} aria-label="Buka sidebar navigasi" aria-haspopup="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-transparent text-[#087F49] transition-colors hover:text-[#045F4E] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087F49]"><Menu size={25} strokeWidth={2.2}/></button>
-        <div className="flex min-w-0 flex-1 items-center gap-2">
-          <img src={`${import.meta.env.BASE_URL}logo-alwasi.png`} alt="Logo SMP Islam Al-Wasi'" className="h-9 w-9 shrink-0 object-contain" />
-          <span className="min-w-0 truncate text-xs font-extrabold text-slate-800 sm:text-sm">SMP ISLAM AL-WASI'</span>
-        </div>
-        <button type="button" onClick={() => setMobileSearchOpen(open => !open)} aria-label="Cari seluruh SIMPATIK" title="Cari" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-transparent text-[#087F49]"><Search size={20}/></button>
+        <div className="min-w-0 flex-1">{profileIdentity(true)}</div>
+        {searchButton}
       </div>
       {mobileSearchOpen && <div className="absolute inset-x-0 top-full z-50 lg:hidden">{searchPanel(true)}</div>}
     </header>
