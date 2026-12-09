@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Menu, Search, X, Users, GraduationCap, BookOpen, Layers, ClipboardList } from 'lucide-react';
 import { NavTab } from './Sidebar';
-import { useAuth } from '../../context/AuthContext';
 import { useData } from '../../context/DataContext';
 
 interface HomeTopBarProps {
@@ -46,12 +45,9 @@ const matches = (query: string, values: unknown[]) => {
 };
 
 export const HomeTopBar: React.FC<HomeTopBarProps> = ({ activeTab, onNavigate, onOpenMore, onOpenStudentProfile }) => {
-  const { currentUser, firebaseUser, logout } = useAuth();
   const { students, teachers, classes, subjects, extracurriculars, journals, assessments, behaviors, counselings } = useData();
   const [search, setSearch] = useState('');
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
-  const profileName = currentUser?.fullName || currentUser?.displayName || firebaseUser?.displayName || currentUser?.email || 'Pengguna';
-  const profilePosition = currentUser?.position?.trim() || (currentUser?.role === 'super_admin' ? 'Admin Utama' : 'Guru');
   const query = normalize(search);
 
   const results = useMemo<SearchResult[]>(() => {
@@ -154,8 +150,9 @@ export const HomeTopBar: React.FC<HomeTopBarProps> = ({ activeTab, onNavigate, o
           <img src={`${import.meta.env.BASE_URL}logo-alwasi.png`} alt="Logo SMP Islam Al-Wasi'" className="h-10 w-10 shrink-0 object-contain" />
           <span className="max-w-[300px] truncate text-sm font-extrabold text-slate-800">SMP ISLAM AL-WASI'</span>
         </div>
-        <div className="flex min-w-0 flex-1 items-center justify-end gap-2">
+        <div className="relative flex min-w-0 flex-1 items-center justify-end gap-2">
           <button type="button" onClick={() => setMobileSearchOpen(open => !open)} aria-label="Cari seluruh SIMPATIK" title="Cari" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-transparent text-[#087F49]"><Search size={20}/></button>
+          {mobileSearchOpen && searchPanel(false)}
         </div>
       </div>
       <div className="mx-auto flex min-h-[56px] w-full items-center gap-2 px-3 py-2 sm:px-5 lg:hidden">
@@ -166,6 +163,7 @@ export const HomeTopBar: React.FC<HomeTopBarProps> = ({ activeTab, onNavigate, o
         </div>
         <button type="button" onClick={() => setMobileSearchOpen(open => !open)} aria-label="Cari seluruh SIMPATIK" title="Cari" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-transparent text-[#087F49]"><Search size={20}/></button>
       </div>
+      {mobileSearchOpen && <div className="absolute inset-x-0 top-full z-50 lg:hidden">{searchPanel(true)}</div>}
     </header>
   );
 };
