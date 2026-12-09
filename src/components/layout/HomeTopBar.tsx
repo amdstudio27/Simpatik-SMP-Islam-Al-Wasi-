@@ -152,7 +152,7 @@ export const HomeTopBar: React.FC<HomeTopBarProps> = ({ activeTab, onNavigate, o
         </div>
         <div className="relative flex min-w-0 flex-1 items-center justify-end gap-2">
           <button type="button" onClick={() => setMobileSearchOpen(open => !open)} aria-label="Cari seluruh SIMPATIK" title="Cari" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-transparent text-[#087F49]"><Search size={20}/></button>
-          {mobileSearchOpen && searchPanel(false)}
+          {mobileSearchOpen && searchPanel(true)}
         </div>
       </div>
       <div className="mx-auto flex min-h-[56px] w-full items-center gap-2 px-3 py-2 sm:px-5 lg:hidden">
