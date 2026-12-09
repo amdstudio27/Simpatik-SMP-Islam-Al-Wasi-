@@ -35,6 +35,7 @@ import { AcademicHubPage } from './pages/AcademicHubPage';
 import { GuruWaliPage } from './pages/GuruWaliPage';
 import { CatatanBersamaPage } from './pages/CatatanBersamaPage';
 import { KalenderPendidikanPage } from './pages/KalenderPendidikanPage';
+import { WebsiteManagementPage } from './pages/WebsiteManagementPage';
 
 function ComingSoonPage({ title, description }: { title: string; description: string }) {
   return (
@@ -161,6 +162,7 @@ function AppContent() {
       case 'settings': return <SettingsPage />;
       case 'school-profile': return <SettingsPage section="profile" />;
       case 'education-calendar': return <KalenderPendidikanPage />;
+      case 'website': return currentUser?.role === 'super_admin' ? <WebsiteManagementPage /> : <DashboardPage onNavigate={setActiveTab} onOpenMore={() => setMobileSidebarOpen(open => !open)} onOpenStudentProfile={openStudentProfile} />;
       case 'school-programs': return <SettingsPage section="programs" />;
       case 'complaints': return <ComplaintPage onOpenEvaluations={() => setActiveTab('evaluations')} />;
       case 'evaluations': return <EvaluationsPage />;
@@ -223,7 +225,7 @@ function AppContent() {
           {activeTab !== 'dashboard' && <HomeTopBar activeTab={activeTab} onNavigate={setActiveTab} onOpenMore={() => setMobileSidebarOpen(open => !open)} onOpenStudentProfile={openStudentProfile} />}
           <main className="min-h-screen w-full p-0">
             <div className={activeTab === 'dashboard' ? 'w-full' : 'mx-auto w-full max-w-7xl px-4 pt-5 pb-24 md:px-6 md:py-6'}>
-              {activeTab !== 'dashboard' && activeTab !== 'subjects' && activeTab !== 'academic' && <PageBanner activeTab={activeTab} title={activeTab === 'administrasi' ? administrasiBanner.title : activeTab === 'exams' && examSection === 'gform' ? 'Ujian G-Form' : undefined} description={activeTab === 'administrasi' ? administrasiBanner.description : activeTab === 'exams' && examSection === 'gform' ? 'Pengelolaan ujian berbasis Google Forms' : undefined} onBack={handleBannerBack} />}
+              {activeTab !== 'dashboard' && activeTab !== 'subjects' && activeTab !== 'academic' && activeTab !== 'website' && <PageBanner activeTab={activeTab} title={activeTab === 'administrasi' ? administrasiBanner.title : activeTab === 'exams' && examSection === 'gform' ? 'Ujian G-Form' : undefined} description={activeTab === 'administrasi' ? administrasiBanner.description : activeTab === 'exams' && examSection === 'gform' ? 'Pengelolaan ujian berbasis Google Forms' : undefined} onBack={handleBannerBack} />}
               {selectedStudentProfileId ? <StudentProfilePage studentId={selectedStudentProfileId} onBack={closeStudentProfile} /> : renderCurrentPage()}
             </div>
           </main>
