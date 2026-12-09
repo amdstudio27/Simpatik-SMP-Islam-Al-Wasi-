@@ -235,7 +235,7 @@ export const DashboardPage: React.FC<{ onNavigate: (tab: NavTab) => void; onOpen
       <section className="relative flex min-h-[220px] flex-col items-center gap-3 bg-white px-4 py-4 sm:min-h-[230px] sm:flex-row sm:justify-between sm:gap-5 sm:px-6 md:min-h-[250px] md:px-8 lg:py-5">
             <div className="w-full min-w-0 flex-1 text-center sm:text-left">
               <p className="text-[21px] font-bold leading-tight text-[#087F49]">Selamat datang ✨</p>
-              <h1 className="mt-1 text-[27px] font-black leading-tight tracking-tight text-[#087F49] sm:text-3xl md:text-4xl lg:text-5xl">SMP ISLAM AL-WASI'</h1>
+              <h1 className="mt-1 whitespace-nowrap text-[clamp(1rem,3.1vw,2.25rem)] font-black leading-tight tracking-tight text-[#087F49]">Simpatik SMP Islam Al-Wasi'</h1>
               <p className="mt-2 whitespace-nowrap text-[11px] font-semibold leading-snug text-slate-700 sm:text-sm md:text-base">Sistem Informasi Manajemen, Pembelajaran dan Asesmen</p>
               <p className="mt-1 whitespace-nowrap text-[11px] font-medium text-slate-500 sm:text-sm md:text-base">Terpadu, Interaktif &amp; Kolaboratif</p>
             </div>
