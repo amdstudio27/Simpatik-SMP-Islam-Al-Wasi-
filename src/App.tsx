@@ -33,6 +33,7 @@ import { AdministrasiPage } from './pages/AdministrasiPage';
 import { SchedulePage, ComplaintPage, EvaluationsPage, EvaluationPrompt } from './pages/OperationalPages';
 import { AcademicHubPage } from './pages/AcademicHubPage';
 import { GuruWaliPage } from './pages/GuruWaliPage';
+import { CatatanBersamaPage } from './pages/CatatanBersamaPage';
 
 function ComingSoonPage({ title, description }: { title: string; description: string }) {
   return (
@@ -44,6 +45,27 @@ function ComingSoonPage({ title, description }: { title: string; description: st
       <span className="mt-6 rounded-full bg-amber-50 px-4 py-2 text-xs font-bold text-amber-700">Coming Soon</span>
     </section>
   );
+}
+
+
+function ThemeSettingsPage() {
+  const [theme, setTheme] = React.useState<'light' | 'dark'>(() => {
+    try { return window.localStorage.getItem('simpatik-theme') === 'dark' ? 'dark' : 'light'; }
+    catch { return 'light'; }
+  });
+  React.useEffect(() => {
+    document.documentElement.classList.toggle('dark', theme === 'dark');
+    document.documentElement.style.colorScheme = theme;
+    try { window.localStorage.setItem('simpatik-theme', theme); } catch { /* storage may be unavailable */ }
+  }, [theme]);
+  return <section className="mx-auto max-w-2xl rounded-2xl border border-[#D5EADB] bg-white p-5 shadow-sm">
+    <h2 className="text-xl font-extrabold text-slate-800">Tema Tampilan</h2>
+    <p className="mt-1 text-sm text-slate-500">Pilih tampilan terang atau gelap untuk SIMPATIK.</p>
+    <div className="mt-5 grid grid-cols-2 gap-3">
+      <button type="button" onClick={() => setTheme('light')} aria-pressed={theme === 'light'} className={`rounded-xl border p-4 text-left transition ${theme === 'light' ? 'border-[#087F49] bg-[#F0FAF4]' : 'border-slate-200 bg-white'}`}><span className="block text-sm font-bold text-slate-800">Terang</span><span className="mt-1 block text-xs text-slate-500">Latar cerah</span></button>
+      <button type="button" onClick={() => setTheme('dark')} aria-pressed={theme === 'dark'} className={`rounded-xl border p-4 text-left transition ${theme === 'dark' ? 'border-[#087F49] bg-slate-800' : 'border-slate-200 bg-white'}`}><span className={`block text-sm font-bold ${theme === 'dark' ? 'text-white' : 'text-slate-800'}`}>Gelap</span><span className={`mt-1 block text-xs ${theme === 'dark' ? 'text-slate-300' : 'text-slate-500'}`}>Latar gelap</span></button>
+    </div>
+  </section>;
 }
 
 function AppContent() {
@@ -140,6 +162,9 @@ function AppContent() {
       case 'school-programs': return <SettingsPage section="programs" />;
       case 'complaints': return <ComplaintPage onOpenEvaluations={() => setActiveTab('evaluations')} />;
       case 'evaluations': return <EvaluationsPage />;
+      case 'catatan': return <CatatanBersamaPage />;
+      case 'qa': return <section className="mx-auto max-w-3xl space-y-4 rounded-2xl border border-[#D5EADB] bg-white p-5 shadow-sm"><h2 className="text-xl font-extrabold text-slate-800">Tanya Jawab (Q&A)</h2><p className="text-sm leading-6 text-slate-600">Pusat bantuan penggunaan SIMPATIK.</p><details className="rounded-xl bg-slate-50 p-4"><summary className="cursor-pointer text-sm font-bold text-slate-800">Bagaimana cara memperbarui identitas akun?</summary><p className="mt-2 text-sm text-slate-600">Buka menu Akun, perbarui nama dan jabatan, lalu simpan perubahan.</p></details><details className="rounded-xl bg-slate-50 p-4"><summary className="cursor-pointer text-sm font-bold text-slate-800">Bagaimana membuka layanan sekolah?</summary><p className="mt-2 text-sm text-slate-600">Gunakan menu Akademik atau bagian Layanan dan Pengaduan pada sidebar.</p></details><details className="rounded-xl bg-slate-50 p-4"><summary className="cursor-pointer text-sm font-bold text-slate-800">Bagaimana menghubungi pengelola?</summary><p className="mt-2 text-sm text-slate-600">Gunakan menu Pengaduan untuk menyampaikan kendala atau masukan.</p></details></section>;
+      case 'theme': return <ThemeSettingsPage />;
       case 'account': return <AccountPage />;
       case 'exams': return <ExamHubPage section={examSection} onSectionChange={handleExamSectionChange} />;
       case 'google-form-exams': return <GoogleFormExamPage />;

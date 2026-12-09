@@ -3,13 +3,13 @@ import { useAuth } from '../../context/AuthContext';
 import {
   Home, UserRound, GraduationCap, BookOpen, Printer, MessageSquare,
   Users, NotebookPen, FileText, LogOut, CalendarDays, MoreHorizontal,
-  X, Settings, ChevronDown, Database
+  X, Settings, ChevronDown, Database, ClipboardCheck, NotebookText, CircleHelp, SunMoon
 } from 'lucide-react';
 
 export type NavTab =
   | 'dashboard' | 'attendance' | 'journal'
   | 'assessment' | 'exams' | 'grades' | 'master' | 'reports'
-  | 'settings' | 'account' | 'classes' | 'subjects' | 'ils' | 'homeroom' | 'academic' | 'schedule' | 'more' | 'announcements' | 'administrasi' | 'google-form-exams' | 'spmb' | 'school-profile' | 'school-programs' | 'complaints' | 'evaluations';
+  | 'settings' | 'account' | 'classes' | 'subjects' | 'ils' | 'homeroom' | 'academic' | 'schedule' | 'more' | 'announcements' | 'administrasi' | 'google-form-exams' | 'spmb' | 'school-profile' | 'school-programs' | 'complaints' | 'evaluations' | 'catatan' | 'qa' | 'theme';
 
 interface SidebarProps {
   activeTab: NavTab;
@@ -52,13 +52,20 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({ activeTab, onNav
       <div className="mb-2 border-b border-slate-200 px-2 pb-2"><p className="text-xs font-extrabold tracking-tight text-slate-900">SMP Islam Al-Wasi'</p></div>
       <nav aria-label="Navigasi utama" className="min-h-0 flex-1 space-y-0.5 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {primaryItems.map(({ tab, label, icon: Icon }) => <button key={tab} type="button" onClick={() => onNavigate(tab)} className={itemClass(tab)}><Icon size={16} strokeWidth={1.9}/>{label}</button>)}
-        <button type="button" onClick={() => setAcademicOpen((open) => !open)} aria-expanded={academicOpen} className={`flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-xs font-extrabold text-slate-700 hover:bg-slate-50 ${isAcademicTab(activeTab) ? 'text-[#087F49]' : ''}`}>
-          <span>Akademik</span><ChevronDown size={15} className={`transition-transform ${academicOpen ? 'rotate-180' : ''}`}/>
+        <button type="button" onClick={() => setAcademicOpen((open) => !open)} aria-expanded={academicOpen} className={`flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-50 ${isAcademicTab(activeTab) ? 'text-[#087F49]' : ''}`}>
+          <span className="flex items-center gap-2"><BookOpen size={16} strokeWidth={1.9}/>Akademik</span><ChevronDown size={15} className={`transition-transform ${academicOpen ? 'rotate-180' : ''}`}/>
         </button>
         {academicOpen && <div className="ml-2 space-y-0.5 border-l border-slate-100 pl-2">{academicItems.map(({ tab, label, icon: Icon }) => <button key={tab} type="button" onClick={() => onNavigate(tab)} className={itemClass(tab)}><Icon size={16} strokeWidth={1.9}/>{label}</button>)}</div>}
         {canManageMasterData && <button type="button" onClick={() => onNavigate('master')} className={itemClass('master')}><Users size={16} strokeWidth={1.9}/>Master Data</button>}
-        <button type="button" onClick={() => onNavigate('complaints')} className={itemClass('complaints')}><MessageSquare size={16} strokeWidth={1.9}/>Layanan dan Pengaduan</button>
+        <div className="pt-1">
+          <p className="px-2.5 py-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">Layanan dan Pengaduan</p>
+          <button type="button" onClick={() => onNavigate('complaints')} className={itemClass('complaints')}><MessageSquare size={16} strokeWidth={1.9}/>Pengaduan</button>
+          <button type="button" onClick={() => onNavigate('evaluations')} className={itemClass('evaluations')}><ClipboardCheck size={16} strokeWidth={1.9}/>Evaluasi</button>
+          <button type="button" onClick={() => onNavigate('catatan')} className={itemClass('catatan')}><NotebookText size={16} strokeWidth={1.9}/>Catatan</button>
+        </div>
         <button type="button" onClick={() => onNavigate('account')} className={itemClass('account')}><UserRound size={16} strokeWidth={1.9}/>Akun</button>
+        <button type="button" onClick={() => onNavigate('qa')} className={itemClass('qa')}><CircleHelp size={16} strokeWidth={1.9}/>Q&A</button>
+        <button type="button" onClick={() => onNavigate('theme')} className={itemClass('theme')}><SunMoon size={16} strokeWidth={1.9}/>Tema</button>
         <button type="button" onClick={() => onNavigate('settings')} className={itemClass('settings')}><Settings size={16} strokeWidth={1.9}/>Pengaturan</button>
       </nav>
       {firebaseUser && !firebaseUser.isAnonymous && currentUser && <div className="border-t border-slate-100 pt-2"><button type="button" onClick={() => void logout()} className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-bold text-rose-600 hover:bg-rose-50"><LogOut size={16}/>Keluar</button></div>}
@@ -87,11 +94,18 @@ export const MobileSidebar: React.FC<MobileSidebarProps> = ({ activeTab, onNavig
         </div>
         <nav aria-label="Navigasi utama" className="min-h-0 flex-1 space-y-1 overflow-y-auto">
           {primaryItems.map(({ tab, label, icon: Icon }) => <button key={tab} type="button" onClick={() => navigate(tab)} className={itemClass(tab)}><Icon size={19} strokeWidth={1.9}/>{label}</button>)}
-          <button type="button" onClick={() => setAcademicOpen((open) => !open)} aria-expanded={academicOpen} className="flex w-full items-center justify-between rounded-xl px-3 py-3 text-left text-sm font-extrabold text-slate-700 hover:bg-slate-50"><span>Akademik</span><ChevronDown size={17} className={`transition-transform ${academicOpen ? 'rotate-180' : ''}`}/></button>
+          <button type="button" onClick={() => setAcademicOpen((open) => !open)} aria-expanded={academicOpen} className="flex w-full items-center justify-between rounded-xl px-3 py-3 text-left text-sm font-medium text-slate-700 hover:bg-slate-50"><span className="flex items-center gap-3"><BookOpen size={19} strokeWidth={1.9}/>Akademik</span><ChevronDown size={17} className={`transition-transform ${academicOpen ? 'rotate-180' : ''}`}/></button>
           {academicOpen && <div className="ml-2 space-y-1 border-l border-slate-100 pl-2">{academicItems.map(({ tab, label, icon: Icon }) => <button key={tab} type="button" onClick={() => navigate(tab)} className={itemClass(tab)}><Icon size={19} strokeWidth={1.9}/>{label}</button>)}</div>}
           {canManageMasterData && <button type="button" onClick={() => navigate('master')} className={itemClass('master')}><Users size={19}/>Master Data</button>}
-          <button type="button" onClick={() => navigate('complaints')} className={itemClass('complaints')}><MessageSquare size={19}/>Layanan dan Pengaduan</button>
+          <div className="pt-2">
+            <p className="px-3 py-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">Layanan dan Pengaduan</p>
+            <button type="button" onClick={() => navigate('complaints')} className={itemClass('complaints')}><MessageSquare size={19}/>Pengaduan</button>
+            <button type="button" onClick={() => navigate('evaluations')} className={itemClass('evaluations')}><ClipboardCheck size={19}/>Evaluasi</button>
+            <button type="button" onClick={() => navigate('catatan')} className={itemClass('catatan')}><NotebookText size={19}/>Catatan</button>
+          </div>
           <button type="button" onClick={() => navigate('account')} className={itemClass('account')}><UserRound size={19}/>Akun</button>
+          <button type="button" onClick={() => navigate('qa')} className={itemClass('qa')}><CircleHelp size={19}/>Q&A</button>
+          <button type="button" onClick={() => navigate('theme')} className={itemClass('theme')}><SunMoon size={19}/>Tema</button>
           <button type="button" onClick={() => navigate('settings')} className={itemClass('settings')}><Settings size={19}/>Pengaturan</button>
         </nav>
         {firebaseUser && !firebaseUser.isAnonymous && currentUser && <div className="mt-4 border-t border-slate-100 pt-4"><button type="button" onClick={() => { onClose(); void logout(); }} className="flex w-full items-center gap-2 rounded-xl px-3 py-3 text-sm font-bold text-rose-600 hover:bg-rose-50"><LogOut size={17}/>Keluar</button></div>}
