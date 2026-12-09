@@ -55,6 +55,29 @@ export const HomeTopBar: React.FC<HomeTopBarProps> = ({ activeTab, onNavigate, o
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const query = normalize(search);
 
+  React.useEffect(() => {
+    if (!mobileSearchOpen) return;
+    const handleOutsidePointer = (event: PointerEvent) => {
+      const target = event.target;
+      if (target instanceof Element && !target.closest('[data-simpatik-search]')) {
+        setMobileSearchOpen(false);
+        setSearch('');
+      }
+    };
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setMobileSearchOpen(false);
+        setSearch('');
+      }
+    };
+    document.addEventListener('pointerdown', handleOutsidePointer);
+    document.addEventListener('keydown', handleEscape);
+    return () => {
+      document.removeEventListener('pointerdown', handleOutsidePointer);
+      document.removeEventListener('keydown', handleEscape);
+    };
+  }, [mobileSearchOpen]);
+
   const profileIdentity = (compact = false) => (
     <div className="flex min-w-0 items-center gap-2.5">
       <span className={`flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#D5EADB] bg-[#E3F7EC] text-[#087F49] ${compact ? 'h-8 w-8' : ''}`}>
@@ -128,7 +151,7 @@ export const HomeTopBar: React.FC<HomeTopBarProps> = ({ activeTab, onNavigate, o
   );
 
   const searchPanel = (mobile = false) => (
-    <div className={mobile ? 'absolute left-3 right-3 top-full z-50 mt-2 rounded-2xl border border-[#D5EADB] bg-white p-3 shadow-xl' : 'absolute right-0 top-full z-50 mt-2 w-[min(440px,90vw)] rounded-2xl border border-[#D5EADB] bg-white p-3 shadow-xl'}>
+    <div data-simpatik-search className={mobile ? 'absolute left-3 right-3 top-full z-50 mt-2 rounded-2xl border border-[#D5EADB] bg-white p-3 shadow-xl' : 'absolute right-0 top-full z-50 mt-2 w-[min(440px,90vw)] rounded-2xl border border-[#D5EADB] bg-white p-3 shadow-xl'}>
       {mobile && <div className="flex items-center gap-2 rounded-xl border border-[#D5EADB] bg-[#F8FCF9] px-3 py-2.5">
         <Search size={17} className="shrink-0 text-[#087F49]"/>
         <input autoFocus value={search} onChange={event => setSearch(event.target.value)} onKeyDown={event => {
@@ -142,7 +165,7 @@ export const HomeTopBar: React.FC<HomeTopBarProps> = ({ activeTab, onNavigate, o
   );
 
   const searchButton = (
-    <button type="button" onClick={() => setMobileSearchOpen(open => !open)} aria-label="Cari seluruh SIMPATIK" title="Cari" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-transparent text-[#087F49] transition-colors hover:bg-[#F0FAF4]">
+    <button data-simpatik-search type="button" onClick={() => setMobileSearchOpen(open => { if (open) setSearch(''); return !open; })} aria-label="Cari seluruh SIMPATIK" title="Cari" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-transparent text-[#087F49] transition-colors hover:bg-[#F0FAF4]">
       <Search size={20}/>
     </button>
   );

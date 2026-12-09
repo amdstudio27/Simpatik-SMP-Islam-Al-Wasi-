@@ -39,8 +39,35 @@ const academicItems: { tab: NavTab; label: string; icon: React.ElementType }[] =
 
 const isAcademicTab = (tab: NavTab) => academicItems.some((item) => item.tab === tab);
 
+const LogoutConfirmationButton: React.FC<{ mobile?: boolean }> = ({ mobile = false }) => {
+  const { logout } = useAuth();
+  const [showConfirmation, setShowConfirmation] = useState(false);
+  return (
+    <>
+      <button type="button" onClick={() => setShowConfirmation(true)} className={mobile
+        ? "flex w-full items-center gap-2 rounded-xl px-3 py-3 text-sm font-bold text-rose-600 hover:bg-rose-50"
+        : "flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-bold text-rose-600 hover:bg-rose-50"}>
+        <LogOut size={mobile ? 17 : 16}/>Keluar
+      </button>
+      {showConfirmation && (
+        <div className="fixed inset-0 z-[400] flex items-center justify-center bg-slate-950/55 p-4 backdrop-blur-sm" role="alertdialog" aria-modal="true" aria-labelledby="logout-confirmation-title">
+          <section className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-2xl">
+            <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-2xl bg-rose-50 text-rose-600"><LogOut size={20}/></div>
+            <h2 id="logout-confirmation-title" className="text-base font-extrabold text-slate-900">Yakin Ingin Keluar?</h2>
+            <p className="mt-2 text-sm leading-6 text-slate-600">Anda akan keluar dari akun SIMPATIK. Pastikan pekerjaan Anda sudah tersimpan.</p>
+            <div className="mt-5 grid grid-cols-2 gap-2">
+              <button type="button" onClick={() => setShowConfirmation(false)} className="rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-bold text-slate-600 hover:bg-slate-50">Batal</button>
+              <button type="button" onClick={() => { setShowConfirmation(false); void logout(); }} className="rounded-xl bg-rose-600 px-3 py-2.5 text-sm font-bold text-white hover:bg-rose-700">Ya, Keluar</button>
+            </div>
+          </section>
+        </div>
+      )}
+    </>
+  );
+};
+
 export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({ activeTab, onNavigate }) => {
-  const { currentUser, firebaseUser, logout } = useAuth();
+  const { currentUser, firebaseUser } = useAuth();
   const canManageMasterData = currentUser?.role === 'super_admin';
   const [academicOpen, setAcademicOpen] = useState(() => isAcademicTab(activeTab));
   React.useEffect(() => { if (isAcademicTab(activeTab)) setAcademicOpen(true); }, [activeTab]);
@@ -73,13 +100,13 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({ activeTab, onNav
         <button type="button" onClick={() => onNavigate('theme')} className={itemClass('theme')}><SunMoon size={16} strokeWidth={1.9}/>Tema</button>
         <button type="button" onClick={() => onNavigate('settings')} className={itemClass('settings')}><Settings size={16} strokeWidth={1.9}/>Pengaturan</button>
       </nav>
-      {firebaseUser && !firebaseUser.isAnonymous && currentUser && <div className="border-t border-slate-100 pt-2"><button type="button" onClick={() => void logout()} className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-bold text-rose-600 hover:bg-rose-50"><LogOut size={16}/>Keluar</button></div>}
+      {firebaseUser && !firebaseUser.isAnonymous && currentUser && <div className="border-t border-slate-100 pt-2"><LogoutConfirmationButton /></div>}
     </aside>
   );
 };
 
 export const MobileSidebar: React.FC<MobileSidebarProps> = ({ activeTab, onNavigate, isOpen, onClose }) => {
-  const { currentUser, firebaseUser, logout } = useAuth();
+  const { currentUser, firebaseUser } = useAuth();
   const canManageMasterData = currentUser?.role === 'super_admin';
   const [academicOpen, setAcademicOpen] = useState(() => isAcademicTab(activeTab));
   React.useEffect(() => { if (isAcademicTab(activeTab)) setAcademicOpen(true); }, [activeTab]);
@@ -117,7 +144,7 @@ export const MobileSidebar: React.FC<MobileSidebarProps> = ({ activeTab, onNavig
           <button type="button" onClick={() => navigate('theme')} className={itemClass('theme')}><SunMoon size={19}/>Tema</button>
           <button type="button" onClick={() => navigate('settings')} className={itemClass('settings')}><Settings size={19}/>Pengaturan</button>
         </nav>
-        {firebaseUser && !firebaseUser.isAnonymous && currentUser && <div className="mt-4 border-t border-slate-100 pt-4"><button type="button" onClick={() => { onClose(); void logout(); }} className="flex w-full items-center gap-2 rounded-xl px-3 py-3 text-sm font-bold text-rose-600 hover:bg-rose-50"><LogOut size={17}/>Keluar</button></div>}
+        {firebaseUser && !firebaseUser.isAnonymous && currentUser && <div className="mt-4 border-t border-slate-100 pt-4"><LogoutConfirmationButton mobile /></div>}
         <p className="mt-2 px-2 text-[10px] leading-5 text-slate-400">Qurani, Ramah Anak dan Berkarakter</p>
       </aside>
     </>
