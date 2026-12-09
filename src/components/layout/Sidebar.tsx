@@ -3,7 +3,7 @@ import { useAuth } from '../../context/AuthContext';
 import {
   Home, UserRound, GraduationCap, BookOpen, Printer, MessageSquare,
   Users, NotebookPen, FileText, LogOut, CalendarDays, MoreHorizontal,
-  X, Settings, ChevronDown, Database, ClipboardCheck, NotebookText, CircleHelp, SunMoon, BookOpen
+  X, Settings, ChevronDown, Database, ClipboardCheck, NotebookText, CircleHelp, SunMoon
 } from 'lucide-react';
 
 export type NavTab =
