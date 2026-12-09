@@ -71,7 +71,8 @@ export const KalenderPendidikanPage: React.FC = () => {
   const saveEvent = (event: React.FormEvent) => {
     event.preventDefault();
     if (!title.trim() || !date) return;
-    const newEvent: CalendarEvent = { id: `school-${Date.now()}`, date, title: title.trim(), category: 'sekolah', source: 'sekolah', description: description.trim() || undefined };\n    setSchoolEvents(current => [...current, newEvent].sort((a, b) => a.date.localeCompare(b.date)));
+    const newEvent: CalendarEvent = { id: `school-${Date.now()}`, date, title: title.trim(), category: 'sekolah', source: 'sekolah', description: description.trim() || undefined };
+    setSchoolEvents(current => [...current, newEvent].sort((a, b) => a.date.localeCompare(b.date)));
     setMonth(new Date(parseDate(date).getFullYear(), parseDate(date).getMonth(), 1));
     setSelectedDate(date);
     setTitle(''); setDescription(''); setDate('2026-07-13'); setShowForm(false);
