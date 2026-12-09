@@ -33,6 +33,7 @@ import { AdministrasiPage } from './pages/AdministrasiPage';
 import { SchedulePage, ComplaintPage, EvaluationsPage, EvaluationPrompt } from './pages/OperationalPages';
 import { AcademicHubPage } from './pages/AcademicHubPage';
 import { GuruWaliPage } from './pages/GuruWaliPage';
+import { CatatanBersamaPage } from './pages/CatatanBersamaPage';
 
 function ComingSoonPage({ title, description }: { title: string; description: string }) {
   return (
@@ -161,7 +162,7 @@ function AppContent() {
       case 'school-programs': return <SettingsPage section="programs" />;
       case 'complaints': return <ComplaintPage onOpenEvaluations={() => setActiveTab('evaluations')} />;
       case 'evaluations': return <EvaluationsPage />;
-      case 'catatan': return <ComingSoonPage title="Catatan Bersama" description="Ruang catatan rapat, agenda, hasil pembahasan, keputusan, dan tindak lanjut untuk seluruh guru. Akses bersama sedang disiapkan." />;
+      case 'catatan': return <CatatanBersamaPage />;
       case 'qa': return <section className="mx-auto max-w-3xl space-y-4 rounded-2xl border border-[#D5EADB] bg-white p-5 shadow-sm"><h2 className="text-xl font-extrabold text-slate-800">Tanya Jawab (Q&A)</h2><p className="text-sm leading-6 text-slate-600">Pusat bantuan penggunaan SIMPATIK.</p><details className="rounded-xl bg-slate-50 p-4"><summary className="cursor-pointer text-sm font-bold text-slate-800">Bagaimana cara memperbarui identitas akun?</summary><p className="mt-2 text-sm text-slate-600">Buka menu Akun, perbarui nama dan jabatan, lalu simpan perubahan.</p></details><details className="rounded-xl bg-slate-50 p-4"><summary className="cursor-pointer text-sm font-bold text-slate-800">Bagaimana membuka layanan sekolah?</summary><p className="mt-2 text-sm text-slate-600">Gunakan menu Akademik atau bagian Layanan dan Pengaduan pada sidebar.</p></details><details className="rounded-xl bg-slate-50 p-4"><summary className="cursor-pointer text-sm font-bold text-slate-800">Bagaimana menghubungi pengelola?</summary><p className="mt-2 text-sm text-slate-600">Gunakan menu Pengaduan untuk menyampaikan kendala atau masukan.</p></details></section>;
       case 'theme': return <ThemeSettingsPage />;
       case 'account': return <AccountPage />;
