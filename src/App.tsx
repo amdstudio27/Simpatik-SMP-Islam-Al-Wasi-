@@ -34,6 +34,7 @@ import { SchedulePage, ComplaintPage, EvaluationsPage, EvaluationPrompt } from '
 import { AcademicHubPage } from './pages/AcademicHubPage';
 import { GuruWaliPage } from './pages/GuruWaliPage';
 import { CatatanBersamaPage } from './pages/CatatanBersamaPage';
+import { KalenderPendidikanPage } from './pages/KalenderPendidikanPage';
 
 function ComingSoonPage({ title, description }: { title: string; description: string }) {
   return (
@@ -159,6 +160,7 @@ function AppContent() {
       case 'reports': return <ReportsPage />;
       case 'settings': return <SettingsPage />;
       case 'school-profile': return <SettingsPage section="profile" />;
+      case 'education-calendar': return <KalenderPendidikanPage />;
       case 'school-programs': return <SettingsPage section="programs" />;
       case 'complaints': return <ComplaintPage onOpenEvaluations={() => setActiveTab('evaluations')} />;
       case 'evaluations': return <EvaluationsPage />;
