@@ -2,7 +2,7 @@ import React from 'react';
 import {
   ArrowLeft, BookOpen, CalendarCheck, ClipboardCheck, ClipboardList,
   FileBarChart, FileText, GraduationCap, Home,
-  Library, Users, UserRound, School, Sparkles, CalendarDays, Database, ClipboardPenLine, Megaphone, Printer
+  Library, Users, UserRound, School, Sparkles, CalendarDays, Database, ClipboardPenLine, Megaphone, Printer, Globe2
 } from 'lucide-react';
 import { NavTab } from './Sidebar';
 
@@ -36,6 +36,7 @@ const pageDetails: Record<NavTab, { title: string; description: string; icon: Re
   academic: { title: 'Akademik', description: 'Pintasan layanan akademik SIMPATIK', icon: BookOpen },
   schedule: { title: 'Jadwal Pintar', description: 'Jadwal mengajar dan jadwal pelajaran mingguan', icon: CalendarDays },
   more: { title: 'Data', description: 'Data induk sekolah dan pendampingan peserta didik', icon: Database },
+  website: { title: 'Website Sekolah', description: 'Pengelolaan konten website publik SMP Islam Al-Wasi’', icon: Globe2 },
 };
 
 interface PageBannerProps {
