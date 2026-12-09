@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Megaphone, LogOut, Menu, RefreshCw, Search, X, Users, GraduationCap, BookOpen, Layers, ClipboardList } from 'lucide-react';
+import { Menu, Search, X, Users, GraduationCap, BookOpen, Layers, ClipboardList } from 'lucide-react';
 import { NavTab } from './Sidebar';
 import { useAuth } from '../../context/AuthContext';
 import { useData } from '../../context/DataContext';
@@ -136,12 +136,11 @@ export const HomeTopBar: React.FC<HomeTopBarProps> = ({ activeTab, onNavigate, o
       <header aria-label="Header Beranda" className="fixed inset-x-0 top-0 z-50 flex h-14 w-full items-center gap-2 border-b border-[#EEF2F0] bg-white px-3 text-slate-800 shadow-sm lg:h-[82px] sm:px-5">
         <button type="button" onClick={onOpenMore} aria-label="Buka sidebar navigasi" aria-haspopup="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-transparent text-[#087F49] transition-colors hover:bg-[#F0FAF4]"><Menu size={25} strokeWidth={2.2}/></button>
         <div className="flex min-w-0 flex-1 items-center gap-2">
-          {firebaseUser?.photoURL ? <img src={firebaseUser.photoURL} alt="Foto profil" referrerPolicy="no-referrer" className="h-9 w-9 shrink-0 rounded-full border border-[#D5EADB] object-cover lg:h-10 lg:w-10" /> : <div aria-label="Foto profil" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#E3F7EC] text-sm font-bold text-[#087F49] lg:h-10 lg:w-10">{profileName.trim().charAt(0).toUpperCase()}</div>}
-          <span className="min-w-0 truncate text-xs font-bold text-slate-800 sm:text-sm">{profileName}</span>
+          <img src={`${import.meta.env.BASE_URL}logo-alwasi.png`} alt="Logo SMP Islam Al-Wasi'" className="h-9 w-9 shrink-0 object-contain lg:h-10 lg:w-10" />
+          <span className="min-w-0 truncate text-xs font-extrabold text-slate-800 sm:text-sm">SMP ISLAM AL-WASI'</span>
         </div>
         <div className="flex shrink-0 items-center gap-1 sm:gap-2">
           <button type="button" onClick={() => setMobileSearchOpen(open => !open)} aria-label="Cari seluruh SIMPATIK" title="Cari" className="flex h-10 w-10 items-center justify-center rounded-full bg-transparent text-[#087F49] transition-colors hover:bg-[#F0FAF4]"><Search size={20}/></button>
-          <button type="button" onClick={() => onNavigate('announcements')} aria-label="Pengumuman" title="Pengumuman" className="flex h-10 w-10 items-center justify-center rounded-full bg-transparent text-[#087F49] transition-colors hover:bg-[#F0FAF4]"><Megaphone size={20} className="-scale-x-100"/></button>
         </div>
         {mobileSearchOpen && <div className="absolute inset-x-0 top-full z-50">{searchPanel(true)}</div>}
       </header>
@@ -152,22 +151,20 @@ export const HomeTopBar: React.FC<HomeTopBarProps> = ({ activeTab, onNavigate, o
     <header className="sticky top-0 z-40 w-full border-b border-[#E1EEE6] bg-white/95 shadow-[0_2px_10px_rgba(15,70,40,0.04)] backdrop-blur">
       <div className="mx-auto hidden min-h-[82px] w-full items-center justify-between gap-4 px-7 lg:flex">
         <div className="flex min-w-0 items-center gap-3">
-          {firebaseUser?.photoURL ? <img src={firebaseUser.photoURL} alt="Foto profil" referrerPolicy="no-referrer" className="h-10 w-10 shrink-0 rounded-full border border-[#D5EADB] object-cover" /> : <div aria-label="Foto profil" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#E3F7EC] text-sm font-bold text-[#087F49]">{profileName.trim().charAt(0).toUpperCase()}</div>}
-          <span className="max-w-[300px] truncate text-sm font-bold text-slate-800">{profileName}</span>
+          <img src={`${import.meta.env.BASE_URL}logo-alwasi.png`} alt="Logo SMP Islam Al-Wasi'" className="h-10 w-10 shrink-0 object-contain" />
+          <span className="max-w-[300px] truncate text-sm font-extrabold text-slate-800">SMP ISLAM AL-WASI'</span>
         </div>
         <div className="flex min-w-0 flex-1 items-center justify-end gap-2">
-          <button type="button" onClick={() => onNavigate('announcements')} aria-label="Pengumuman" title="Pengumuman" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-transparent text-[#087F49] transition-colors hover:text-[#045F4E] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087F49]"><Megaphone size={19} strokeWidth={2} className='-scale-x-100'/></button>
-          <button type="button" onClick={() => window.location.reload()} aria-label="Refresh halaman" title="Refresh" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#D5EADB] bg-white text-[#087F49] transition hover:bg-[#F0FAF4]"><RefreshCw size={18} strokeWidth={2}/></button>
-          <button type="button" onClick={() => void logout()} aria-label="Keluar dari akun" title="Keluar" className="flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl border border-[#F1D8D8] bg-white px-3 text-sm font-semibold text-[#B42318] transition hover:bg-[#FFF5F5]"><LogOut size={18} strokeWidth={2}/><span>Keluar</span></button>
+          <button type="button" onClick={() => setMobileSearchOpen(open => !open)} aria-label="Cari seluruh SIMPATIK" title="Cari" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-transparent text-[#087F49]"><Search size={20}/></button>
         </div>
       </div>
       <div className="mx-auto flex min-h-[56px] w-full items-center gap-2 px-3 py-2 sm:px-5 lg:hidden">
         <button type="button" onClick={onOpenMore} aria-label="Buka sidebar navigasi" aria-haspopup="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-transparent text-[#087F49] transition-colors hover:text-[#045F4E] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087F49]"><Menu size={25} strokeWidth={2.2}/></button>
         <div className="flex min-w-0 flex-1 items-center gap-2">
-          {firebaseUser?.photoURL ? <img src={firebaseUser.photoURL} alt="Foto profil" referrerPolicy="no-referrer" className="h-9 w-9 shrink-0 rounded-full border border-[#D5EADB] object-cover" /> : <div aria-label="Foto profil" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#E3F7EC] text-sm font-bold text-[#087F49]">{profileName.trim().charAt(0).toUpperCase()}</div>}
-          <span className="min-w-0 truncate text-xs font-bold text-slate-800 sm:text-sm">{profileName}</span>
+          <img src={`${import.meta.env.BASE_URL}logo-alwasi.png`} alt="Logo SMP Islam Al-Wasi'" className="h-9 w-9 shrink-0 object-contain" />
+          <span className="min-w-0 truncate text-xs font-extrabold text-slate-800 sm:text-sm">SMP ISLAM AL-WASI'</span>
         </div>
-        <button type="button" onClick={() => onNavigate('announcements')} aria-label="Pengumuman" title="Pengumuman" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-transparent text-[#087F49] transition-colors hover:text-[#045F4E] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087F49]"><Megaphone size={20} strokeWidth={2} className='-scale-x-100'/></button>
+        <button type="button" onClick={() => setMobileSearchOpen(open => !open)} aria-label="Cari seluruh SIMPATIK" title="Cari" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-transparent text-[#087F49]"><Search size={20}/></button>
       </div>
     </header>
   );
