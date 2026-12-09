@@ -235,9 +235,9 @@ export const DashboardPage: React.FC<{ onNavigate: (tab: NavTab) => void; onOpen
       <section className="relative flex min-h-[220px] flex-col items-center gap-3 bg-white px-4 py-4 sm:min-h-[230px] sm:flex-row sm:justify-between sm:gap-5 sm:px-6 md:min-h-[250px] md:px-8 lg:py-5">
             <div className="w-full min-w-0 flex-1 text-center sm:text-left">
               <p className="text-[21px] font-bold leading-tight text-[#087F49]">Selamat datang ✨</p>
-              <h1 className="mt-1 text-[25px] font-black leading-tight tracking-tight text-[#087F49] sm:text-3xl md:text-5xl lg:text-6xl">Simpatik SMP Islam Al-Wasi'</h1>
-              <p className="mt-2 whitespace-nowrap text-[9px] font-semibold leading-snug text-slate-700 sm:text-xs md:text-sm lg:text-[15px]">Sistem Informasi Manajemen, Pembelajaran dan Asesmen</p>
-              <p className="mt-1 whitespace-nowrap text-[9px] font-medium text-slate-500 sm:text-[11px] md:text-xs lg:text-sm">Terpadu, Interaktif &amp; Kolaboratif</p>
+              <h1 className="mt-1 text-[27px] font-black leading-tight tracking-tight text-[#087F49] sm:text-3xl md:text-4xl lg:text-5xl">SMP ISLAM AL-WASI'</h1>
+              <p className="mt-2 whitespace-nowrap text-[11px] font-semibold leading-snug text-slate-700 sm:text-sm md:text-base">Sistem Informasi Manajemen, Pembelajaran dan Asesmen</p>
+              <p className="mt-1 whitespace-nowrap text-[11px] font-medium text-slate-500 sm:text-sm md:text-base">Terpadu, Interaktif &amp; Kolaboratif</p>
             </div>
             <div className="flex w-full shrink-0 justify-center sm:w-auto sm:justify-end">
               <img src={`${import.meta.env.BASE_URL}images/file_00000000eb048211946c4f7244fe33ac.png`} alt="Ilustrasi pembelajaran digital SIMPATIK" className="h-40 w-56 object-contain sm:h-24 sm:w-36 md:h-32 md:w-44 lg:h-40 lg:w-56" width="224" height="160" loading="eager" />
