@@ -41,7 +41,7 @@ export const CatatanBersamaPage: React.FC = () => {
 
   useEffect(() => { void loadNotes(); }, [loadNotes]);
 
-  const isAdmin = currentUser?.role === 'super_admin' || currentUser?.role === 'kepala_sekolah';
+  const isAdmin = currentUser?.role === 'super_admin';
   const canManage = (note: NoteRow) => note.dibuat_oleh === currentUser?.uid || isAdmin;
   const visibleNotes = useMemo(() => {
     const term = query.trim().toLocaleLowerCase('id-ID');
