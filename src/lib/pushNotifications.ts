@@ -4,11 +4,11 @@ const SUPABASE_URL = 'https://kionzmyjgcjxbzuxacfp.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_PwXclKB1-hZ6i03NEjBRmQ_JhCPSEbt';
 const VAPID_PUBLIC_KEY = 'BIJShMdx7J9fxZiBjNyLsOdt5ishCYe32pU-epd1nJ8D_DZxL7dnmFBHc0yK8OeeBpQDiLY6eMyoaEkVW5S_kks';
 
-function decodeApplicationServerKey(value: string): Uint8Array {
+function decodeApplicationServerKey(value: string): ArrayBuffer {
   const padding = '='.repeat((4 - value.length % 4) % 4);
   const base64 = (value + padding).replace(/-/g, '+').replace(/_/g, '/');
   const raw = atob(base64);
-  return Uint8Array.from(raw, character => character.charCodeAt(0));
+  return Uint8Array.from(raw, character => character.charCodeAt(0)).buffer as ArrayBuffer;
 }
 
 export async function enablePushNotifications(): Promise<void> {

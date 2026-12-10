@@ -1,4 +1,5 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
+// @ts-expect-error Supabase Edge Runtime resolves npm: imports; the browser TypeScript build does not.
 import webpush from 'npm:web-push@3.6.7';
 
 const allowedOrigins = new Set([
