@@ -2,7 +2,7 @@ import { supabase } from './supabase';
 
 const SUPABASE_URL = 'https://kionzmyjgcjxbzuxacfp.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_PwXclKB1-hZ6i03NEjBRmQ_JhCPSEbt';
-const VAPID_PUBLIC_KEY = 'BCeuyuD461PqxNJisH9g_JlzeXPfnLUHNX8IbJE-5Qd9qR7kg7989vVIUi7BNGGywl6Hs1zz-KOOWDIju77aGfI';
+const VAPID_PUBLIC_KEY = 'BIJShMdx7J9fxZiBjNyLsOdt5ishCYe32pU-epd1nJ8D_DZxL7dnmFBHc0yK8OeeBpQDiLY6eMyoaEkVW5S_kks';
 
 function decodeApplicationServerKey(value: string): Uint8Array {
   const padding = '='.repeat((4 - value.length % 4) % 4);
