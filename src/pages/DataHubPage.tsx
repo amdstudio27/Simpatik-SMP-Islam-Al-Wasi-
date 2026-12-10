@@ -124,10 +124,6 @@ export const DataHubPage: React.FC<{ mode?: 'data' | 'guruWali' }> = ({ mode = '
   if(section==='guru')return <section>{header('Data Guru','Seluruh tenaga pendidik yang terdaftar di SIMPATIK.')}{statusBox}<div className={card}><p className="mb-3 text-xs text-slate-500">{teachers.length} guru terdaftar</p>{teachers.map(t=><div key={t.id} className="border-b border-slate-100 py-3 last:border-0"><p className="text-sm font-bold text-slate-800">{t.nama_lengkap}</p><p className="mt-1 text-xs text-slate-500">{t.jabatan||t.peran} · {t.email||'Email belum tersedia'} · {t.status}</p></div>)}</div></section>;
 
   if(section==='siswa')return <section>
-    <div className="mb-4 flex items-center gap-3 rounded-2xl bg-[#087F49] px-4 py-3 text-white shadow-sm">
-      <button type="button" onClick={back} aria-label="Kembali satu halaman" className="rounded-xl bg-white/15 p-2 text-white hover:bg-white/25"><ArrowLeft size={19}/></button>
-      <h2 className="text-lg font-extrabold">Data Siswa</h2>
-    </div>
     {statusBox}
     <div className="mb-3 grid grid-cols-3 gap-2">
       <button type="button" onClick={()=>setStudentCategory('all')} aria-pressed={studentCategory==='all'} className={`min-w-0 rounded-2xl border p-3 text-left shadow-sm transition ${studentCategory==='all'?'border-emerald-500 ring-2 ring-emerald-100':'border-[#D5EADB]'} bg-gradient-to-br from-[#E3F7EC] to-white`}>
