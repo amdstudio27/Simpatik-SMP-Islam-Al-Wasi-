@@ -49,7 +49,7 @@ Deno.serve(async (req: Request) => {
   const url = Deno.env.get('SUPABASE_URL');
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
   const geminiKey = Deno.env.get('GEMINI_API_KEY');
-  const jwt = (req.headers.get('authorization') || '').replace(/^Bearer\\s+/i, '');
+  const jwt = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
   if (!url || !serviceKey || !jwt) return json({ error: 'Sesi staf tidak tersedia. Silakan masuk kembali.' }, 401);
   if (!geminiKey) return json({ error: 'Admin SIMPATIK belum dikonfigurasi. Secret GEMINI_API_KEY belum tersedia di backend.' }, 503);
 
