@@ -1,4 +1,3 @@
-// @ts-ignore Deno resolves npm: imports in the Edge Function runtime.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 const corsHeaders = {
