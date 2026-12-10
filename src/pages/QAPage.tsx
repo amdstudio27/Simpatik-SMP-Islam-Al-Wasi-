@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Bot, Send, Sparkles, UserRound, RotateCcw } from 'lucide-react';
 import { supabase } from '../lib/supabase';
-import { useAuth } from '../context/AuthContext';
 
 type ChatMessage = { role: 'user' | 'model'; text: string };
 
@@ -13,7 +12,6 @@ const suggestions = [
 ];
 
 export const QAPage: React.FC = () => {
-  const { currentUser } = useAuth();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
