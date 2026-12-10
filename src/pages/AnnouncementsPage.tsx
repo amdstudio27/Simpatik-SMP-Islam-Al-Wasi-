@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Megaphone, Plus, Pencil, Archive, Send, X, CalendarDays, Users, RefreshCw } from 'lucide-react';
+import { Megaphone, Plus, Pencil, Archive, Send, X, CalendarDays, Users, RefreshCw, Trash2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { publicSupabase, supabase } from '../lib/supabase';
 
@@ -113,10 +113,24 @@ export const AnnouncementsPage: React.FC<{ audience?: 'staf' | 'siswa' }> = ({ a
       ...(!editing ? { dibuat_oleh: firebaseUser?.uid || null } : {}),
     };
     const result = editing
-      ? await supabase.from('pengumuman').update(payload).eq('id', editing.id)
-      : await supabase.from('pengumuman').insert(payload);
+      ? await supabase.from('pengumuman').update(payload).eq('id', editing.id).select('id').maybeSingle()
+      : await supabase.from('pengumuman').insert(payload).select('id').single();
     if (result.error) setError('Pengumuman gagal disimpan. ' + result.error.message);
-    else { setFormOpen(false); await load(); }
+    else {
+      const publishedId = editing ? editing.id : result.data?.id;
+      const shouldNotify = form.status === 'terbit' && (!editing || editing.status !== 'terbit');
+      setFormOpen(false);
+      await load();
+      if (shouldNotify && publishedId) {
+        const { data: notificationResult, error: notificationError } = await supabase.functions.invoke('send-push', {
+          body: { announcement_id: publishedId },
+        });
+        if (notificationError || notificationResult?.error || notificationResult?.failed > 0) {
+          setError('Pengumuman berhasil diterbitkan, tetapi sebagian notifikasi belum terkirim. ' +
+            (notificationError?.message || notificationResult?.error || 'Periksa izin dan koneksi perangkat penerima.'));
+        }
+      }
+    }
     setSaving(false);
   };
 
@@ -125,6 +139,13 @@ export const AnnouncementsPage: React.FC<{ audience?: 'staf' | 'siswa' }> = ({ a
     const { error: archiveError } = await supabase.from('pengumuman')
       .update({ status: 'arsip', diperbarui_pada: new Date().toISOString() }).eq('id', item.id);
     if (archiveError) setError('Pengumuman gagal diarsipkan. ' + archiveError.message);
+    else await load();
+  };
+
+  const remove = async (item: Announcement) => {
+    if (!canManage || !window.confirm('Hapus pengumuman ini secara permanen?')) return;
+    const { error: deleteError } = await supabase.from('pengumuman').delete().eq('id', item.id);
+    if (deleteError) setError('Pengumuman gagal dihapus. ' + deleteError.message);
     else await load();
   };
 
@@ -147,7 +168,13 @@ export const AnnouncementsPage: React.FC<{ audience?: 'staf' | 'siswa' }> = ({ a
           <article key={item.id} className="rounded-2xl border border-[#D9EEE2] bg-white p-4 shadow-sm sm:p-5">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2"><span className="rounded-full bg-[#E3F7EC] px-2.5 py-1 text-[10px] font-extrabold uppercase text-[#087F49]">{categoryLabels[item.kategori] || 'Umum'}</span>{canManage && <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-bold text-slate-600">{item.status === 'terbit' ? 'Terbit' : item.status === 'arsip' ? 'Arsip' : 'Draf'}</span>}</div>
-              {canManage && audience !== 'siswa' && item.status !== 'arsip' && <div className="flex gap-1"><button type="button" onClick={() => openEdit(item)} aria-label="Edit pengumuman" className="rounded-lg p-2 text-slate-500 hover:bg-slate-100"><Pencil size={16}/></button><button type="button" onClick={() => void archive(item)} aria-label="Arsipkan pengumuman" className="rounded-lg p-2 text-slate-500 hover:bg-amber-50 hover:text-amber-700"><Archive size={16}/></button></div>}
+              {canManage && audience !== 'siswa' && <div className="flex gap-1">
+                {item.status !== 'arsip' && <>
+                  <button type="button" onClick={() => openEdit(item)} aria-label="Edit pengumuman" className="rounded-lg p-2 text-slate-500 hover:bg-slate-100"><Pencil size={16}/></button>
+                  <button type="button" onClick={() => void archive(item)} aria-label="Arsipkan pengumuman" className="rounded-lg p-2 text-slate-500 hover:bg-amber-50 hover:text-amber-700"><Archive size={16}/></button>
+                </>}
+                <button type="button" onClick={() => void remove(item)} aria-label="Hapus pengumuman" className="rounded-lg p-2 text-slate-500 hover:bg-rose-50 hover:text-rose-700"><Trash2 size={16}/></button>
+              </div>}
             </div>
             <h2 className="mt-3 text-base font-extrabold text-slate-900">{item.judul}</h2>
             <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-600">{item.isi}</p>
