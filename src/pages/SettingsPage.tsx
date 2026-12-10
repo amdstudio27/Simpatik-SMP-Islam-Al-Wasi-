@@ -4,6 +4,7 @@ import { useData } from '../context/DataContext';
 import { initialSchoolSetting } from '../data/initialData';
 import { useAuth } from '../context/AuthContext';
 import { StaffRoleManager } from '../components/settings/StaffRoleManager';
+import { PushNotificationSettings } from '../components/common/PushNotificationSettings';
 
 export const SettingsPage: React.FC<{ section?: 'profile' | 'programs' }> = ({ section = 'profile' }) => {
   const { settings, extracurriculars } = useData();
@@ -75,6 +76,7 @@ export const SettingsPage: React.FC<{ section?: 'profile' | 'programs' }> = ({ s
           <div className="flex flex-wrap gap-2">{programs.map((program) => <span key={program} className="rounded-full bg-[#F0F9F3] px-3 py-1.5 text-xs font-semibold text-[#087F49]">{program}</span>)}</div>
         </section>
       )}
+      {section === 'profile' && <PushNotificationSettings />}
       {section === 'profile' && currentUser?.role === 'super_admin' && <StaffRoleManager onPrincipalNameChange={setAssignedPrincipal} />}
     </div>
   );
