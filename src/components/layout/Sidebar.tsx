@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import {
-  Home, UserRound, GraduationCap, BookOpen, Printer, MessageSquare,
-  Users, NotebookPen, FileText, LogOut, CalendarDays, X, Settings,
+  Home, UserRound, GraduationCap, BookOpen, Printer, Users,
+  NotebookPen, FileText, LogOut, CalendarDays, X, Settings,
   ChevronDown, Database, ClipboardCheck, NotebookText, CircleHelp,
   SunMoon, Megaphone, Globe2
 } from 'lucide-react';
@@ -28,7 +28,6 @@ const primaryItems: { tab: NavTab; label: string; icon: React.ElementType }[] = 
   { tab: 'school-profile', label: 'Profil Sekolah', icon: GraduationCap },
   { tab: 'education-calendar', label: 'Kalender Pendidikan', icon: CalendarDays },
   { tab: 'administrasi', label: 'Administrasi', icon: Printer },
-  { tab: 'more', label: 'Data', icon: Database },
 ];
 const academicItems: { tab: NavTab; label: string; icon: React.ElementType }[] = [
   { tab: 'homeroom', label: 'Guru Wali', icon: UserRound },
@@ -37,8 +36,17 @@ const academicItems: { tab: NavTab; label: string; icon: React.ElementType }[] =
   { tab: 'exams', label: 'Ujian', icon: FileText },
   { tab: 'schedule', label: 'Jadwal', icon: CalendarDays },
 ];
-
-const isAcademicTab = (tab: NavTab) => academicItems.some((item) => item.tab === tab);
+const reportItems: { tab: NavTab; label: string; icon: React.ElementType }[] = [
+  { tab: 'reports', label: 'Laporan', icon: FileText },
+  { tab: 'evaluations', label: 'Evaluasi', icon: ClipboardCheck },
+];
+const settingsItems: { tab: NavTab; label: string; icon: React.ElementType }[] = [
+  { tab: 'account', label: 'Akun', icon: UserRound },
+  { tab: 'school-profile', label: 'Profil', icon: GraduationCap },
+  { tab: 'theme', label: 'Tema', icon: SunMoon },
+];
+const isIn = (tab: NavTab, items: { tab: NavTab }[]) => items.some(item => item.tab === tab);
+const isAcademicTab = (tab: NavTab) => isIn(tab, academicItems);
 
 const LogoutConfirmationButton: React.FC<{ mobile?: boolean }> = ({ mobile = false }) => {
   const { logout } = useAuth();
@@ -67,15 +75,35 @@ const LogoutConfirmationButton: React.FC<{ mobile?: boolean }> = ({ mobile = fal
   );
 };
 
+const GroupToggle: React.FC<{
+  label: string; icon: React.ElementType; open: boolean; active: boolean;
+  onClick: () => void; mobile?: boolean;
+}> = ({ label, icon: Icon, open, active, onClick, mobile = false }) => (
+  <button type="button" onClick={onClick} aria-expanded={open}
+    className={mobile
+      ? `flex w-full items-center justify-between rounded-xl px-3 py-3 text-left text-sm font-semibold transition-colors ${active ? 'text-[#087F49]' : 'text-slate-700 hover:bg-slate-50'}`
+      : `flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-xs font-semibold transition-colors ${active ? 'text-[#087F49]' : 'text-slate-700 hover:bg-slate-50'}`}>
+    <span className={mobile ? "flex items-center gap-3" : "flex items-center gap-2.5"}><Icon size={mobile ? 19 : 16} strokeWidth={1.9}/>{label}</span>
+    <ChevronDown size={mobile ? 17 : 15} className={`transition-transform ${open ? 'rotate-180' : ''}`}/>
+  </button>
+);
+
 export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({ activeTab, onNavigate }) => {
   const { currentUser, firebaseUser } = useAuth();
   const canManageMasterData = currentUser?.role === 'super_admin';
+  const [dataOpen, setDataOpen] = useState(() => ['more', 'master', 'website'].includes(activeTab));
   const [academicOpen, setAcademicOpen] = useState(() => isAcademicTab(activeTab));
+  const [reportsOpen, setReportsOpen] = useState(() => isIn(activeTab, reportItems));
+  const [settingsOpen, setSettingsOpen] = useState(() => isIn(activeTab, settingsItems));
+  React.useEffect(() => { if (['more', 'master', 'website'].includes(activeTab)) setDataOpen(true); }, [activeTab]);
   React.useEffect(() => { if (isAcademicTab(activeTab)) setAcademicOpen(true); }, [activeTab]);
+  React.useEffect(() => { if (isIn(activeTab, reportItems)) setReportsOpen(true); }, [activeTab]);
+  React.useEffect(() => { if (isIn(activeTab, settingsItems)) setSettingsOpen(true); }, [activeTab]);
   const itemClass = (tab: NavTab) =>
     `flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs font-semibold leading-5 transition-colors ${
       activeTab === tab ? 'bg-[#E8F7EF] text-[#047857] shadow-sm' : 'text-slate-600 hover:bg-[#F2FAF5] hover:text-[#076B3A]'
     }`;
+  const nested = "ml-2 space-y-0.5 border-l border-slate-100 pl-2";
   return (
     <aside className="sticky top-0 hidden h-screen w-[258px] shrink-0 flex-col border-r border-slate-200 bg-white px-3 pb-3 pt-3 md:flex">
       <div className="mb-3 flex items-center gap-2.5 border-b border-slate-200 px-2 pb-3">
@@ -84,25 +112,23 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({ activeTab, onNav
       </div>
       <nav aria-label="Navigasi utama" className="min-h-0 flex-1 space-y-0.5 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {primaryItems.map(({ tab, label, icon: Icon }) => <button key={tab} type="button" onClick={() => onNavigate(tab)} className={itemClass(tab)}><Icon size={16} strokeWidth={1.9}/>{label}</button>)}
-        <button type="button" onClick={() => setAcademicOpen((open) => !open)} aria-expanded={academicOpen} className={`flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-50 ${isAcademicTab(activeTab) ? 'text-[#087F49]' : ''}`}>
-          <span className="flex items-center gap-2"><BookOpen size={16} strokeWidth={1.9}/>Akademik</span><ChevronDown size={15} className={`transition-transform ${academicOpen ? 'rotate-180' : ''}`}/>
-        </button>
-        {academicOpen && <div className="ml-2 space-y-0.5 border-l border-slate-100 pl-2">{academicItems.map(({ tab, label, icon: Icon }) => <button key={tab} type="button" onClick={() => onNavigate(tab)} className={itemClass(tab)}><Icon size={16} strokeWidth={1.9}/>{label}</button>)}</div>}
-        {canManageMasterData && <button type="button" onClick={() => onNavigate('website')} className={itemClass('website')}><Globe2 size={16} strokeWidth={1.9}/>Website Sekolah</button>}
-        {canManageMasterData && <button type="button" onClick={() => onNavigate('master')} className={itemClass('master')}><Users size={16} strokeWidth={1.9}/>Master Data</button>}
-        <div className="pt-1">
-          <p className="px-2.5 py-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">Layanan dan Pengaduan</p>
-          <button type="button" onClick={() => onNavigate('complaints')} className={itemClass('complaints')}><MessageSquare size={16} strokeWidth={1.9}/>Pengaduan</button>
-          <button type="button" onClick={() => onNavigate('evaluations')} className={itemClass('evaluations')}><ClipboardCheck size={16} strokeWidth={1.9}/>Evaluasi</button>
-          <button type="button" onClick={() => onNavigate('catatan')} className={itemClass('catatan')}><NotebookText size={16} strokeWidth={1.9}/>Catatan</button>
-          <button type="button" onClick={() => onNavigate('announcements')} className={itemClass('announcements')}><Megaphone size={16} strokeWidth={1.9}/>Pengumuman</button>
-        </div>
-        <button type="button" onClick={() => onNavigate('account')} className={itemClass('account')}><UserRound size={16} strokeWidth={1.9}/>Akun</button>
-        <button type="button" onClick={() => onNavigate('qa')} className={itemClass('qa')}><CircleHelp size={16} strokeWidth={1.9}/>Q&A</button>
-        <button type="button" onClick={() => onNavigate('theme')} className={itemClass('theme')}><SunMoon size={16} strokeWidth={1.9}/>Tema</button>
-        <button type="button" onClick={() => onNavigate('settings')} className={itemClass('settings')}><Settings size={16} strokeWidth={1.9}/>Pengaturan</button>
+        <GroupToggle label="Data" icon={Database} open={dataOpen} active={['more', 'master', 'website'].includes(activeTab)} onClick={() => setDataOpen(v => !v)} />
+        {dataOpen && <div className={nested}>
+          <button type="button" onClick={() => onNavigate('more')} className={itemClass('more')}><Database size={16}/>Data Sekolah</button>
+          {canManageMasterData && <button type="button" onClick={() => onNavigate('master')} className={itemClass('master')}><Users size={16}/>Master Data</button>}
+          {canManageMasterData && <button type="button" onClick={() => onNavigate('website')} className={itemClass('website')}><Globe2 size={16}/>Website Sekolah</button>}
+        </div>}
+        <GroupToggle label="Akademik" icon={BookOpen} open={academicOpen} active={isAcademicTab(activeTab)} onClick={() => setAcademicOpen(v => !v)} />
+        {academicOpen && <div className={nested}>{academicItems.map(({ tab, label, icon: Icon }) => <button key={tab} type="button" onClick={() => onNavigate(tab)} className={itemClass(tab)}><Icon size={16} strokeWidth={1.9}/>{label}</button>)}</div>}
+        <GroupToggle label="Laporan dan Evaluasi" icon={ClipboardCheck} open={reportsOpen} active={isIn(activeTab, reportItems)} onClick={() => setReportsOpen(v => !v)} />
+        {reportsOpen && <div className={nested}>{reportItems.map(({ tab, label, icon: Icon }) => <button key={tab} type="button" onClick={() => onNavigate(tab)} className={itemClass(tab)}><Icon size={16}/>{label}</button>)}</div>}
+        <button type="button" onClick={() => onNavigate('catatan')} className={itemClass('catatan')}><NotebookText size={16}/>Catatan</button>
+        <button type="button" onClick={() => onNavigate('announcements')} className={itemClass('announcements')}><Megaphone size={16}/>Pengumuman</button>
+        <button type="button" onClick={() => onNavigate('qa')} className={itemClass('qa')}><CircleHelp size={16}/>Q&A</button>
+        <GroupToggle label="Pengaturan" icon={Settings} open={settingsOpen} active={isIn(activeTab, settingsItems)} onClick={() => setSettingsOpen(v => !v)} />
+        {settingsOpen && <div className={nested}>{settingsItems.map(({ tab, label, icon: Icon }) => <button key={tab} type="button" onClick={() => onNavigate(tab)} className={itemClass(tab)}><Icon size={16}/>{label}</button>)}</div>}
       </nav>
-      {firebaseUser && !firebaseUser.isAnonymous && currentUser && <div className="border-t border-slate-100 pt-2"><LogoutConfirmationButton /></div>}
+      {firebaseUser && !firebaseUser.isAnonymous && currentUser && <div className="mt-auto border-t border-slate-100 pt-2"><LogoutConfirmationButton /></div>}
     </aside>
   );
 };
@@ -110,14 +136,21 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({ activeTab, onNav
 export const MobileSidebar: React.FC<MobileSidebarProps> = ({ activeTab, onNavigate, isOpen, onClose }) => {
   const { currentUser, firebaseUser } = useAuth();
   const canManageMasterData = currentUser?.role === 'super_admin';
+  const [dataOpen, setDataOpen] = useState(() => ['more', 'master', 'website'].includes(activeTab));
   const [academicOpen, setAcademicOpen] = useState(() => isAcademicTab(activeTab));
+  const [reportsOpen, setReportsOpen] = useState(() => isIn(activeTab, reportItems));
+  const [settingsOpen, setSettingsOpen] = useState(() => isIn(activeTab, settingsItems));
+  React.useEffect(() => { if (['more', 'master', 'website'].includes(activeTab)) setDataOpen(true); }, [activeTab]);
   React.useEffect(() => { if (isAcademicTab(activeTab)) setAcademicOpen(true); }, [activeTab]);
+  React.useEffect(() => { if (isIn(activeTab, reportItems)) setReportsOpen(true); }, [activeTab]);
+  React.useEffect(() => { if (isIn(activeTab, settingsItems)) setSettingsOpen(true); }, [activeTab]);
   if (!isOpen) return null;
   const itemClass = (tab: NavTab) =>
     `flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold transition-colors ${
       activeTab === tab ? 'bg-gradient-to-br from-[#27C879] via-[#18B66A] to-[#0B9654] text-white shadow-sm' : 'text-slate-600 hover:bg-[#F2FAF5] hover:text-[#076B3A]'
     }`;
   const navigate = (tab: NavTab) => { onNavigate(tab); onClose(); };
+  const nested = "ml-2 space-y-1 border-l border-slate-100 pl-2";
   return (
     <>
       <button type="button" aria-label="Tutup sidebar" onClick={onClose} className="fixed inset-0 z-[120] bg-slate-900/35 md:hidden"/>
@@ -131,24 +164,24 @@ export const MobileSidebar: React.FC<MobileSidebarProps> = ({ activeTab, onNavig
         </div>
         <nav aria-label="Navigasi utama" className="min-h-0 flex-1 space-y-1 overflow-y-auto">
           {primaryItems.map(({ tab, label, icon: Icon }) => <button key={tab} type="button" onClick={() => navigate(tab)} className={itemClass(tab)}><Icon size={19} strokeWidth={1.9}/>{label}</button>)}
-          <button type="button" onClick={() => setAcademicOpen((open) => !open)} aria-expanded={academicOpen} className="flex w-full items-center justify-between rounded-xl px-3 py-3 text-left text-sm font-medium text-slate-700 hover:bg-slate-50"><span className="flex items-center gap-3"><BookOpen size={19} strokeWidth={1.9}/>Akademik</span><ChevronDown size={17} className={`transition-transform ${academicOpen ? 'rotate-180' : ''}`}/></button>
-          {academicOpen && <div className="ml-2 space-y-1 border-l border-slate-100 pl-2">{academicItems.map(({ tab, label, icon: Icon }) => <button key={tab} type="button" onClick={() => navigate(tab)} className={itemClass(tab)}><Icon size={19} strokeWidth={1.9}/>{label}</button>)}</div>}
-          {canManageMasterData && <button type="button" onClick={() => navigate('website')} className={itemClass('website')}><Globe2 size={19}/>Website Sekolah</button>}
-          {canManageMasterData && <button type="button" onClick={() => navigate('master')} className={itemClass('master')}><Users size={19}/>Master Data</button>}
-          <div className="pt-2">
-            <p className="px-3 py-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">Layanan dan Pengaduan</p>
-            <button type="button" onClick={() => navigate('complaints')} className={itemClass('complaints')}><MessageSquare size={19}/>Pengaduan</button>
-            <button type="button" onClick={() => navigate('evaluations')} className={itemClass('evaluations')}><ClipboardCheck size={19}/>Evaluasi</button>
-            <button type="button" onClick={() => navigate('catatan')} className={itemClass('catatan')}><NotebookText size={19}/>Catatan</button>
-            <button type="button" onClick={() => navigate('announcements')} className={itemClass('announcements')}><Megaphone size={19}/>Pengumuman</button>
-          </div>
-          <button type="button" onClick={() => navigate('account')} className={itemClass('account')}><UserRound size={19}/>Akun</button>
+          <GroupToggle label="Data" icon={Database} open={dataOpen} active={['more', 'master', 'website'].includes(activeTab)} onClick={() => setDataOpen(v => !v)} mobile />
+          {dataOpen && <div className={nested}>
+            <button type="button" onClick={() => navigate('more')} className={itemClass('more')}><Database size={19}/>Data Sekolah</button>
+            {canManageMasterData && <button type="button" onClick={() => navigate('master')} className={itemClass('master')}><Users size={19}/>Master Data</button>}
+            {canManageMasterData && <button type="button" onClick={() => navigate('website')} className={itemClass('website')}><Globe2 size={19}/>Website Sekolah</button>}
+          </div>}
+          <GroupToggle label="Akademik" icon={BookOpen} open={academicOpen} active={isAcademicTab(activeTab)} onClick={() => setAcademicOpen(v => !v)} mobile />
+          {academicOpen && <div className={nested}>{academicItems.map(({ tab, label, icon: Icon }) => <button key={tab} type="button" onClick={() => navigate(tab)} className={itemClass(tab)}><Icon size={19} strokeWidth={1.9}/>{label}</button>)}</div>}
+          <GroupToggle label="Laporan dan Evaluasi" icon={ClipboardCheck} open={reportsOpen} active={isIn(activeTab, reportItems)} onClick={() => setReportsOpen(v => !v)} mobile />
+          {reportsOpen && <div className={nested}>{reportItems.map(({ tab, label, icon: Icon }) => <button key={tab} type="button" onClick={() => navigate(tab)} className={itemClass(tab)}><Icon size={19}/>{label}</button>)}</div>}
+          <button type="button" onClick={() => navigate('catatan')} className={itemClass('catatan')}><NotebookText size={19}/>Catatan</button>
+          <button type="button" onClick={() => navigate('announcements')} className={itemClass('announcements')}><Megaphone size={19}/>Pengumuman</button>
           <button type="button" onClick={() => navigate('qa')} className={itemClass('qa')}><CircleHelp size={19}/>Q&A</button>
-          <button type="button" onClick={() => navigate('theme')} className={itemClass('theme')}><SunMoon size={19}/>Tema</button>
-          <button type="button" onClick={() => navigate('settings')} className={itemClass('settings')}><Settings size={19}/>Pengaturan</button>
+          <GroupToggle label="Pengaturan" icon={Settings} open={settingsOpen} active={isIn(activeTab, settingsItems)} onClick={() => setSettingsOpen(v => !v)} mobile />
+          {settingsOpen && <div className={nested}>{settingsItems.map(({ tab, label, icon: Icon }) => <button key={tab} type="button" onClick={() => navigate(tab)} className={itemClass(tab)}><Icon size={19}/>{label}</button>)}</div>}
         </nav>
-        {firebaseUser && !firebaseUser.isAnonymous && currentUser && <div className="mt-4 border-t border-slate-100 pt-4"><LogoutConfirmationButton mobile /></div>}
-        <p className="mt-2 px-2 text-[10px] leading-5 text-slate-400">Qurani, Ramah Anak dan Berkarakter</p>
+        <p className="mt-3 px-2 text-[10px] leading-5 text-slate-400">Qurani, Ramah Anak dan Berkarakter</p>
+        {firebaseUser && !firebaseUser.isAnonymous && currentUser && <div className="mt-3 border-t border-slate-100 pt-3"><LogoutConfirmationButton mobile /></div>}
       </aside>
     </>
   );
