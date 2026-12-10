@@ -4,7 +4,7 @@ import {
   Home, UserRound, GraduationCap, BookOpen, Printer, Users,
   NotebookPen, FileText, LogOut, CalendarDays, X, Settings,
   ChevronDown, Database, ClipboardCheck, NotebookText, CircleHelp,
-  SunMoon, Megaphone, Globe2
+  SunMoon, Megaphone
 } from 'lucide-react';
 
 export type NavTab =
@@ -90,12 +90,9 @@ const GroupToggle: React.FC<{
 
 export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({ activeTab, onNavigate }) => {
   const { currentUser, firebaseUser } = useAuth();
-  const canManageMasterData = currentUser?.role === 'super_admin';
-  const [dataOpen, setDataOpen] = useState(() => ['more', 'master', 'website'].includes(activeTab));
   const [academicOpen, setAcademicOpen] = useState(() => isAcademicTab(activeTab));
   const [reportsOpen, setReportsOpen] = useState(() => isIn(activeTab, reportItems));
   const [settingsOpen, setSettingsOpen] = useState(() => isIn(activeTab, settingsItems));
-  React.useEffect(() => { if (['more', 'master', 'website'].includes(activeTab)) setDataOpen(true); }, [activeTab]);
   React.useEffect(() => { if (isAcademicTab(activeTab)) setAcademicOpen(true); }, [activeTab]);
   React.useEffect(() => { if (isIn(activeTab, reportItems)) setReportsOpen(true); }, [activeTab]);
   React.useEffect(() => { if (isIn(activeTab, settingsItems)) setSettingsOpen(true); }, [activeTab]);
@@ -112,12 +109,7 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({ activeTab, onNav
       </div>
       <nav aria-label="Navigasi utama" className="min-h-0 flex-1 space-y-0.5 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {primaryItems.map(({ tab, label, icon: Icon }) => <button key={tab} type="button" onClick={() => onNavigate(tab)} className={itemClass(tab)}><Icon size={16} strokeWidth={1.9}/>{label}</button>)}
-        <GroupToggle label="Data" icon={Database} open={dataOpen} active={['more', 'master', 'website'].includes(activeTab)} onClick={() => setDataOpen(v => !v)} />
-        {dataOpen && <div className={nested}>
-          <button type="button" onClick={() => onNavigate('more')} className={itemClass('more')}><Database size={16}/>Data Sekolah</button>
-          {canManageMasterData && <button type="button" onClick={() => onNavigate('master')} className={itemClass('master')}><Users size={16}/>Master Data</button>}
-          {canManageMasterData && <button type="button" onClick={() => onNavigate('website')} className={itemClass('website')}><Globe2 size={16}/>Website Sekolah</button>}
-        </div>}
+        <button type="button" onClick={() => onNavigate('more')} className={itemClass('more')}><Database size={16}/>Data</button>
         <GroupToggle label="Akademik" icon={BookOpen} open={academicOpen} active={isAcademicTab(activeTab)} onClick={() => setAcademicOpen(v => !v)} />
         {academicOpen && <div className={nested}>{academicItems.map(({ tab, label, icon: Icon }) => <button key={tab} type="button" onClick={() => onNavigate(tab)} className={itemClass(tab)}><Icon size={16} strokeWidth={1.9}/>{label}</button>)}</div>}
         <GroupToggle label="Laporan dan Evaluasi" icon={ClipboardCheck} open={reportsOpen} active={isIn(activeTab, reportItems)} onClick={() => setReportsOpen(v => !v)} />
@@ -135,12 +127,9 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({ activeTab, onNav
 
 export const MobileSidebar: React.FC<MobileSidebarProps> = ({ activeTab, onNavigate, isOpen, onClose }) => {
   const { currentUser, firebaseUser } = useAuth();
-  const canManageMasterData = currentUser?.role === 'super_admin';
-  const [dataOpen, setDataOpen] = useState(() => ['more', 'master', 'website'].includes(activeTab));
   const [academicOpen, setAcademicOpen] = useState(() => isAcademicTab(activeTab));
   const [reportsOpen, setReportsOpen] = useState(() => isIn(activeTab, reportItems));
   const [settingsOpen, setSettingsOpen] = useState(() => isIn(activeTab, settingsItems));
-  React.useEffect(() => { if (['more', 'master', 'website'].includes(activeTab)) setDataOpen(true); }, [activeTab]);
   React.useEffect(() => { if (isAcademicTab(activeTab)) setAcademicOpen(true); }, [activeTab]);
   React.useEffect(() => { if (isIn(activeTab, reportItems)) setReportsOpen(true); }, [activeTab]);
   React.useEffect(() => { if (isIn(activeTab, settingsItems)) setSettingsOpen(true); }, [activeTab]);
@@ -164,12 +153,7 @@ export const MobileSidebar: React.FC<MobileSidebarProps> = ({ activeTab, onNavig
         </div>
         <nav aria-label="Navigasi utama" className="min-h-0 flex-1 space-y-1 overflow-y-auto">
           {primaryItems.map(({ tab, label, icon: Icon }) => <button key={tab} type="button" onClick={() => navigate(tab)} className={itemClass(tab)}><Icon size={19} strokeWidth={1.9}/>{label}</button>)}
-          <GroupToggle label="Data" icon={Database} open={dataOpen} active={['more', 'master', 'website'].includes(activeTab)} onClick={() => setDataOpen(v => !v)} mobile />
-          {dataOpen && <div className={nested}>
-            <button type="button" onClick={() => navigate('more')} className={itemClass('more')}><Database size={19}/>Data Sekolah</button>
-            {canManageMasterData && <button type="button" onClick={() => navigate('master')} className={itemClass('master')}><Users size={19}/>Master Data</button>}
-            {canManageMasterData && <button type="button" onClick={() => navigate('website')} className={itemClass('website')}><Globe2 size={19}/>Website Sekolah</button>}
-          </div>}
+          <button type="button" onClick={() => navigate('more')} className={itemClass('more')}><Database size={19}/>Data</button>
           <GroupToggle label="Akademik" icon={BookOpen} open={academicOpen} active={isAcademicTab(activeTab)} onClick={() => setAcademicOpen(v => !v)} mobile />
           {academicOpen && <div className={nested}>{academicItems.map(({ tab, label, icon: Icon }) => <button key={tab} type="button" onClick={() => navigate(tab)} className={itemClass(tab)}><Icon size={19} strokeWidth={1.9}/>{label}</button>)}</div>}
           <GroupToggle label="Laporan dan Evaluasi" icon={ClipboardCheck} open={reportsOpen} active={isIn(activeTab, reportItems)} onClick={() => setReportsOpen(v => !v)} mobile />
