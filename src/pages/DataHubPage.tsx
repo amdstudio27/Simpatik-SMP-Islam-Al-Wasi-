@@ -44,6 +44,7 @@ export const DataHubPage: React.FC<{ mode?: 'data' | 'guruWali' }> = ({ mode = '
   const [error,setError] = React.useState('');
   const [notice,setNotice] = React.useState('');
   const [checkedIds,setCheckedIds] = React.useState<number[]>([]);
+  const [studentCategory,setStudentCategory] = React.useState<'all'|'active'|'tahfiz'>('all');
 
   const load = React.useCallback(async () => {
     if (!currentUser) return;
@@ -84,10 +85,11 @@ export const DataHubPage: React.FC<{ mode?: 'data' | 'guruWali' }> = ({ mode = '
   const activeTeacher = isAdmin ? selectedTeacher : ownTeacher;
   const myAssignments = assignments.filter(a=>a.guru_id===activeTeacher?.id);
   const myStudents = myAssignments.map(a=>students.find(s=>s.id===a.siswa_id)).filter(Boolean) as Student[];
-  const filteredStudents = students.filter(s=>(classFilter==='all'||String(s.kelas_id)===classFilter) && (s.nama.toLowerCase().includes(search.toLowerCase()) || (s.nis||'').includes(search) || (s.nisn||'').includes(search)));
+  const categoryStudents = students.filter(s=>studentCategory==='tahfiz'?s.is_tahfiz:studentCategory==='active'?!s.is_tahfiz:true);
+  const filteredStudents = categoryStudents.filter(s=>(classFilter==='all'||String(s.kelas_id)===classFilter) && (s.nama.toLowerCase().includes(search.toLowerCase()) || (s.nis||'').includes(search) || (s.nisn||'').includes(search)));
   const assignedIds = new Set(assignments.map(a=>a.siswa_id));
   const availableStudents = students.filter(s=>!assignedIds.has(s.id) || myAssignments.some(a=>a.siswa_id===s.id));
-  const back = () => { if(selectedStudent){setSelectedStudent(null);return;} if(selectedTeacher){setSelectedTeacher(null);return;} setSection('home'); setSearch(''); setNotice(''); };
+  const back = () => { if(selectedStudent){setSelectedStudent(null);return;} if(selectedTeacher){setSelectedTeacher(null);return;} if(section==='siswa'&&studentCategory!=='all'){setStudentCategory('all');setSearch('');return;} setSection('home'); setSearch(''); setNotice(''); };
   const openTeacher = (teacher:Teacher) => {setSelectedTeacher(teacher);setCheckedIds(assignments.filter(a=>a.guru_id===teacher.id).map(a=>a.siswa_id));setSearch('');};
   const saveAssignments = async () => {
     if(!selectedTeacher)return;
@@ -121,7 +123,40 @@ export const DataHubPage: React.FC<{ mode?: 'data' | 'guruWali' }> = ({ mode = '
 
   if(section==='guru')return <section>{header('Data Guru','Seluruh tenaga pendidik yang terdaftar di SIMPATIK.')}{statusBox}<div className={card}><p className="mb-3 text-xs text-slate-500">{teachers.length} guru terdaftar</p>{teachers.map(t=><div key={t.id} className="border-b border-slate-100 py-3 last:border-0"><p className="text-sm font-bold text-slate-800">{t.nama_lengkap}</p><p className="mt-1 text-xs text-slate-500">{t.jabatan||t.peran} · {t.email||'Email belum tersedia'} · {t.status}</p></div>)}</div></section>;
 
-  if(section==='siswa')return <section>{header('Data Siswa','Daftar peserta didik dengan filter kelas.')}{statusBox}<div className="mb-3 grid grid-cols-3 gap-2"><div className="min-w-0 rounded-2xl border border-[#D5EADB] bg-gradient-to-br from-[#E3F7EC] to-white p-3 shadow-sm"><span className="mb-2 flex h-8 w-8 items-center justify-center rounded-lg bg-white text-[#087F49] shadow-sm"><GraduationCap size={18}/></span><p className="text-[10px] font-semibold leading-tight text-emerald-800 sm:text-xs">Jumlah Siswa</p><p className="mt-1 text-xl font-black leading-none text-slate-900 sm:text-2xl">{students.length}</p></div><div className="min-w-0 rounded-2xl border border-sky-100 bg-gradient-to-br from-sky-50 to-white p-3 shadow-sm"><span className="mb-2 flex h-8 w-8 items-center justify-center rounded-lg bg-white text-sky-700 shadow-sm"><UserRoundCheck size={18}/></span><p className="text-[10px] font-semibold leading-tight text-sky-800 sm:text-xs">Aktif</p><p className="mt-1 text-xl font-black leading-none text-slate-900 sm:text-2xl">{students.length - students.filter(s=>s.is_tahfiz).length}</p></div><div className="min-w-0 rounded-2xl border border-violet-100 bg-gradient-to-br from-violet-50 to-white p-3 shadow-sm"><span className="mb-2 flex h-8 w-8 items-center justify-center rounded-lg bg-white text-violet-700 shadow-sm"><BookOpen size={18}/></span><p className="text-[10px] font-semibold leading-tight text-violet-800 sm:text-xs">Tahfiz</p><p className="mt-1 text-xl font-black leading-none text-slate-900 sm:text-2xl">{students.filter(s=>s.is_tahfiz).length}</p></div></div><div className={card}><div className="grid gap-2 sm:grid-cols-2"><label className="relative"><Search size={16} className="absolute left-3 top-3 text-slate-400"/><input className={field+' pl-9'} placeholder="Cari nama, NIS, atau NISN" value={search} onChange={e=>setSearch(e.target.value)}/></label><select className={field} value={classFilter} onChange={e=>setClassFilter(e.target.value)}><option value="all">Semua Kelas</option>{classes.map(c=><option key={c.id} value={c.id}>{c.nama}</option>)}</select></div><p className="my-3 text-xs text-slate-500">{filteredStudents.length} siswa ditampilkan</p><div className="divide-y divide-slate-100">{filteredStudents.map(s=><div key={s.id} className="flex items-center justify-between gap-3 py-3"><div><p className="text-sm font-bold text-slate-800">{s.nama}</p><p className="mt-1 text-xs text-slate-500">NIS {s.nis||'—'} · NISN {s.nisn||'—'}</p></div><span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-800">{s.kelas?.nama||'Belum ada kelas'}</span></div>)}</div></div></section>;
+  if(section==='siswa')return <section>
+    <div className="mb-4 flex items-center gap-3 rounded-2xl bg-[#087F49] px-4 py-3 text-white shadow-sm">
+      <button type="button" onClick={back} aria-label="Kembali satu halaman" className="rounded-xl bg-white/15 p-2 text-white hover:bg-white/25"><ArrowLeft size={19}/></button>
+      <h2 className="text-lg font-extrabold">Data Siswa</h2>
+    </div>
+    {statusBox}
+    <div className="mb-3 grid grid-cols-3 gap-2">
+      <button type="button" onClick={()=>setStudentCategory('all')} aria-pressed={studentCategory==='all'} className={`min-w-0 rounded-2xl border p-3 text-left shadow-sm transition ${studentCategory==='all'?'border-emerald-500 ring-2 ring-emerald-100':'border-[#D5EADB]'} bg-gradient-to-br from-[#E3F7EC] to-white`}>
+        <span className="mb-2 flex h-8 w-8 items-center justify-center rounded-lg bg-white text-[#087F49] shadow-sm"><GraduationCap size={18}/></span>
+        <span className="block text-[10px] font-semibold leading-tight text-emerald-800 sm:text-xs">Jumlah Siswa</span>
+        <span className="mt-1 block text-xl font-black leading-none text-slate-900 sm:text-2xl">{students.length}</span>
+      </button>
+      <button type="button" onClick={()=>setStudentCategory('active')} aria-pressed={studentCategory==='active'} className={`min-w-0 rounded-2xl border p-3 text-left shadow-sm transition ${studentCategory==='active'?'border-sky-500 ring-2 ring-sky-100':'border-sky-100'} bg-gradient-to-br from-sky-50 to-white`}>
+        <span className="mb-2 flex h-8 w-8 items-center justify-center rounded-lg bg-white text-sky-700 shadow-sm"><UserRoundCheck size={18}/></span>
+        <span className="block text-[10px] font-semibold leading-tight text-sky-800 sm:text-xs">Aktif</span>
+        <span className="mt-1 block text-xl font-black leading-none text-slate-900 sm:text-2xl">{students.length-students.filter(s=>s.is_tahfiz).length}</span>
+      </button>
+      <button type="button" onClick={()=>setStudentCategory('tahfiz')} aria-pressed={studentCategory==='tahfiz'} className={`min-w-0 rounded-2xl border p-3 text-left shadow-sm transition ${studentCategory==='tahfiz'?'border-violet-500 ring-2 ring-violet-100':'border-violet-100'} bg-gradient-to-br from-violet-50 to-white`}>
+        <span className="mb-2 flex h-8 w-8 items-center justify-center rounded-lg bg-white text-violet-700 shadow-sm"><BookOpen size={18}/></span>
+        <span className="block text-[10px] font-semibold leading-tight text-violet-800 sm:text-xs">Tahfiz</span>
+        <span className="mt-1 block text-xl font-black leading-none text-slate-900 sm:text-2xl">{students.filter(s=>s.is_tahfiz).length}</span>
+      </button>
+    </div>
+    <div className={card}>
+      <h3 className="mb-3 text-sm font-extrabold text-slate-800">{studentCategory==='tahfiz'?'Daftar Siswa Tahfiz':studentCategory==='active'?'Daftar Siswa Aktif':'Daftar Seluruh Siswa'}</h3>
+      <div className="grid gap-2 sm:grid-cols-2">
+        <label className="relative"><Search size={16} className="absolute left-3 top-3 text-slate-400"/><input className={field+' pl-9'} placeholder="Cari nama, NIS, atau NISN" value={search} onChange={e=>setSearch(e.target.value)}/></label>
+        <select className={field} value={classFilter} onChange={e=>setClassFilter(e.target.value)}><option value="all">Semua Kelas</option>{classes.map(c=><option key={c.id} value={c.id}>{c.nama}</option>)}</select>
+      </div>
+      <p className="my-3 text-xs text-slate-500">{filteredStudents.length} siswa ditampilkan</p>
+      <div className="divide-y divide-slate-100">{filteredStudents.map(s=><div key={s.id} className="flex items-center justify-between gap-3 py-3"><div><p className="text-sm font-bold text-slate-800">{s.nama}</p><p className="mt-1 text-xs text-slate-500">NIS {s.nis||'—'} · NISN {s.nisn||'—'}</p></div><span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-800">{s.kelas?.nama||'Belum ada kelas'}</span></div>)}</div>
+      {!filteredStudents.length&&<p className="py-6 text-center text-xs text-slate-500">Tidak ada siswa pada kategori ini.</p>}
+    </div>
+  </section>;
 
   if(section==='kelas')return <section>{header('Data Kelas','Wali kelas dan seluruh siswa. Pembagian rombel A/B akan ditampilkan setelah siswa ditempatkan ke rombel.')}{statusBox}<div className="space-y-3">{classes.map(c=>{const roster=students.filter(s=>s.kelas_id===c.id);const groups=rombels.filter(r=>r.kelas_id===c.id);return <div key={c.id} className={card}><h3 className="font-extrabold text-slate-800">{c.nama}</h3><div className="mt-2 space-y-1">{groups.map(r=>{const wali=teachers.find(t=>t.id===r.wali_kelas_id);return <p key={r.id} className="text-xs text-slate-500">{r.nama} · Wali Kelas: <span className="font-semibold text-slate-700">{wali?.nama_lengkap||'Belum ditetapkan'}</span></p>})}</div><p className="mt-3 text-xs font-semibold text-slate-600">{roster.length} siswa pada tingkat ini</p><div className="mt-2 divide-y divide-slate-100">{roster.map(s=><p key={s.id} className="py-2 text-sm text-slate-700">{s.nama}</p>)}</div></div>})}</div></section>;
 
