@@ -1,4 +1,6 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
+// @ts-expect-error Supabase Edge Runtime resolves npm: imports; the browser TypeScript build does not.
+import { createRemoteJWKSet, jwtVerify } from 'npm:jose@5.9.6';
 
 const allowedOrigins = new Set([
   'https://amdstudio27.github.io',
@@ -6,6 +8,9 @@ const allowedOrigins = new Set([
   'http://127.0.0.1:5173',
 ]);
 const allowedStaffRoles = new Set(['admin', 'super_admin', 'kepala_sekolah', 'operator', 'guru', 'wali_kelas', 'guru_bk']);
+const firebaseProjectId = 'gen-lang-client-0150709110';
+const firebaseApiKey = 'AIzaSyC7Xq-asMHPPi_a-Rwn4ID0mPWi0oTzJWw';
+const firebaseJwks = createRemoteJWKSet(new URL('https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com'));
 
 function json(body: unknown, status: number, origin: string) {
   return new Response(JSON.stringify(body), {
@@ -45,7 +50,7 @@ Deno.serve(async req => {
   const publishableKey = getKeys('SUPABASE_PUBLISHABLE_KEYS', 'SUPABASE_ANON_KEY');
   if (!url || !secretKey || !publishableKey) return json({ error: 'Layanan notifikasi belum dikonfigurasi.' }, 503, origin);
 
-  let body: { app_id?: unknown; subscription?: { endpoint?: unknown; keys?: { p256dh?: unknown; auth?: unknown } } };
+  let body: { app_id?: unknown; student_id?: unknown; nisn?: unknown; subscription?: { endpoint?: unknown; keys?: { p256dh?: unknown; auth?: unknown } } };
   try {
     body = await req.json();
   } catch {
@@ -56,10 +61,49 @@ Deno.serve(async req => {
   const audienceByApp: Record<string, string> = { utama: 'staf', students: 'siswa', report: 'report' };
   if (typeof appId !== 'string' || !(appId in audienceByApp)) return json({ error: 'Aplikasi tidak dikenal.' }, 400, origin);
 
-  if (appId !== 'students') {
-    const authorization = req.headers.get('authorization') || '';
-    const token = authorization.replace(/^Bearer\s+/i, '');
-    if (!token) return json({ error: 'Sesi staf tidak tersedia. Silakan masuk kembali.' }, 401, origin);
+  const authorization = req.headers.get('authorization') || '';
+  const token = authorization.replace(/^Bearer\\s+/i, '');
+  if (!token) return json({ error: 'Sesi pengguna tidak tersedia. Silakan masuk kembali.' }, 401, origin);
+
+  if (appId === 'students') {
+    let firebasePayload: Record<string, unknown>;
+    try {
+      const verified = await jwtVerify(token, firebaseJwks, {
+        issuer: 'https://securetoken.google.com/' + firebaseProjectId,
+        audience: firebaseProjectId,
+      });
+      firebasePayload = verified.payload as Record<string, unknown>;
+    } catch {
+      return json({ error: 'Sesi siswa tidak valid.' }, 401, origin);
+    }
+
+    const studentId = typeof body.student_id === 'string' ? body.student_id : '';
+    const nisn = typeof body.nisn === 'string' ? body.nisn.trim() : '';
+    if (!studentId || !nisn || nisn.length > 30 || !firebasePayload.sub) {
+      return json({ error: 'Identitas siswa tidak lengkap.' }, 400, origin);
+    }
+
+    const firebaseInfo = firebasePayload.firebase as { sign_in_provider?: string } | undefined;
+    if (firebaseInfo?.sign_in_provider === 'anonymous') {
+      const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(nisn));
+      const lookupId = Array.from(new Uint8Array(digest), value => value.toString(16).padStart(2, '0')).join('');
+      const databaseId = 'ai-studio-sipadusmpislamal-6c38b5b8-a9ba-49da-8bdd-3764317c8ef1';
+      const documentsUrl = 'https://firestore.googleapis.com/v1/projects/' + firebaseProjectId + '/databases/' + databaseId + '/documents';
+      const firestoreHeaders = { Authorization: 'Bearer ' + token };
+      const lookupResponse = await fetch(documentsUrl + '/studentLoginLookup/' + lookupId + '?key=' + firebaseApiKey, { headers: firestoreHeaders });
+      if (!lookupResponse.ok) return json({ error: 'Data siswa tidak dapat diverifikasi.' }, 403, origin);
+      const lookup = await lookupResponse.json();
+      if (lookup.fields?.studentId?.stringValue !== studentId || lookup.fields?.nisn?.stringValue !== nisn) {
+        return json({ error: 'Identitas siswa tidak cocok.' }, 403, origin);
+      }
+      const directoryResponse = await fetch(documentsUrl + '/studentExamDirectory/' + encodeURIComponent(studentId) + '?key=' + firebaseApiKey, { headers: firestoreHeaders });
+      if (!directoryResponse.ok) return json({ error: 'Akun siswa tidak ditemukan.' }, 403, origin);
+      const directory = await directoryResponse.json();
+      if (directory.fields?.status?.stringValue !== 'Aktif') return json({ error: 'Akun siswa tidak aktif.' }, 403, origin);
+    } else if (firebasePayload.role !== 'student' || firebasePayload.studentId !== studentId) {
+      return json({ error: 'Token tidak terhubung dengan akun siswa ini.' }, 403, origin);
+    }
+  } else {
     const userClient = createClient(url, publishableKey, {
       global: { headers: { Authorization: 'Bearer ' + token } },
       auth: { persistSession: false, autoRefreshToken: false },
