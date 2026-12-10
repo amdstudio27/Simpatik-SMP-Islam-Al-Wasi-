@@ -9,7 +9,7 @@ const questions = [
       '1. Buka menu Presensi, lalu pilih tab Input Presensi.',
       '2. Pilih kelas, tanggal, dan mata pelajaran.',
       '3. Daftar siswa akan tampil dengan status awal Hadir. Ubah status siswa yang tidak hadir sesuai kondisi, seperti Sakit, Izin, atau Alpa.',
-      '4. Periksa kembali isian, kemudian klik tombol Simpan Presensi.',
+      '4. Periksa kembali isian, kemudian klik tombol Simpan Absensi.',
       '5. Untuk melihat data yang sudah dicatat, buka tab Rekap Kehadiran. Tersedia juga opsi ekspor dan cetak.'
     ].join('\n')
   },
@@ -28,10 +28,10 @@ const questions = [
     id: 'guru-wali',
     question: 'Bagaimana menetapkan Guru Wali untuk siswa?',
     answer: [
-      'Penetapan Guru Wali dilakukan melalui bagian Master Data, pada subbagian Wali.',
-      'Pilih nama guru untuk mengelola daftar siswa yang menjadi tanggung jawabnya, kemudian pilih siswa yang akan ditetapkan.',
-      'Ketentuan SIMPATIK: satu siswa hanya boleh memiliki satu Guru Wali. Setelah penetapan, guru dapat membuka menu Guru Wali untuk melihat siswa yang ditugaskan dan mengisi ceklis pendampingan.',
-      'Jika pilihan penetapan atau tombol yang diperlukan tidak terlihat pada akun Anda, periksa hak akses akun atau hubungi admin SIMPATIK.'
+      '1. Buka Master Data, lalu pilih bagian Guru Wali.',
+      '2. Pada setiap kelas, gunakan dropdown untuk memilih guru yang ditetapkan sebagai Guru Wali kelas tersebut.',
+      '3. Perubahan pilihan guru disimpan melalui pengelolaan data guru.',
+      'Catatan: tampilan yang tersedia saat ini mengatur Guru Wali berdasarkan kelas. Halaman ini belum menyediakan pemilihan siswa satu per satu.'
     ].join('\n')
   },
   {
