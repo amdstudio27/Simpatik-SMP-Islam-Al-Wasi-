@@ -40,7 +40,7 @@ function PageOne({ s }: { s: ReportStudent }) {
     <SvgText x={306.5} y={323.8} size={18} bold anchor="middle">SMP ISLAM AL-WASI’</SvgText>
     <SvgText x={306.4} y={356.1} size={12} bold anchor="middle">TERAKREDITASI “B”</SvgText>
     <SvgText x={307} y={385.4} size={12} bold anchor="middle">NSS: 202190109003 NPSN: 40300223</SvgText>
-    <SvgText x={307.2} y={412.6} size={10} anchor="middle">Alamat :Kuri Lompo Desa Nisombalia Kec. Marusu Kab. Maros Sulawesi Selatan</SvgText>
+    <SvgText x={307.2} y={412.6} size={10} anchor="middle">Jl. Kuri Lompo, Desa Nisombalia, Kec. Marusu, Kabupaten Maros, Sulawesi Selatan</SvgText>
     <SvgText x={307.1} y={425.4} size={10} anchor="middle">Telp. 085 255 889 703 email: pusat_data@smpialwasi-maros.sch.id</SvgText>
     <image href={ASSET_BASE + "logo-alwasi.png"} x="250.9" y="465.4" width="110.6" height="110.6" preserveAspectRatio="xMidYMid slice"/>
     <SvgText x={306.5} y={611.4} size={12} anchor="middle">Nama Peserta Didik</SvgText>
@@ -57,8 +57,8 @@ const pageTwoRows: Array<[number, number, string, number?, boolean?]> = [
   [74.3,269.2,'Nama Sekolah'],[202.1,269.2,':'],[216.6,269,'SMP Islam Al-Wasi’',10.5,true],
   [74.3,294.9,'NSS'],[202.1,294.9,':'],[216.6,294.7,'202190109003',10.5],
   [74.3,319.2,'NPSN'],[202.1,319.2,':'],[216.6,319.1,'40300223',10.5],
-  [74.3,345,'Alamat Sekolah'],[202.1,345,':'],[216.6,344.8,'Kuri Lompo Desa Nisombalia Kec. Marusu Kab. Maros',10.5],
-  [216.6,368.4,'HP. 0852 5588 9703',10.5],
+  [74.3,345,'Alamat Sekolah'],[202.1,345,':'],[216.6,344.8,'Jl. Kuri Lompo, Desa Nisombalia, Kec. Marusu, Kabupaten Maros',10.5],
+  [216.6,368.4,'HP. 0852 4154 5110',10.5],
   [74.3,392.2,'Kecamatan'],[202.1,392.2,':'],[216.6,392,'Marusu',10.5],
   [74.3,416.5,'Kabupaten/Kota'],[202.1,416.5,':'],[216.6,416.3,'Maros',10.5],
   [74.3,442.2,'Provinsi'],[202.1,442.2,':'],[216.6,442.1,'Sulawesi Selatan',10.5],
