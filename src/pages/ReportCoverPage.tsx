@@ -54,15 +54,15 @@ function PageOne({ s }: { s: ReportStudent }) {
   </svg>;
 }
 const pageTwoRows: Array<[number, number, string, number?, boolean?]> = [
-  [74.3,269.2,'Nama Sekolah'],[202.1,269.2,':'],[216.6,269,'SMP Islam Al-Wasi’',10.5,true],
-  [74.3,294.9,'NSS'],[202.1,294.9,':'],[216.6,294.7,'202190109003',10.5],
-  [74.3,319.2,'NPSN'],[202.1,319.2,':'],[216.6,319.1,'40300223',10.5],
-  [74.3,345,'Alamat Sekolah'],[202.1,345,':'],[216.6,344.8,'Jl. Kuri Lompo, Desa Nisombalia, Kec. Marusu, Kabupaten Maros',10.5],
-  [216.6,368.4,'HP. 0852 4154 5110',10.5],
-  [74.3,392.2,'Kecamatan'],[202.1,392.2,':'],[216.6,392,'Marusu',10.5],
-  [74.3,416.5,'Kabupaten/Kota'],[202.1,416.5,':'],[216.6,416.3,'Maros',10.5],
-  [74.3,442.2,'Provinsi'],[202.1,442.2,':'],[216.6,442.1,'Sulawesi Selatan',10.5],
-  [74.3,493.7,'E-mail'],[202.1,493.7,':'],[216.6,493.6,'pusat_data@smpialwasi-maros.sch.id',10.5],
+  [74.3,269.2,'Nama Sekolah'],[202.1,269.2,':'],[216.6,269,'SMP Islam Al-Wasi’',12,true],
+  [74.3,294.9,'NSS'],[202.1,294.9,':'],[216.6,294.7,'202190109003',12],
+  [74.3,319.2,'NPSN'],[202.1,319.2,':'],[216.6,319.1,'40300223',12],
+  [74.3,345,'Alamat Sekolah'],[202.1,345,':'],[216.6,344.8,'Jl. Kuri Lompo, Desa Nisombalia, Kec. Marusu, Kabupaten Maros',12],
+  [216.6,368.4,'HP. 0852 4154 5110',12],
+  [74.3,392.2,'Kecamatan'],[202.1,392.2,':'],[216.6,392,'Marusu',12],
+  [74.3,416.5,'Kabupaten/Kota'],[202.1,416.5,':'],[216.6,416.3,'Maros',12],
+  [74.3,442.2,'Provinsi'],[202.1,442.2,':'],[216.6,442.1,'Sulawesi Selatan',12],
+  [74.3,493.7,'E-mail'],[202.1,493.7,':'],[216.6,493.6,'pusat_data@smpialwasi-maros.sch.id',12],
 ];
 function PageTwo() {
   return <svg viewBox="0 0 612.283 935.433" role="img" aria-label="Halaman 2 identitas sekolah">
@@ -84,17 +84,17 @@ const pageThreeRows: Array<[number,number,string,number?]> = [
   [111.4,333.7,'yang bersangkutan.'],
   [92.7,374,'4.'],[111.4,374,'Laporan Capaian Hasil Belajar peserta didik ini harus dilengkapi dengan pas foto'],
   [111.4,394.1,'terbaru ukuran 3 x 4 cm dan pengisiannya dilakukan oleh wali kelas.'],
-  [111.4,444.8,'Keterangan Predikat:',10],
-  [111.4,469.1,'A : Sangat Baik',10],[212,469.1,'= 92 – 100',10],
-  [111.4,492.9,'B : Baik',10],[212,492.9,'= 83 – 91',10],
-  [111.4,516.7,'C : Cukup',10],[212,516.7,'= 74 – 82',10],
-  [111.4,540.5,'D : Kurang',10],[212,540.5,'= "d – 74',10],
+  [111.4,444.8,'Keterangan Predikat:',12],
+  [111.4,469.1,'A : Sangat Baik',12],[212,469.1,'= 92 – 100',12],
+  [111.4,492.9,'B : Baik',12],[212,492.9,'= 83 – 91',12],
+  [111.4,516.7,'C : Cukup',12],[212,516.7,'= 74 – 82',12],
+  [111.4,540.5,'D : Kurang',12],[212,540.5,'= "d – 74',12],
 ];
 function PageThree() {
   return <svg viewBox="0 0 612.283 935.433" role="img" aria-label="Halaman 3 petunjuk penggunaan">
     <rect width={W} height={H} fill="#fff"/><Watermark x={150} y={207.7} width={312} height={520}/>
     <SvgText x={306.5} y={95} size={12} bold anchor="middle">PETUNJUK PENGGUNAAN</SvgText>
-    {pageThreeRows.map(([x,y,t,size],i)=><SvgText key={i} x={x} y={y} size={size || 11}>{t}</SvgText>)}
+    {pageThreeRows.map(([x,y,t,size],i)=><SvgText key={i} x={x} y={y} size={size || 12}>{t}</SvgText>)}
   </svg>;
 }
 function PageFour({ s }: { s: ReportStudent }) {
@@ -137,12 +137,12 @@ function PageFour({ s }: { s: ReportStudent }) {
   return <svg viewBox="0 0 612.283 935.433" role="img" aria-label="Halaman 4 keterangan diri peserta didik">
     <rect width={W} height={H} fill="#fff"/><Watermark x={150} y={207.7} width={312} height={520}/>
     <SvgText x={306.5} y={93.4} size={11.5} bold anchor="middle">KETERANGAN TENTANG DIRI PESERTA DIDIK</SvgText>
-    {labels.map(([x,y,t],i)=><SvgText key={'l'+i} x={x} y={y} size={11}>{t}</SvgText>)}
-    {values.map(([y,t,bold,max],i)=><SvgText key={'v'+i} x={298.2} y={y} size={11} bold={!!bold} maxWidth={max}>{t}</SvgText>)}
-    <SvgText x={379} y={725.4} size={11}>Maros, 13 Juli 2026</SvgText>
-    <SvgText x={379} y={750.5} size={11}>Kepala Sekolah,</SvgText>
-    <SvgText x={379} y={805.5} size={11} bold>Yuli Purwani</SvgText>
-    <SvgText x={379} y={819.9} size={11}>NIP.</SvgText>
+    {labels.map(([x,y,t],i)=><SvgText key={'l'+i} x={x} y={y} size={12}>{t}</SvgText>)}
+    {values.map(([y,t,bold,max],i)=><SvgText key={'v'+i} x={298.2} y={y} size={12} bold={!!bold} maxWidth={max}>{t}</SvgText>)}
+    <SvgText x={379} y={725.4} size={12}>Maros, 13 Juli 2026</SvgText>
+    <SvgText x={379} y={750.5} size={12}>Kepala Sekolah,</SvgText>
+    <SvgText x={379} y={805.5} size={12} bold>Yuli Purwani</SvgText>
+    <SvgText x={379} y={819.9} size={12}>NIP.</SvgText>
   </svg>;
 }
 function ReportSheet({ student, page }: { student: ReportStudent; page: number }) {
