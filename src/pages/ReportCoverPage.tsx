@@ -138,8 +138,8 @@ function PageFour({ s }: { s: ReportStudent }) {
   return <svg viewBox="0 0 612.283 935.433" role="img" aria-label="Halaman 4 keterangan diri peserta didik">
     <rect width={W} height={H} fill="#fff"/><Watermark x={150} y={207.7} width={312} height={520}/>
     <SvgText x={306.5} y={93.4} size={11.5} bold anchor="middle">KETERANGAN TENTANG DIRI PESERTA DIDIK</SvgText>
-    {labels.map(([x,y,t],i)=><SvgText key={'l'+i} x={x} y={y} size={14.2}>{t}</SvgText>)}
-    {values.map(([y,t,bold,max],i)=><SvgText key={'v'+i} x={298.2} y={y} size={14.2} bold={!!bold} maxWidth={max}>{t}</SvgText>)}
+    {labels.map(([x,y,t],i)=><SvgText key={'l'+i} x={x === 100.6 || x === 96.7 ? x + 5 : x} y={145.5 + (y - 145.5) * 1.05} size={14.2}>{t}</SvgText>)}
+    {values.map(([y,t,bold,max],i)=><SvgText key={'v'+i} x={298.2} y={145.5 + (y - 145.5) * 1.05} size={14.2} bold={!!bold} maxWidth={max}>{t}</SvgText>)}
     <SvgText x={379} y={725.4} size={12}>Maros, 13 Juli 2026</SvgText>
     <SvgText x={379} y={750.5} size={12}>Kepala Sekolah,</SvgText>
     <SvgText x={379} y={805.5} size={12} bold>Yuli Purwani</SvgText>
