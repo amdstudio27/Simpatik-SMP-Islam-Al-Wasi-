@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useData } from '../context/DataContext';
 import { getClassLevel, SCHOOL_CLASSES } from '../lib/classes';
 import { AttendanceSheetPrint } from '../components/reports/AttendanceSheetPrint';
+import { ReportCoverPage } from './ReportCoverPage';
 
 export const ReportsPage: React.FC = () => {
   const {
@@ -15,10 +16,11 @@ export const ReportsPage: React.FC = () => {
     settings,
   } = useData();
 
-  type ReportCategory = 'program' | 'attendance' | 'attendance_sheet' | 'journal' | 'homeroom' | 'ils' | 'counseling' | 'library' | 'extracurricular' | 'behavior' | 'grades';
+  type ReportCategory = 'cover' | 'program' | 'attendance' | 'attendance_sheet' | 'journal' | 'homeroom' | 'ils' | 'counseling' | 'library' | 'extracurricular' | 'behavior' | 'grades';
 
   const [reportType, setReportType] = useState<ReportCategory | null>(null);
   const reportItems: { type: ReportCategory; label: string }[] = [
+    { type: 'cover', label: 'Sampul Rapor' },
     { type: 'program', label: 'Program Sekolah' },
     { type: 'attendance', label: 'Kehadiran' },
     { type: 'attendance_sheet', label: 'Absen Harian Siswa' },
@@ -102,6 +104,8 @@ export const ReportsPage: React.FC = () => {
     month: 'long',
     year: 'numeric',
   }).format(new Date());
+
+  if (reportType === 'cover') return <ReportCoverPage onBack={() => setReportType(null)} />;
 
   return (
     <div className="space-y-6">
