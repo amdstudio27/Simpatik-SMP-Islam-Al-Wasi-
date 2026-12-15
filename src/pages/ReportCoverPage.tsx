@@ -54,15 +54,15 @@ function PageOne({ s }: { s: ReportStudent }) {
   </svg>;
 }
 const pageTwoRows: Array<[number, number, string, number?, boolean?]> = [
-  [74.3,269.2,'Nama Sekolah'],[202.1,269.2,':'],[216.6,269,'SMP Islam Al-Wasi’',10.5,true],
-  [74.3,294.9,'NSS'],[202.1,294.9,':'],[216.6,294.7,'202190109003',10.5],
-  [74.3,319.2,'NPSN'],[202.1,319.2,':'],[216.6,319.1,'40300223',10.5],
-  [74.3,345,'Alamat Sekolah'],[202.1,345,':'],[216.6,344.8,'Jl. Kuri Lompo, Desa Nisombalia, Kec. Marusu, Kabupaten Maros',10.5],
-  [216.6,368.4,'HP. 0852 4154 5110',10.5],
-  [74.3,392.2,'Kecamatan'],[202.1,392.2,':'],[216.6,392,'Marusu',10.5],
-  [74.3,416.5,'Kabupaten/Kota'],[202.1,416.5,':'],[216.6,416.3,'Maros',10.5],
-  [74.3,442.2,'Provinsi'],[202.1,442.2,':'],[216.6,442.1,'Sulawesi Selatan',10.5],
-  [74.3,493.7,'E-mail'],[202.1,493.7,':'],[216.6,493.6,'pusat_data@smpialwasi-maros.sch.id',10.5],
+  [74.3,269.2,'Nama Sekolah'],[202.1,269.2,':'],[216.6,269,'SMP Islam Al-Wasi’',12,true],
+  [74.3,294.9,'NSS'],[202.1,294.9,':'],[216.6,294.7,'202190109003',12],
+  [74.3,319.2,'NPSN'],[202.1,319.2,':'],[216.6,319.1,'40300223',12],
+  [74.3,345,'Alamat Sekolah'],[202.1,345,':'],[216.6,344.8,'Jl. Kuri Lompo, Desa Nisombalia, Kec. Marusu, Kabupaten Maros',12],
+  [216.6,368.4,'HP. 0852 4154 5110',12],
+  [74.3,392.2,'Kecamatan'],[202.1,392.2,':'],[216.6,392,'Marusu',12],
+  [74.3,416.5,'Kabupaten/Kota'],[202.1,416.5,':'],[216.6,416.3,'Maros',12],
+  [74.3,442.2,'Provinsi'],[202.1,442.2,':'],[216.6,442.1,'Sulawesi Selatan',12],
+  [74.3,493.7,'E-mail'],[202.1,493.7,':'],[216.6,493.6,'pusat_data@smpialwasi-maros.sch.id',12],
 ];
 function PageTwo() {
   return <svg viewBox="0 0 612.283 935.433" role="img" aria-label="Halaman 2 identitas sekolah">
