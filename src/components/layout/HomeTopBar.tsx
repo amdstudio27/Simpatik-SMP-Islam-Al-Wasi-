@@ -172,7 +172,7 @@ export const HomeTopBar: React.FC<HomeTopBarProps> = ({ activeTab, onNavigate, o
 
   if (activeTab === 'dashboard') {
     return (
-      <header aria-label="Header Beranda" className="fixed inset-x-0 top-0 z-50 flex h-14 w-full items-center gap-2 border-b border-[#EEF2F0] bg-white px-3 text-slate-800 shadow-sm lg:h-[82px] sm:px-5">
+      <header aria-label="Header Beranda" className="fixed inset-x-0 top-0 z-50 flex h-14 w-full items-center gap-2 border-b border-[#EEF2F0] bg-white px-3 text-slate-800 shadow-sm lg:h-[82px] sm:px-5" style={{ backgroundColor: "#FFFFFF" }}>
         <button type="button" onClick={onOpenMore} aria-label="Buka sidebar navigasi" aria-haspopup="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-transparent text-[#087F49] transition-colors hover:bg-[#F0FAF4]"><Menu size={25} strokeWidth={2.2}/></button>
         <div className="min-w-0 flex-1">{profileIdentity(true)}</div>
         {searchButton}
@@ -182,7 +182,7 @@ export const HomeTopBar: React.FC<HomeTopBarProps> = ({ activeTab, onNavigate, o
   }
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-[#E1EEE6] bg-white/95 shadow-[0_2px_10px_rgba(15,70,40,0.04)] backdrop-blur">
+    <header className="sticky top-0 z-40 w-full border-b border-[#E1EEE6] bg-white shadow-[0_2px_10px_rgba(15,70,40,0.04)] backdrop-blur" style={{ backgroundColor: "#FFFFFF" }}>
       <div className="mx-auto hidden min-h-[82px] w-full items-center justify-between gap-4 px-7 lg:flex">
         {profileIdentity()}
         <div className="relative flex min-w-0 flex-1 items-center justify-end gap-2">
