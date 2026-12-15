@@ -167,7 +167,7 @@ export const ReportCoverPage: React.FC<ReportCoverPageProps> = ({ onBack }) => {
       setLoading(true); setLoadError('');
       const {data,error} = await supabase.from('siswa')
         .select('id,nama,nis,nisn,jenis_kelamin,status,tempat_lahir,tanggal_lahir,agama,alamat,no_hp,nama_ayah,nama_ibu,pekerjaan_ayah,pekerjaan_ibu,nama_wali,no_hp_wali,asal_sekolah,anak_ke,status_dalam_keluarga,alamat_orang_tua,pekerjaan_wali,alamat_wali,tanggal_diterima,kelas(nama,tingkat)')
-        .eq('status','disetujui').order('nama');
+        .eq('status','disetujui').eq('is_aktif', true).order('nama');
       if (!active) return;
       if (error) { setLoadError('Data siswa dari Supabase gagal dimuat: '+error.message); setStudents([]); }
       else {
