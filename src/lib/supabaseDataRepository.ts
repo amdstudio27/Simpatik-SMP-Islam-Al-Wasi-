@@ -15,7 +15,8 @@ const normalizeRole = (value: unknown): UserRole => {
   if (role === 'admin') return 'super_admin';
   return allowed.includes(role as UserRole) ? role as UserRole : 'guru';
 };
-const normalizeStudentStatus = (value: unknown): Student['status'] => {
+const normalizeStudentStatus = (value: unknown, isActive = true): Student['status'] => {
+  if (!isActive) return 'Tidak Aktif';
   const status = asText(value).trim().toLowerCase();
   if (status === 'disetujui' || status === 'aktif') return 'Aktif';
   if (status === 'lulus') return 'Lulus';
@@ -62,7 +63,7 @@ export async function loadSupabaseMasterData() {
   const students: Student[] = (studentsRes.data || []).map((r: DbRow) => ({
     id: asText(r.id), nis: asText(r.nis), nisn: asText(r.nisn), name: asText(r.nama),
     gender: normalizeGender(r.jenis_kelamin), className: classLabel(r.kelas),
-    status: normalizeStudentStatus(r.status), isTahfiz: Boolean(r.is_tahfiz),
+    status: normalizeStudentStatus(r.status, r.is_aktif !== false), isTahfiz: Boolean(r.is_tahfiz),
     parentPhone: asText(r.no_hp_wali || r.no_hp), parentName: asText(r.nama_wali || r.nama_ayah),
   }));
   const teachers: Teacher[] = (teachersRes.data || []).map((r: DbRow) => mapSupabaseTeacher(r));
@@ -79,12 +80,12 @@ export async function loadSupabaseMasterData() {
 export async function saveSupabaseStudent(student: Omit<Student, 'id'> & { id?: string }) {
   const classId = await resolveClassId(student.className);
   const statusMap: Record<Student['status'], string> = {
-    Aktif: 'disetujui', menunggu: 'menunggu', Lulus: 'lulus', Mutasi: 'mutasi',
+    Aktif: 'disetujui', 'Tidak Aktif': 'disetujui', menunggu: 'menunggu', Lulus: 'lulus', Mutasi: 'mutasi',
   };
   const payload = {
     nama: student.name.trim(), nis: student.nis?.trim() || null, nisn: student.nisn?.trim() || null,
     kelas_id: classId, jenis_kelamin: student.gender === 'P' ? 'P' : 'L',
-    status: statusMap[student.status], is_tahfiz: Boolean(student.isTahfiz), no_hp_wali: student.parentPhone?.trim() || null,
+    status: statusMap[student.status], is_aktif: student.status !== 'Tidak Aktif', is_tahfiz: Boolean(student.isTahfiz), no_hp_wali: student.parentPhone?.trim() || null,
     nama_wali: student.parentName?.trim() || null,
   };
   const shouldUpdate = isDbNumericId(student.id);
@@ -193,7 +194,7 @@ export async function loadSupabaseStudents(existingStudents: Student[] = []): Pr
   // Anonymous test access is intentionally limited to directory fields only.
   const { data, error } = await supabase
     .from(SIMPATIK_TABLES.students)
-    .select('id,nis,nisn,nama,jenis_kelamin,status,kelas_id,kelas(nama,tingkat),no_hp_wali,no_hp,nama_wali,nama_ayah,tempat_lahir,tanggal_lahir,is_tahfiz')
+    .select('id,nis,nisn,nama,jenis_kelamin,status,is_aktif,kelas_id,kelas(nama,tingkat),no_hp_wali,no_hp,nama_wali,nama_ayah,tempat_lahir,tanggal_lahir,is_tahfiz')
     .order('nama');
 
   if (error) throw new Error('Gagal membaca data siswa Supabase: ' + error.message);
@@ -206,7 +207,7 @@ export async function loadSupabaseStudents(existingStudents: Student[] = []): Pr
       name: asText(row.nama),
       gender: normalizeGender(row.jenis_kelamin),
       className: classLabel(row.kelas),
-      status: normalizeStudentStatus(row.status),
+      status: normalizeStudentStatus(row.status, row.is_aktif !== false),
       isTahfiz: Boolean(row.is_tahfiz),
       parentPhone: asText(row.no_hp_wali || row.no_hp),
       parentName: asText(row.nama_wali || row.nama_ayah),

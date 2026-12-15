@@ -27,7 +27,7 @@ export interface Student {
   name: string;
   gender: 'L' | 'P';
   className: string;
-  status: 'menunggu' | 'Aktif' | 'Lulus' | 'Mutasi';
+  status: 'menunggu' | 'Aktif' | 'Tidak Aktif' | 'Lulus' | 'Mutasi';
   isTahfiz?: boolean;
   parentPhone?: string;
   parentName?: string;

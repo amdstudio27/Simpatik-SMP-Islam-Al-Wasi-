@@ -29,7 +29,7 @@ export const GuruWaliPage: React.FC = () => {
     const ids = (assigned || []).map(row => Number(row.siswa_id));
     if (!ids.length) { setStudents([]); setProgress({}); setLoading(false); return; }
     const [studentResult, checklistResult] = await Promise.all([
-      supabase.from('siswa').select('id,nama,nis,nisn,kelas:kelas(nama)').in('id', ids).order('nama'),
+      supabase.from('siswa').select('id,nama,nis,nisn,kelas:kelas(nama)').in('id', ids).eq('is_aktif', true).order('nama'),
       supabase.from('setoran_guru_wali').select('siswa_id,bacaan_sholat,bacaan_wudhu,bacaan_tayammum,bacaan_mandi_wajib').in('siswa_id', ids),
     ]);
     const failed = studentResult.error || checklistResult.error;

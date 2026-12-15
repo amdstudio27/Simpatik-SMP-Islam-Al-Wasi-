@@ -10,14 +10,17 @@ export const StudentJournalPage: React.FC<{ onBack: () => void }> = ({ onBack })
   const [dateTo, setDateTo] = useState('');
   const [search, setSearch] = useState('');
 
+  const activeStudentIds = useMemo(() => new Set(students.filter((student) => student.status === 'Aktif').map((student) => student.id)), [students]);
+
   const entries = useMemo(() => studentJournals
+    .filter((entry) => activeStudentIds.has(entry.studentId))
     .filter((entry) => filterStudent === 'Semua' || entry.studentId === filterStudent)
     .filter((entry) => filterSubject === 'Semua' || entry.subject === filterSubject)
     .filter((entry) => filterClass === 'Semua' || entry.className === filterClass)
     .filter((entry) => !dateFrom || entry.date >= dateFrom)
     .filter((entry) => !dateTo || entry.date <= dateTo)
     .filter((entry) => !search || entry.note.toLocaleLowerCase('id-ID').includes(search.toLocaleLowerCase('id-ID')) || entry.studentName.toLocaleLowerCase('id-ID').includes(search.toLocaleLowerCase('id-ID')))
-    .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt)), [studentJournals, filterStudent, filterSubject, filterClass, dateFrom, dateTo, search]);
+    .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt)), [studentJournals, activeStudentIds, filterStudent, filterSubject, filterClass, dateFrom, dateTo, search]);
 
   return (
     <div className="space-y-5">
