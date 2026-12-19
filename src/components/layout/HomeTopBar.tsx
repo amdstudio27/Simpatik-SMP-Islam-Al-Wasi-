@@ -30,7 +30,6 @@ const serviceResults: SearchResult[] = [
   { id: 'classes', title: 'Data Kelas', detail: 'Daftar kelas VII, VIII, dan IX', category: 'Layanan', tab: 'classes', icon: GraduationCap },
   { id: 'subjects', title: 'Mata Pelajaran', detail: 'Daftar dan pengelolaan mapel', category: 'Layanan', tab: 'subjects', icon: BookOpen },
   { id: 'settings', title: 'Pengaturan dan Profil Sekolah', detail: 'Identitas dan pengaturan sekolah', category: 'Layanan', tab: 'settings', icon: Layers },
-  { id: 'ils', title: 'Islamic Life Skill', detail: 'Pemantauan bacaan sholat siswa', category: 'Layanan', tab: 'ils', icon: BookOpen },
   { id: 'counseling', title: 'Bimbingan Konseling', detail: 'Layanan konseling dan pendampingan siswa', category: 'Layanan', tab: 'more', icon: Users },
   { id: 'homeroom', title: 'Guru Wali', detail: 'Layanan guru wali kelas', category: 'Layanan', tab: 'homeroom', icon: Users },
   { id: 'schedule', title: 'Jadwal', detail: 'Jadwal kegiatan dan pembelajaran', category: 'Layanan', tab: 'schedule', icon: ClipboardList },
