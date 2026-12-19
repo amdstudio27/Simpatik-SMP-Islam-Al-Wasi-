@@ -4,7 +4,7 @@ import {
   Home, UserRound, GraduationCap, BookOpen, Printer, Users,
   NotebookPen, FileText, LogOut, CalendarDays, X, Settings,
   ChevronDown, Database, ClipboardCheck, NotebookText, CircleHelp,
-  SunMoon, Megaphone
+  SunMoon, Megaphone, Sparkles
 } from 'lucide-react';
 
 export type NavTab =
@@ -26,6 +26,7 @@ interface MobileSidebarProps { activeTab: NavTab; onNavigate: (tab: NavTab) => v
 const primaryItems: { tab: NavTab; label: string; icon: React.ElementType }[] = [
   { tab: 'dashboard', label: 'Home', icon: Home },
   { tab: 'school-profile', label: 'Profil Sekolah', icon: GraduationCap },
+  { tab: 'ils', label: 'ILS', icon: Sparkles },
   { tab: 'education-calendar', label: 'Kalender Pendidikan', icon: CalendarDays },
   { tab: 'administrasi', label: 'Administrasi', icon: Printer },
 ];
@@ -108,7 +109,7 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({ activeTab, onNav
         <span className="min-w-0 text-xs font-extrabold tracking-tight text-slate-900">SMP Islam Al-Wasi'</span>
       </div>
       <nav aria-label="Navigasi utama" className="min-h-0 flex-1 space-y-0.5 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        {primaryItems.map(({ tab, label, icon: Icon }) => <button key={tab} type="button" onClick={() => onNavigate(tab)} className={itemClass(tab)}><Icon size={16} strokeWidth={1.9}/>{label}</button>)}
+        {primaryItems.filter(({ tab }) => tab !== 'ils' || currentUser?.role === 'super_admin').map(({ tab, label, icon: Icon }) => <button key={tab} type="button" onClick={() => onNavigate(tab)} className={itemClass(tab)}><Icon size={16} strokeWidth={1.9}/>{label}</button>)}
         <button type="button" onClick={() => onNavigate('more')} className={itemClass('more')}><Database size={16}/>Master Data</button>
         <GroupToggle label="Akademik" icon={BookOpen} open={academicOpen} active={isAcademicTab(activeTab)} onClick={() => setAcademicOpen(v => !v)} />
         {academicOpen && <div className={nested}>{academicItems.map(({ tab, label, icon: Icon }) => <button key={tab} type="button" onClick={() => onNavigate(tab)} className={itemClass(tab)}><Icon size={16} strokeWidth={1.9}/>{label}</button>)}</div>}
@@ -152,7 +153,7 @@ export const MobileSidebar: React.FC<MobileSidebarProps> = ({ activeTab, onNavig
           <button type="button" onClick={onClose} aria-label="Tutup sidebar" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-600"><X size={19}/></button>
         </div>
         <nav aria-label="Navigasi utama" className="min-h-0 flex-1 space-y-1 overflow-y-auto">
-          {primaryItems.map(({ tab, label, icon: Icon }) => <button key={tab} type="button" onClick={() => navigate(tab)} className={itemClass(tab)}><Icon size={19} strokeWidth={1.9}/>{label}</button>)}
+          {primaryItems.filter(({ tab }) => tab !== 'ils' || currentUser?.role === 'super_admin').map(({ tab, label, icon: Icon }) => <button key={tab} type="button" onClick={() => navigate(tab)} className={itemClass(tab)}><Icon size={19} strokeWidth={1.9}/>{label}</button>)}
           <button type="button" onClick={() => navigate('more')} className={itemClass('more')}><Database size={19}/>Master Data</button>
           <GroupToggle label="Akademik" icon={BookOpen} open={academicOpen} active={isAcademicTab(activeTab)} onClick={() => setAcademicOpen(v => !v)} mobile />
           {academicOpen && <div className={nested}>{academicItems.map(({ tab, label, icon: Icon }) => <button key={tab} type="button" onClick={() => navigate(tab)} className={itemClass(tab)}><Icon size={19} strokeWidth={1.9}/>{label}</button>)}</div>}
