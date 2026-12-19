@@ -37,6 +37,7 @@ import { CatatanBersamaPage } from './pages/CatatanBersamaPage';
 import { KalenderPendidikanPage } from './pages/KalenderPendidikanPage';
 import { WebsiteManagementPage } from './pages/WebsiteManagementPage';
 import { QAPage } from './pages/QAPage';
+import { IlsAdminPage } from './pages/IlsAdminPage';
 
 function ComingSoonPage({ title, description }: { title: string; description: string }) {
   return (
@@ -173,7 +174,7 @@ function AppContent() {
       case 'account': return <AccountPage />;
       case 'exams': return <ExamHubPage section={examSection} onSectionChange={handleExamSectionChange} />;
       case 'google-form-exams': return <GoogleFormExamPage />;
-      case 'ils': return <ComingSoonPage title="ILS" description="Informasi dan layanan ILS sedang dalam tahap persiapan." />;
+      case 'ils': return currentUser?.role === 'super_admin' ? <IlsAdminPage /> : <DashboardPage onNavigate={setActiveTab} onOpenMore={() => setMobileSidebarOpen(open => !open)} onOpenStudentProfile={openStudentProfile} />;
       case 'homeroom': return <GuruWaliPage />;
       case 'academic': return <AcademicHubPage onNavigate={setActiveTab} />;
       case 'schedule': return <SchedulePage />;
