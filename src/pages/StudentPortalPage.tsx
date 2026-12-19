@@ -18,12 +18,13 @@ import { SIMPATIK_API_BASE_URL, simpatikApi } from '../lib/backendApi';
 import { ExamPage } from './ExamPage';
 import { StudentGoogleFormExams } from './StudentGoogleFormExams';
 import { AnnouncementsPage } from './AnnouncementsPage';
+import { StudentIlsPage } from './StudentIlsPage';
 
 type StudentView = 'home' | 'login';
-type StudentMenu = 'dashboard' | 'profil' | 'biodata' | 'tahsin' | 'bacaan-sholat' | 'ujian-semester' | 'ujian-sekolah' | 'ujian-form' | 'keamanan' | 'pengumuman';
+type StudentMenu = 'dashboard' | 'ils' | 'profil' | 'biodata' | 'tahsin' | 'bacaan-sholat' | 'ujian-semester' | 'ujian-sekolah' | 'ujian-form' | 'keamanan' | 'pengumuman';
 
 const menuTitles: Record<StudentMenu, string> = {
-  dashboard: 'Dashboard',
+  dashboard: 'Dashboard', ils: 'ILS',
   profil: 'Profil', biodata: 'Biodata Siswa', tahsin: 'Tahsin',
   'bacaan-sholat': 'Bacaan Sholat', 'ujian-semester': 'Ujian Semester',
   'ujian-sekolah': 'Ujian Sekolah', 'ujian-form': 'Ujian Form', keamanan: 'Keamanan', pengumuman: 'Pengumuman'
@@ -209,6 +210,7 @@ export const StudentPortalPage: React.FC = () => {
     const activeLabel = menuTitles[activeMenu];
     const renderContent = () => {
       if (activeMenu === 'pengumuman') return <AnnouncementsPage audience="siswa" />;
+      if (activeMenu === 'ils') return <StudentIlsPage />;
       if (activeMenu === 'profil') return (
         <div className="grid gap-4">
           <section className="rounded-2xl border border-[#D9EEE2] bg-white p-5 shadow-sm">
@@ -312,9 +314,10 @@ export const StudentPortalPage: React.FC = () => {
 
 
               <nav aria-label="Menu utama siswa" className="fixed inset-x-0 bottom-0 z-50 border-t border-[#D9EEE2] bg-white/95 px-2 pb-[max(env(safe-area-inset-bottom),8px)] pt-2 shadow-[0_-8px_24px_rgba(8,127,73,0.08)] backdrop-blur">
-          <div className="mx-auto grid max-w-lg grid-cols-4 gap-1">
+          <div className="mx-auto grid max-w-lg grid-cols-5 gap-1">
             {[
               { id: 'dashboard', label: 'Home', icon: GraduationCap },
+              { id: 'ils', label: 'ILS', icon: BookOpen },
               { id: 'ujian-form', label: 'Ujian', icon: ClipboardCheck },
               { id: 'profil', label: 'Profil', icon: UserRound },
               { id: 'keamanan', label: 'Akun', icon: ShieldCheck },
