@@ -2,6 +2,8 @@ import React, { useMemo, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useData } from '../context/DataContext';
 import { getClassLevel, SCHOOL_CLASSES } from '../lib/classes';
+import { localDateString } from '../lib/attendanceSummary';
+import { AttendanceRecap } from '../components/attendance/AttendanceRecap';
 import { AttendanceRecord, AttendanceStatus } from '../types';
 
 export const AttendancePage: React.FC<{ onDirtyChange?: (dirty: boolean) => void }> = ({ onDirtyChange }) => {
@@ -9,9 +11,8 @@ export const AttendancePage: React.FC<{ onDirtyChange?: (dirty: boolean) => void
   const { students, classes, subjects, attendances, saveAttendance, settings } = useData();
 
   const [selectedClass, setSelectedClass] = useState<string>(SCHOOL_CLASSES[0]);
-  const [selectedDate, setSelectedDate] = useState<string>(
-    new Date().toISOString().split('T')[0]
-  );
+  // Tanggal lokal perangkat, bukan UTC (toISOString salah hari sebelum 08.00 WITA).
+  const [selectedDate, setSelectedDate] = useState<string>(localDateString());
   const [selectedSubject, setSelectedSubject] = useState<string>(currentUser?.subject || subjects[0] || 'Pendidikan Agama Islam (PAI)');
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [activeTab, setActiveTab] = useState<'input' | 'rekap'>('input');
@@ -561,84 +562,14 @@ export const AttendancePage: React.FC<{ onDirtyChange?: (dirty: boolean) => void
           )}
         </div>
       ) : (
-        /* TAB 2: REKAP KEHADIRAN KELAS */
-        <div className="rounded-2xl bg-white border border-slate-200 shadow-xs p-5 space-y-4">
-          <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-            <h3 className="text-sm font-bold text-slate-900">
-              Rekapitulasi Kehadiran Kelas {selectedClass}
-            </h3>
-            <span className="text-xs text-slate-500">
-              Hari Efektif: {settings.effectiveDays} Hari
-            </span>
-          </div>
-
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 text-slate-500 font-semibold border-b border-slate-200">
-                <tr>
-                  <th className="py-2.5 px-3 w-10 text-center">No</th>
-                  <th className="py-2.5 px-3">Nama Siswa</th>
-                  <th className="py-2.5 px-3 text-center">Hadir</th>
-                  <th className="py-2.5 px-3 text-center">Sakit</th>
-                  <th className="py-2.5 px-3 text-center">Izin</th>
-                  <th className="py-2.5 px-3 text-center">Alpa</th>
-                  <th className="py-2.5 px-3 text-center font-bold">Persentase</th>
-                  <th className="py-2.5 px-3 text-center">Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {allClassStudents.map((std, idx) => {
-                  // Calculate totals across all saved attendances
-                  let h = 0;
-                  let s = 0;
-                  let i = 0;
-                  let a = 0;
-                  const relevantAtts = attendances.filter((att) => getClassLevel(att.className) === getClassLevel(selectedClass));
-                  relevantAtts.forEach((att) => {
-                    const st = att.records[std.id] || (std.isTahfiz ? 'Hadir' : undefined);
-                    if (st === 'Hadir') h++;
-                    else if (st === 'Sakit') s++;
-                    else if (st === 'Izin') i++;
-                    else if (st === 'Alpa') a++;
-                  });
-
-                  // Add default if no records yet
-                  if (relevantAtts.length === 0) {
-                    h = 10;
-                  }
-
-                  const total = h + s + i + a;
-                  const pct = total > 0 ? Math.round((h / total) * 100) : 100;
-
-                  return (
-                    <tr key={std.id} className="hover:bg-slate-50">
-                      <td className="py-2.5 px-3 text-center text-slate-400">{idx + 1}</td>
-                      <td className="py-2.5 px-3 font-semibold text-slate-900">{std.name}</td>
-                      <td className="py-2.5 px-3 text-center text-[#0B8F4D] font-medium">{h}</td>
-                      <td className="py-2.5 px-3 text-center text-blue-700 font-medium">{s}</td>
-                      <td className="py-2.5 px-3 text-center text-amber-700 font-medium">{i}</td>
-                      <td className="py-2.5 px-3 text-center text-rose-700 font-medium">{a}</td>
-                      <td className="py-2.5 px-3 text-center font-bold text-slate-800">{pct}%</td>
-                      <td className="py-2.5 px-3 text-center">
-                        <span
-                          className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold ${
-                            pct >= 90
-                              ? 'bg-[#E3F7EC] text-[#076B3A]'
-                              : pct >= 75
-                              ? 'bg-amber-100 text-amber-800'
-                              : 'bg-rose-100 text-rose-800'
-                          }`}
-                        >
-                          {pct >= 90 ? 'Sangat Baik' : pct >= 75 ? 'Cukup' : 'Perlu Perhatian'}
-                        </span>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </div>
+        /* TAB 2: REKAP — Kehadiran Harian (status final per hari) dan Per Mapel */
+        <AttendanceRecap
+          classLabel={selectedClass}
+          students={allClassStudents}
+          subject={selectedSubject}
+          settings={settings}
+          refreshKey={attendances}
+        />
       )}
       {isSaving && (
         <div className="fixed inset-0 z-[200] flex items-center justify-center bg-slate-900/45 p-4" role="dialog" aria-modal="true" aria-labelledby="attendance-save-title">

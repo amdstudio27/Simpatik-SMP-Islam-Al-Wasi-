@@ -4,8 +4,17 @@ import { useData } from '../context/DataContext';
 import { NavTab } from '../components/layout/Sidebar';
 import { getClassLevel } from '../lib/classes';
 import { supabase } from '../lib/supabase';
+import {
+  AbsensiRow,
+  loadAbsensiRows,
+  localDateString,
+  rowsFromAttendanceRecords,
+  studentStatusFromDb,
+  summarizeDay,
+  summarizeStudentDays,
+} from '../lib/attendanceSummary';
 import { HomeTopBar } from '../components/layout/HomeTopBar';
-import type { AttendanceRecord, BehaviorRecord, Student, StudentJournalEntry } from '../types';
+import type { BehaviorRecord, Student, StudentJournalEntry } from '../types';
 
 type PrayerLevel = 'Lancar' | 'Cukup Lancar' | 'Perlu Bimbingan';
 
@@ -27,17 +36,13 @@ function demoPrayerLevel(studentId: string): PrayerLevel {
   return seed < 5 ? 'Lancar' : seed < 8 ? 'Cukup Lancar' : 'Perlu Bimbingan';
 }
 
-function localDateString() {
-  const now = new Date();
-  return [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-');
-}
-
 export const DashboardPage: React.FC<{ onNavigate: (tab: NavTab) => void; onOpenMore: () => void; onOpenStudentProfile: (studentId: string) => void }> = ({ onNavigate, onOpenMore, onOpenStudentProfile }) => {
   const { students: localStudents, attendances: localAttendances, behaviors: localBehaviors, studentJournals: localStudentJournals, settings } = useData();
   const [showAbsent, setShowAbsent] = useState(false);
   const [supabaseDashboard, setSupabaseDashboard] = useState<{
     students: Student[];
-    attendances: AttendanceRecord[];
+    todayRows: AbsensiRow[];
+    semesterRows: AbsensiRow[];
     behaviors: BehaviorRecord[];
     studentJournals: StudentJournalEntry[];
   } | null>(null);
@@ -45,16 +50,27 @@ export const DashboardPage: React.FC<{ onNavigate: (tab: NavTab) => void; onOpen
   useEffect(() => {
     let active = true;
     const loadDashboardData = async () => {
-      const [studentsRes, attendanceRes, behaviorRes, journalRes] = await Promise.all([
-        supabase.from('siswa').select('id,nama,status,kelas(nama,tingkat)').order('nama'),
-        supabase.from('absensi').select('siswa_id,tanggal,status,tahun_ajaran,semester,siswa!inner(id,kelas(nama,tingkat))').order('tanggal', { ascending: false }),
+      // Presensi diambil dengan filter di server + paginasi (tidak lagi seluruh riwayat, tidak terpotong 1000 baris).
+      const attendancePromise = Promise.all([
+        loadAbsensiRows({ date: localDateString() }),
+        loadAbsensiRows({ academicYear: settings.activeAcademicYear, semester: settings.activeSemester }),
+      ]).then(([today, semester]) => ({ today, semester, error: '' }))
+        .catch((error: unknown) => ({
+          today: [] as AbsensiRow[],
+          semester: [] as AbsensiRow[],
+          error: error instanceof Error ? error.message : String(error),
+        }));
+
+      const [studentsRes, behaviorRes, journalRes, attendanceRes] = await Promise.all([
+        supabase.from('siswa').select('id,nama,status,is_aktif,kelas(nama,tingkat)').order('nama'),
         supabase.from('catatan_perilaku').select('id,siswa_id,tanggal,kategori,deskripsi,tindakan_pembinaan,status,poin,created_at,siswa!inner(id,nama,kelas(nama,tingkat))').order('tanggal', { ascending: false }),
         supabase.from('catatan_jurnal_siswa').select('id,siswa_id,tanggal,catatan,created_at,siswa!inner(id,nama,kelas(nama,tingkat))').order('tanggal', { ascending: false }),
+        attendancePromise,
       ]);
 
-      const failed = [studentsRes, attendanceRes, behaviorRes, journalRes].find(result => result.error);
-      if (failed) {
-        console.warn('Dashboard belum dapat membaca data Supabase:', failed.error?.message);
+      const failed = [studentsRes, behaviorRes, journalRes].find(result => result.error);
+      if (failed || attendanceRes.error) {
+        console.warn('Dashboard belum dapat membaca data Supabase:', failed?.error?.message || attendanceRes.error);
         return;
       }
       if (!active) return;
@@ -67,31 +83,9 @@ export const DashboardPage: React.FC<{ onNavigate: (tab: NavTab) => void; onOpen
         name: String(row.nama || ''),
         gender: 'L',
         className: classNameOf(row),
-        status: ['menunggu', 'Aktif', 'Lulus', 'Mutasi'].includes(row.status) ? row.status : 'menunggu',
+        // Database menyimpan 'disetujui' untuk siswa aktif; dipetakan sama seperti loadSupabaseStudents.
+        status: studentStatusFromDb(row.status, row.is_aktif !== false),
       }));
-
-      const attendanceGroups = new Map<string, AttendanceRecord>();
-      (attendanceRes.data || []).forEach((row: any) => {
-        const studentId = String(row.siswa_id);
-        const className = classNameOf(row.siswa);
-        const date = String(row.tanggal || '');
-        const academicYear = String(row.tahun_ajaran || settings.activeAcademicYear || '');
-        const semester = row.semester === 'Genap' ? 'Genap' : 'Ganjil';
-        const key = [date, academicYear, semester, className].join('|');
-        let group = attendanceGroups.get(key);
-        if (!group) {
-          group = {
-            id: key, date, className, academicYear, semester,
-            records: {}, recordedBy: '', recordedByName: '', updatedAt: String(row.updated_at || ''),
-          };
-          attendanceGroups.set(key, group);
-        }
-        const statusMap: Record<string, 'Hadir' | 'Izin' | 'Sakit' | 'Alpa'> = {
-          hadir: 'Hadir', izin: 'Izin', sakit: 'Sakit', alpa: 'Alpa',
-        };
-        const normalizedStatus = statusMap[String(row.status || '').toLowerCase()];
-        if (normalizedStatus) group.records[studentId] = normalizedStatus;
-      });
 
       const currentBehaviors: BehaviorRecord[] = (behaviorRes.data || []).map((row: any) => ({
         id: String(row.id),
@@ -124,43 +118,40 @@ export const DashboardPage: React.FC<{ onNavigate: (tab: NavTab) => void; onOpen
 
       setSupabaseDashboard({
         students: currentStudents,
-        attendances: Array.from(attendanceGroups.values()),
+        todayRows: attendanceRes.today,
+        semesterRows: attendanceRes.semester,
         behaviors: currentBehaviors,
         studentJournals: currentStudentJournals,
       });
     };
     void loadDashboardData();
     return () => { active = false; };
-  }, [settings.activeAcademicYear]);
+  }, [settings.activeAcademicYear, settings.activeSemester]);
 
   const students = supabaseDashboard?.students ?? localStudents;
-  const attendances = supabaseDashboard?.attendances ?? localAttendances;
   const behaviors = supabaseDashboard?.behaviors ?? localBehaviors;
   const studentJournals = supabaseDashboard?.studentJournals ?? localStudentJournals;
   const today = localDateString();
   const activeStudents = students.filter(student => student.status === 'Aktif');
-  const attendanceRoster = students.filter(student =>
-    attendances.some(record => Object.prototype.hasOwnProperty.call(record.records || {}, student.id))
-  );
+  const rosterIds = useMemo(() => new Set(activeStudents.map(student => student.id)), [students]);
 
-  const todayRecords = attendances.filter(record =>
-    record.date === today &&
-    record.academicYear === settings.activeAcademicYear &&
-    record.semester === settings.activeSemester
-  );
+  // Sumber presensi: Supabase; jika gagal dibaca, pakai cache lokal.
+  const attendanceSource = useMemo(() => {
+    if (supabaseDashboard) return { today: supabaseDashboard.todayRows, semester: supabaseDashboard.semesterRows };
+    const rows = rowsFromAttendanceRecords(localAttendances);
+    return {
+      today: rows.filter(row => row.date === today),
+      semester: rows.filter(row => row.academicYear === settings.activeAcademicYear && row.semester === settings.activeSemester),
+    };
+  }, [supabaseDashboard, localAttendances, today, settings.activeAcademicYear, settings.activeSemester]);
 
-  const attendanceTotals = { Hadir: 0, Izin: 0, Sakit: 0, Alpa: 0 };
-  const absentMap = new Map<string, { student: typeof activeStudents[number]; status: string }>();
-  todayRecords.forEach(record => {
-    Object.entries(record.records || {}).forEach(([studentId, status]) => {
-      if (status in attendanceTotals) attendanceTotals[status as keyof typeof attendanceTotals]++;
-      if (status !== 'Hadir') {
-        const student = students.find(item => item.id === studentId);
-        if (student) absentMap.set(studentId, { student, status });
-      }
-    });
-  });
-  const attendanceTotal = Object.values(attendanceTotals).reduce((sum, count) => sum + count, 0);
+  // Satu siswa = satu status final hari ini, diambil dari presensi terbaru di antara semua mapel.
+  const daySummary = useMemo(
+    () => summarizeDay(attendanceSource.today, today, rosterIds),
+    [attendanceSource, today, rosterIds]
+  );
+  const attendanceTotals = daySummary.totals;
+  const attendanceTotal = daySummary.attended;
   const attendanceGradient = attendanceTotal
     ? (() => {
         let start = 0;
@@ -171,6 +162,11 @@ export const DashboardPage: React.FC<{ onNavigate: (tab: NavTab) => void; onOpen
         }).join(', ');
       })()
     : '#E8EEF0 0% 100%';
+  const absentStudents = Array.from(daySummary.statusByStudent.entries())
+    .filter(([, status]) => status !== 'Hadir')
+    .map(([studentId, status]) => ({ student: activeStudents.find(item => item.id === studentId), status: String(status) }))
+    .filter((item): item is { student: Student; status: string } => Boolean(item.student))
+    .sort((a, b) => a.student.name.localeCompare(b.student.name));
 
   const prayerStats = useMemo(() => {
     const levels: PrayerLevel[] = ['Lancar', 'Cukup Lancar', 'Perlu Bimbingan'];
@@ -199,20 +195,18 @@ export const DashboardPage: React.FC<{ onNavigate: (tab: NavTab) => void; onOpen
   const recentStudentNotes = [...studentJournals]
     .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt))
     .slice(0, 4);
-  const absentStudents = Array.from(absentMap.values()).sort((a, b) => a.student.name.localeCompare(b.student.name));
 
-  const attendanceWarnings = attendanceRoster.map(student => {
-    const sessions = attendances.filter(record =>
-      record.academicYear === settings.activeAcademicYear &&
-      record.semester === settings.activeSemester &&
-      Object.prototype.hasOwnProperty.call(record.records || {}, student.id)
-    );
-    if (sessions.length < 5) return null;
-    const present = sessions.filter(record => record.records[student.id] === 'Hadir').length;
-    const rate = Math.round(present / sessions.length * 100);
-    return rate <= 75 ? { student, rate, sessions: sessions.length } : null;
-  }).filter((item): item is { student: typeof activeStudents[number]; rate: number; sessions: number } => item !== null)
-    .sort((a, b) => a.rate - b.rate);
+  // Peringatan kehadiran dihitung per HARI (status final harian), minimal 5 hari tercatat.
+  const attendanceWarnings = useMemo(() => {
+    const perStudent = summarizeStudentDays(attendanceSource.semester.filter(row => rosterIds.has(row.studentId)));
+    return activeStudents.map(student => {
+      const totals = perStudent.get(student.id);
+      if (!totals || totals.days < 5) return null;
+      const rate = Math.round(totals.Hadir / totals.days * 100);
+      return rate <= 75 ? { student, rate, sessions: totals.days } : null;
+    }).filter((item): item is { student: typeof activeStudents[number]; rate: number; sessions: number } => item !== null)
+      .sort((a, b) => a.rate - b.rate);
+  }, [attendanceSource, rosterIds, students]);
 
   const frequentCases = useMemo(() => {
     const counts = new Map<string, { studentName: string; className: string; count: number; latest: string }>();
@@ -281,9 +275,13 @@ export const DashboardPage: React.FC<{ onNavigate: (tab: NavTab) => void; onOpen
                       <span className="font-extrabold text-slate-800">{count}</span>
                     </div>
                   ))}
+                  <div className="flex items-center justify-between gap-2 border-t border-slate-100 pt-2 text-xs">
+                    <span className="flex items-center gap-2 font-semibold text-slate-500"><span className="h-2.5 w-2.5 rounded-full bg-slate-300" />Belum diabsen</span>
+                    <span className="font-extrabold text-slate-800">{daySummary.notYet}</span>
+                  </div>
                 </div>
               </div>
-              <p className="mt-4 text-xs text-slate-500">{attendanceTotal ? `${attendanceTotal} catatan presensi tercatat hari ini.` : 'Belum ada presensi yang disimpan untuk hari ini.'}</p>
+              <p className="mt-4 text-xs text-slate-500">{attendanceTotal ? `${attendanceTotal} dari ${rosterIds.size} siswa aktif sudah tercatat hari ini (status terbaru dari semua mapel; satu siswa dihitung satu kali).` : 'Belum ada presensi yang disimpan untuk hari ini.'}</p>
               <button type="button" onClick={() => setShowAbsent(value => !value)} className="mt-4 w-full rounded-xl border border-[#CDE8D7] bg-[#F5FBF7] px-3 py-2.5 text-xs font-bold text-[#087F49] hover:bg-[#E3F7EC]">{showAbsent ? 'Tutup daftar siswa' : 'Lihat siswa tidak hadir'} ({absentStudents.length})</button>
               {showAbsent && <div className="mt-3 max-h-48 space-y-2 overflow-y-auto rounded-xl bg-slate-50 p-3">{absentStudents.length ? absentStudents.map(item => <div key={item.student.id} className="flex items-center justify-between gap-2 text-xs"><span className="min-w-0 truncate font-semibold text-slate-700">{item.student.name}<span className="ml-1 font-normal text-slate-400">{item.student.className}</span></span><span className="shrink-0 font-bold" style={{ color: attendanceColors[item.status] }}>{item.status}</span></div>) : <p className="text-center text-xs text-slate-500">Belum ada siswa tidak hadir tercatat.</p>}</div>}
               <button type="button" onClick={() => onNavigate('attendance')} className="mt-3 text-xs font-bold text-[#087F49] hover:underline">Buka presensi lengkap →</button>
@@ -324,7 +322,7 @@ export const DashboardPage: React.FC<{ onNavigate: (tab: NavTab) => void; onOpen
           <div className="flex items-center gap-3 bg-amber-50 px-5 py-4"><span className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-100 text-amber-700">!</span><div><h2 className="text-base font-extrabold text-amber-900">Peringatan &amp; Perhatian</h2><p className="text-xs text-amber-800/75">Pantauan kehadiran dan catatan kasus siswa</p></div></div>
           <div className="grid gap-4 p-5 md:grid-cols-2">
             <div><div className="mb-3 flex items-center justify-between gap-2"><h3 className="text-sm font-extrabold text-slate-800">Kehadiran mendekati 70%</h3><span className="rounded-full bg-amber-100 px-2 py-1 text-[10px] font-bold text-amber-800">{attendanceWarnings.length} siswa</span></div>
-              {attendanceWarnings.length ? <div className="space-y-2">{attendanceWarnings.slice(0, 6).map(item => <div key={item.student.id} className="flex items-center justify-between gap-3 rounded-xl border border-amber-100 p-3"><div className="min-w-0"><p className="truncate text-xs font-bold text-slate-800">{item.student.name}</p><p className="text-[10px] text-slate-500">{item.student.className} · {item.sessions} pertemuan tercatat</p></div><span className="shrink-0 text-sm font-black text-rose-600">{item.rate}%</span></div>)}</div> : <p className="rounded-xl bg-slate-50 p-4 text-xs text-slate-500">Belum ada siswa dengan kehadiran 75% atau kurang. Peringatan dihitung setelah minimal 5 pertemuan tercatat.</p>}
+              {attendanceWarnings.length ? <div className="space-y-2">{attendanceWarnings.slice(0, 6).map(item => <div key={item.student.id} className="flex items-center justify-between gap-3 rounded-xl border border-amber-100 p-3"><div className="min-w-0"><p className="truncate text-xs font-bold text-slate-800">{item.student.name}</p><p className="text-[10px] text-slate-500">{item.student.className} · {item.sessions} hari tercatat</p></div><span className="shrink-0 text-sm font-black text-rose-600">{item.rate}%</span></div>)}</div> : <p className="rounded-xl bg-slate-50 p-4 text-xs text-slate-500">Belum ada siswa dengan kehadiran 75% atau kurang. Peringatan dihitung per hari (bukan per mapel), setelah minimal 5 hari tercatat.</p>}
             </div>
             <div><div className="mb-3 flex items-center justify-between gap-2"><h3 className="text-sm font-extrabold text-slate-800">Siswa dengan kasus terbanyak</h3><span className="rounded-full bg-rose-100 px-2 py-1 text-[10px] font-bold text-rose-700">{frequentCases.length} siswa</span></div>
               {frequentCases.length ? <div className="space-y-2">{frequentCases.slice(0, 6).map(item => <div key={item.studentName+item.className} className="flex items-center justify-between gap-3 rounded-xl border border-rose-100 p-3"><div className="min-w-0"><p className="truncate text-xs font-bold text-slate-800">{item.studentName}</p><p className="text-[10px] text-slate-500">{item.className} · Terakhir {item.latest}</p></div><span className="shrink-0 rounded-full bg-rose-50 px-2.5 py-1 text-xs font-extrabold text-rose-700">{item.count} kasus</span></div>)}</div> : <p className="rounded-xl bg-slate-50 p-4 text-xs text-slate-500">Belum ada catatan pelanggaran siswa.</p>}
