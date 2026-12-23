@@ -116,15 +116,20 @@ export const AttendancePage: React.FC<{ onDirtyChange?: (dirty: boolean) => void
   const handleSetAllPresent = () => {
     markUnsaved();
     const updated: Record<string, AttendanceStatus> = {};
-    allClassStudents.forEach((s) => {
-      updated[s.id] = 'Hadir';
-    });
+    const targetIds = editingRecordId && existingRecord
+      ? Object.keys(existingRecord.records)
+      : allClassStudents.map((student) => student.id);
+    targetIds.forEach((studentId) => { updated[studentId] = 'Hadir'; });
     setCurrentStatuses(updated);
   };
 
   const handleSave = async () => {
-    if (!hasCompleteSelection || !canInputAttendance || allClassStudents.length === 0) return;
+    if (!hasCompleteSelection || !canInputAttendance || (editingRecordId ? !Object.keys(existingRecord?.records || {}).length : allClassStudents.length === 0)) return;
     const recordId = existingRecord?.id || `att-${selectedDate}-${selectedClass.toLowerCase()}-${encodeURIComponent(selectedSubject)}`;
+    const recordsToSave = editingRecordId && existingRecord
+      ? Object.fromEntries(Object.entries(currentStatuses).filter(([studentId]) => Object.prototype.hasOwnProperty.call(existingRecord.records, studentId)))
+      : currentStatuses;
+    const notesToSave = Object.fromEntries(Object.entries(notes).filter(([studentId]) => Object.prototype.hasOwnProperty.call(recordsToSave, studentId)));
     const newRecord: AttendanceRecord = {
       id: recordId,
       date: selectedDate,
@@ -132,8 +137,8 @@ export const AttendancePage: React.FC<{ onDirtyChange?: (dirty: boolean) => void
       subject: selectedSubject,
       academicYear: settings.activeAcademicYear,
       semester: settings.activeSemester,
-      records: currentStatuses,
-      notes,
+      records: recordsToSave,
+      notes: notesToSave,
       recordedBy: currentUser?.uid || 'user',
       recordedByName: currentUser?.displayName || 'Guru',
       updatedAt: new Date().toISOString(),
@@ -158,6 +163,10 @@ export const AttendancePage: React.FC<{ onDirtyChange?: (dirty: boolean) => void
 
   let alpaCount = 0;
   allClassStudents.forEach((student) => { if ((currentStatuses[student.id] || 'Hadir') === 'Alpa') alpaCount++; });
+
+  const visibleClassStudents = editingRecordId && existingRecord
+    ? students.filter((student) => Object.prototype.hasOwnProperty.call(existingRecord.records, student.id)).sort((a, b) => a.name.localeCompare(b.name, 'id'))
+    : classStudents;
 
   const attendanceHistory = useMemo(() => attendances
     .filter((record) =>
@@ -283,12 +292,12 @@ export const AttendancePage: React.FC<{ onDirtyChange?: (dirty: boolean) => void
           <div className="md:hidden p-3 space-y-3">
             {!hasCompleteSelection ? (
               <div className="rounded-xl bg-slate-50 px-4 py-8 text-center text-sm text-slate-500">Pilih kelas, tanggal, dan mata pelajaran untuk mulai mengisi presensi.</div>
-            ) : classStudents.length === 0 ? (
+            ) : visibleClassStudents.length === 0 ? (
               <div className="py-8 text-center text-slate-400 text-sm">
                 Tidak ada data siswa aktif di kelas {selectedClass}.
               </div>
             ) : (
-              classStudents.map((student, idx) => {
+              visibleClassStudents.map((student, idx) => {
                 const status = currentStatuses[student.id] || 'Hadir';
                 const statusStyles: Record<AttendanceStatus, string> = {
                   Hadir: 'bg-emerald-600 text-white border-emerald-600',
@@ -386,14 +395,14 @@ export const AttendancePage: React.FC<{ onDirtyChange?: (dirty: boolean) => void
               <tbody className="divide-y divide-slate-100">
                 {!hasCompleteSelection ? (
                   <tr><td colSpan={6} className="py-8 text-center text-slate-400">Pilih kelas, tanggal, dan mata pelajaran untuk mulai mengisi presensi.</td></tr>
-                ) : classStudents.length === 0 ? (
+                ) : visibleClassStudents.length === 0 ? (
                   <tr>
                     <td colSpan={6} className="py-8 text-center text-slate-400">
                       Tidak ada data siswa aktif di kelas {selectedClass}.
                     </td>
                   </tr>
                 ) : (
-                  classStudents.map((student, idx) => {
+                  visibleClassStudents.map((student, idx) => {
                     const status = currentStatuses[student.id] || 'Hadir';
                     return (
                       <React.Fragment key={student.id}>
@@ -567,7 +576,7 @@ export const AttendancePage: React.FC<{ onDirtyChange?: (dirty: boolean) => void
           )}
         </section>
       )}
-      {canInputAttendance && activeTab === 'buat' && hasCompleteSelection && allClassStudents.length > 0 && (
+      {canInputAttendance && activeTab === 'buat' && hasCompleteSelection && (editingRecordId ? Object.keys(existingRecord?.records || {}).length > 0 : allClassStudents.length > 0) && (
         <button type="button" onClick={handleSave} disabled={isSaving} className="w-full inline-flex items-center justify-center rounded-xl bg-[#076B3A] px-5 py-3.5 text-sm font-extrabold text-white shadow-sm transition hover:bg-[#05552E] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50">Simpan Absensi</button>
       )}
       {isSaving && (
