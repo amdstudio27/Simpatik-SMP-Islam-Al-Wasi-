@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { Presentation, Printer, X } from 'lucide-react';
 import { supabase, SIMPATIK_TABLES } from '../../lib/supabase';
 import { getClassLevel } from '../../lib/classes';
 import {
@@ -79,6 +80,7 @@ export const HomeAttendancePanel: React.FC<{ academicYear: string; semester: str
   const [reload, setReload] = useState(0);
   const [data, setData] = useState<{ key: string; pupils: Pupil[]; rows: AbsensiRow[] } | null>(null);
   const [error, setError] = useState('');
+  const [showPresentation, setShowPresentation] = useState(false);
 
   const semesterMonths = useMemo(() => {
     const startYear = Number(academicYear.slice(0, 4)) || new Date().getFullYear();
@@ -131,6 +133,21 @@ export const HomeAttendancePanel: React.FC<{ academicYear: string; semester: str
   });
 
   const totals = STATUSES.map((status) => [status, daily.filter((row) => row.status === status).length] as const);
+
+  // Ringkasan Home memakai data siswa dan presensi dari sumber yang sama.
+  const allPupils = data?.pupils || [];
+  const allRows = (data?.rows || []).filter((row) => period === 'semester' || dates.includes(row.date));
+  const allDaily = Array.from(resolveDailyStatuses(allRows).values());
+  const allStatusOfDay = new Map(allDaily.filter((row) => row.date === anchor).map((row) => [row.studentId, row.status]));
+  const homeTotals = STATUSES.map((status) => [status, allDaily.filter((row) => row.status === status).length] as const);
+  const classSummaries = LEVELS.map((classLevel) => {
+    const roster = allPupils.filter((pupil) => pupil.level === classLevel);
+    const counts = STATUSES.map((status) => [status, period === 'hari'
+      ? roster.filter((pupil) => allStatusOfDay.get(pupil.id) === status).length
+      : allDaily.filter((row) => row.status === status && roster.some((pupil) => pupil.id === row.studentId)).length] as const);
+    const recorded = period === 'hari' ? roster.filter((pupil) => allStatusOfDay.has(pupil.id)).length : counts.reduce((sum, [, count]) => sum + count, 0);
+    return { level: classLevel, total: roster.length, counts, recorded };
+  });
   const notYet = pupils.length - statusOfDay.size;
   const dayList = pupils
     .map((pupil) => ({ ...pupil, status: statusOfDay.get(pupil.id) || 'Belum diabsen' }))
@@ -180,7 +197,7 @@ export const HomeAttendancePanel: React.FC<{ academicYear: string; semester: str
   return (
     <section className="overflow-hidden rounded-[24px] border border-[#D5EADB] bg-white shadow-sm">
       <div className="bg-[#E3F7EC] px-5 py-4">
-        <h2 className="text-base font-extrabold text-[#076B3A]">Presensi Siswa</h2>
+        <h2 className="text-lg font-extrabold text-[#075B3A]">Laporan Kehadiran Siswa</h2>
         <p className="mt-1 text-xs text-slate-500">{periodLabel}</p>
       </div>
       <div className="space-y-4 p-4">
@@ -193,7 +210,7 @@ export const HomeAttendancePanel: React.FC<{ academicYear: string; semester: str
             {['Semua', ...LEVELS].map((item) => <option key={item} value={item}>{item === 'Semua' ? 'Semua kelas' : 'Kelas ' + item}</option>)}
           </select>
           <button type="button" className={chip(false)} onClick={() => setReload((n) => n + 1)}>Segarkan</button>
-          <button type="button" className={chip(true)} disabled={loading || !!error || !dates.length && period !== 'semester'} onClick={print}>Cetak</button>
+
         </div>
         {period === 'pilih' && <div className="flex flex-wrap gap-2">
           {semesterMonths.map((key) => <button key={key} type="button" aria-pressed={months.includes(key)} className={chip(months.includes(key))} onClick={() => setMonths((list) => list.includes(key) ? list.filter((item) => item !== key) : [...list, key])}>{monthLabel(key)}</button>)}
@@ -202,11 +219,23 @@ export const HomeAttendancePanel: React.FC<{ academicYear: string; semester: str
         {error ? <p className="rounded-xl bg-rose-50 p-4 text-xs text-rose-700">Gagal memuat: {error}</p>
         : loading ? <p className="p-6 text-center text-xs text-slate-500">Memuat presensi...</p>
         : <>
-          <div className="grid grid-cols-4 gap-2">
-            {totals.map(([status, count]) => <div key={status} className="rounded-xl border border-slate-100 p-2 text-center">
-              <p className="text-xl font-black" style={{ color: COLORS[status] }}>{count}</p>
-              <p className="text-[10px] font-semibold text-slate-500">{status}</p>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
+            {homeTotals.map(([status, count]) => <div key={status} className="min-h-[92px] rounded-2xl border border-slate-100 bg-white px-3 py-3 shadow-sm">
+              <p className="text-xs font-bold text-slate-500">{status}</p>
+              <p className="mt-1 text-3xl font-black" style={{ color: COLORS[status] }}>{count}</p>
             </div>)}
+          </div>
+          <div className="space-y-2">
+            {classSummaries.map((summary) => <article key={summary.level} className="rounded-2xl border border-[#DCEDE2] bg-[#FBFEFC] px-4 py-3">
+              <div className="flex items-center justify-between gap-3">
+                <h3 className="text-sm font-extrabold text-[#075B3A]">Kelas {summary.level}</h3>
+                <span className="text-[11px] font-semibold text-slate-400">{summary.total} siswa</span>
+              </div>
+              <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+                {summary.counts.map(([status, count]) => <span key={status} className="text-xs font-semibold" style={{ color: COLORS[status] }}>{status}: {count}</span>)}
+              </div>
+              <p className="mt-1 text-[10px] text-slate-400">{period === 'hari' ? 'Sudah diabsen: ' + summary.recorded + ' dari ' + summary.total + ' siswa' : summary.recorded + ' catatan status pada periode ini'}</p>
+            </article>)}
           </div>
 
           {period === 'hari' && <>
@@ -284,7 +313,26 @@ export const HomeAttendancePanel: React.FC<{ academicYear: string; semester: str
             </table>
           </div>}
         </>}
+        <div className="grid grid-cols-2 gap-2 border-t border-slate-100 pt-4">
+          <button type="button" disabled={loading || !!error} onClick={() => setShowPresentation(true)} className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#0B8F4D] bg-white px-4 py-3 text-sm font-extrabold text-[#076B3A] disabled:opacity-50"><Presentation size={17} />Presentasikan</button>
+          <button type="button" disabled={loading || !!error || (!dates.length && period !== 'semester')} onClick={print} className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#076B3A] px-4 py-3 text-sm font-extrabold text-white disabled:opacity-50"><Printer size={17} />Cetak</button>
+        </div>
       </div>
+      {showPresentation && !loading && !error && <div className="fixed inset-0 z-[250] flex items-center justify-center overflow-y-auto bg-slate-950 p-4 sm:p-8" role="dialog" aria-modal="true" aria-label="Presentasi laporan kehadiran siswa">
+        <div className="w-full max-w-5xl space-y-6 rounded-3xl bg-white p-5 shadow-2xl sm:p-8">
+          <div className="flex items-start justify-between gap-3">
+            <div><p className="text-xs font-bold uppercase tracking-widest text-[#0B8F4D]">SMP Islam Al-Wasi'</p><h2 className="mt-1 text-xl font-black text-slate-900 sm:text-3xl">Laporan Kehadiran Siswa</h2><p className="mt-1 text-sm text-slate-500">{periodLabel}</p></div>
+            <button type="button" onClick={() => setShowPresentation(false)} aria-label="Tutup presentasi" className="rounded-full bg-slate-100 p-2 text-slate-700"><X size={20} /></button>
+          </div>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {homeTotals.map(([status, count]) => <div key={status} className="rounded-2xl bg-slate-50 p-4 text-center"><p className="text-sm font-bold text-slate-500">{status}</p><p className="mt-2 text-4xl font-black" style={{ color: COLORS[status] }}>{count}</p></div>)}
+          </div>
+          <div className="grid gap-3 md:grid-cols-3">
+            {classSummaries.map((summary) => <div key={summary.level} className="rounded-2xl border border-[#DCEDE2] bg-[#FBFEFC] p-4"><h3 className="text-lg font-black text-[#075B3A]">Kelas {summary.level}</h3><p className="mt-1 text-xs text-slate-400">{summary.total} siswa</p><div className="mt-4 space-y-2">{summary.counts.map(([status, count]) => <div key={status} className="flex justify-between text-sm"><span style={{ color: COLORS[status] }}>{status}</span><b>{count}</b></div>)}</div></div>)}
+          </div>
+          <div className="text-right"><button type="button" onClick={() => setShowPresentation(false)} className="rounded-xl bg-[#076B3A] px-5 py-2.5 text-sm font-bold text-white">Tutup presentasi</button></div>
+        </div>
+      </div>}
     </section>
   );
 };
