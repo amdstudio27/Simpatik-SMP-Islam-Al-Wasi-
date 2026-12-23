@@ -1,19 +1,18 @@
 import React, { useMemo, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useData } from '../context/DataContext';
-import { getClassLevel, SCHOOL_CLASSES } from '../lib/classes';
-import { localDateString } from '../lib/attendanceSummary';
+import { getClassLevel } from '../lib/classes';
 import { AttendanceRecap } from '../components/attendance/AttendanceRecap';
 import { AttendanceRecord, AttendanceStatus } from '../types';
 
-export const AttendancePage: React.FC<{ onDirtyChange?: (dirty: boolean) => void }> = ({ onDirtyChange }) => {
+export const AttendancePage: React.FC<{ onDirtyChange?: (dirty: boolean) => void; recapRequest?: number }> = ({ onDirtyChange, recapRequest = 0 }) => {
   const { currentUser, canInputAttendance } = useAuth();
   const { students, classes, subjects, attendances, saveAttendance, settings } = useData();
 
-  const [selectedClass, setSelectedClass] = useState<string>(SCHOOL_CLASSES[0]);
+  const [selectedClass, setSelectedClass] = useState<string>('');
   // Tanggal lokal perangkat, bukan UTC (toISOString salah hari sebelum 08.00 WITA).
-  const [selectedDate, setSelectedDate] = useState<string>(localDateString());
-  const [selectedSubject, setSelectedSubject] = useState<string>(currentUser?.subject || subjects[0] || 'Pendidikan Agama Islam (PAI)');
+  const [selectedDate, setSelectedDate] = useState<string>('');
+  const [selectedSubject, setSelectedSubject] = useState<string>('');
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [activeTab, setActiveTab] = useState<'input' | 'rekap'>('input');
   const [savedSuccess, setSavedSuccess] = useState(false);
@@ -24,7 +23,7 @@ export const AttendancePage: React.FC<{ onDirtyChange?: (dirty: boolean) => void
 
   // Filter students for selected class
   const allClassStudents = useMemo(
-    () => students.filter((s) => getClassLevel(s.className) === getClassLevel(selectedClass) && s.status === 'Aktif'),
+    () => selectedClass ? students.filter((s) => getClassLevel(s.className) === getClassLevel(selectedClass) && s.status === 'Aktif') : [],
     [students, selectedClass]
   );
   const regularClassStudents = useMemo(
@@ -39,17 +38,21 @@ export const AttendancePage: React.FC<{ onDirtyChange?: (dirty: boolean) => void
   const classStudents = showTahfiz ? [...regularClassStudents, ...tahfizStudents] : regularClassStudents;
   React.useEffect(() => { setShowTahfiz(false); }, [selectedClass]);
 
-  // Existing attendance record for selected class & date
-  const existingRecord = attendances.find(
-    (a) => getClassLevel(a.className) === getClassLevel(selectedClass) && a.date === selectedDate && (a.subject === selectedSubject || (!a.subject && selectedSubject === (currentUser?.subject || subjects[0])))
-  );
+  const hasCompleteSelection = Boolean(selectedClass && selectedDate && selectedSubject);
+  const existingRecord = hasCompleteSelection ? attendances.find(
+    (a) => getClassLevel(a.className) === getClassLevel(selectedClass) && a.date === selectedDate && a.subject === selectedSubject
+  ) : undefined;
 
   // Attendance state in local draft
   const [currentStatuses, setCurrentStatuses] = useState<Record<string, AttendanceStatus>>({});
   const [notes, setNotes] = useState<Record<string, string>>({});
 
-  // Sync state whenever class or date changes
+  // Sync state only after all filters have been selected.
   React.useEffect(() => {
+    if (!hasCompleteSelection) {
+      setCurrentStatuses({}); setNotes({}); setSavedSuccess(false); setHasUnsavedChanges(false); onDirtyChange?.(false);
+      return;
+    }
     if (existingRecord) {
       const defaults = Object.fromEntries(allClassStudents.map((student) => [student.id, 'Hadir' as AttendanceStatus]));
       setCurrentStatuses({ ...defaults, ...existingRecord.records });
@@ -66,7 +69,7 @@ export const AttendancePage: React.FC<{ onDirtyChange?: (dirty: boolean) => void
     setSavedSuccess(false);
     setHasUnsavedChanges(false);
     onDirtyChange?.(false);
-  }, [selectedClass, selectedDate, selectedSubject, existingRecord, allClassStudents]);
+  }, [selectedClass, selectedDate, selectedSubject, existingRecord, allClassStudents, hasCompleteSelection]);
 
   React.useEffect(() => {
     if (!hasUnsavedChanges) return;
@@ -77,6 +80,8 @@ export const AttendancePage: React.FC<{ onDirtyChange?: (dirty: boolean) => void
     window.addEventListener('beforeunload', warnBeforeLeave);
     return () => window.removeEventListener('beforeunload', warnBeforeLeave);
   }, [hasUnsavedChanges]);
+
+  React.useEffect(() => { if (recapRequest > 0) setActiveTab(current => current === 'rekap' ? 'input' : 'rekap'); }, [recapRequest]);
 
   const markUnsaved = () => { setHasUnsavedChanges(true); onDirtyChange?.(true); };
 
@@ -106,6 +111,7 @@ export const AttendancePage: React.FC<{ onDirtyChange?: (dirty: boolean) => void
   };
 
   const handleSave = async () => {
+    if (!hasCompleteSelection || !canInputAttendance || allClassStudents.length === 0) return;
     const recordId = existingRecord?.id || `att-${selectedDate}-${selectedClass.toLowerCase()}-${encodeURIComponent(selectedSubject)}`;
     const newRecord: AttendanceRecord = {
       id: recordId,
@@ -137,20 +143,8 @@ export const AttendancePage: React.FC<{ onDirtyChange?: (dirty: boolean) => void
     }
   };
 
-  // Stats calculation
-  const totalStudents = allClassStudents.length;
-  let hadirCount = 0;
-  let sakitCount = 0;
-  let izinCount = 0;
   let alpaCount = 0;
-
-  allClassStudents.forEach((s) => {
-    const st = currentStatuses[s.id] || 'Hadir';
-    if (st === 'Hadir') hadirCount++;
-    else if (st === 'Sakit') sakitCount++;
-    else if (st === 'Izin') izinCount++;
-    else if (st === 'Alpa') alpaCount++;
-  });
+  allClassStudents.forEach((student) => { if ((currentStatuses[student.id] || 'Hadir') === 'Alpa') alpaCount++; });
 
   // Print function
   const handlePrint = () => {
@@ -193,28 +187,7 @@ export const AttendancePage: React.FC<{ onDirtyChange?: (dirty: boolean) => void
       {/* Top Filter and Action Bar */}
       <div className="p-4 md:p-5 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => setActiveTab('input')}
-              className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-colors ${
-                activeTab === 'input'
-                  ? 'bg-[#076B3A] text-white shadow-xs'
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-              }`}
-            >
-               Input Presensi
-            </button>
-            <button
-              onClick={() => setActiveTab('rekap')}
-              className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-colors ${
-                activeTab === 'rekap'
-                  ? 'bg-[#076B3A] text-white shadow-xs'
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-              }`}
-            >
-               Rekap Kehadiran
-            </button>
-          </div>
+          <div className="text-sm font-bold text-slate-800">{activeTab === 'input' ? 'Input Presensi' : 'Rekap Kehadiran'}</div>
 
           <div className="flex items-center gap-2">
             <button
@@ -247,6 +220,7 @@ export const AttendancePage: React.FC<{ onDirtyChange?: (dirty: boolean) => void
               onChange={(e) => setSelectedClass(e.target.value)}
               className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 font-medium focus:outline-none focus:border-[#076B3A]"
             >
+              <option value="">Pilih kelas</option>
               {classes.map((cls) => (
                 <option key={cls} value={cls}>
                   Kelas {cls}
@@ -276,6 +250,7 @@ export const AttendancePage: React.FC<{ onDirtyChange?: (dirty: boolean) => void
               onChange={(e) => setSelectedSubject(e.target.value)}
               className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 font-medium focus:outline-none focus:border-[#076B3A]"
             >
+              <option value="">Pilih mata pelajaran</option>
               {subjects.map((subject, index) => <option key={subject} value={subject}>{index + 1}. {subject}</option>)}
             </select>
             <p className="mt-1 text-[10px] text-slate-400">{settings.activeAcademicYear} · Semester {settings.activeSemester}</p>
@@ -283,29 +258,12 @@ export const AttendancePage: React.FC<{ onDirtyChange?: (dirty: boolean) => void
         </div>
       </div>
 
-      {/* Summary KPI Strip */}
-      <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-        <div className="p-3 rounded-xl bg-white border border-slate-200 text-center">
-          <span className="text-[11px] font-semibold text-slate-500">Total Siswa</span>
-          <p className="text-lg font-bold text-slate-900">{totalStudents}</p>
-        </div>
-        <div className="p-3 rounded-xl bg-[#E3F7EC] border border-[#B7E8CD] text-center">
-          <span className="text-[11px] font-semibold text-[#076B3A]">Hadir</span>
-          <p className="text-lg font-bold text-[#076B3A]">{hadirCount}</p>
-        </div>
-        <div className="p-3 rounded-xl bg-blue-50 border border-blue-200 text-center">
-          <span className="text-[11px] font-semibold text-blue-800">Sakit</span>
-          <p className="text-lg font-bold text-blue-900">{sakitCount}</p>
-        </div>
-        <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-center">
-          <span className="text-[11px] font-semibold text-amber-800">Izin</span>
-          <p className="text-lg font-bold text-amber-900">{izinCount}</p>
-        </div>
-        <div className="col-span-2 sm:col-span-1 p-3 rounded-xl bg-rose-50 border border-rose-200 text-center">
+      {hasCompleteSelection && <div className="grid grid-cols-1 gap-3">
+        <div className="w-full max-w-[180px] p-3 rounded-xl bg-rose-50 border border-rose-200 text-center">
           <span className="text-[11px] font-semibold text-rose-800">Alpa</span>
           <p className="text-lg font-bold text-rose-900">{alpaCount}</p>
         </div>
-      </div>
+      </div>}
 
       {activeTab === 'input' ? (
         /* TAB 1: INPUT PRESENSI */
@@ -339,7 +297,9 @@ export const AttendancePage: React.FC<{ onDirtyChange?: (dirty: boolean) => void
 
           {/* Tampilan kartu khusus HP */}
           <div className="md:hidden p-3 space-y-3">
-            {classStudents.length === 0 ? (
+            {!hasCompleteSelection ? (
+              <div className="rounded-xl bg-slate-50 px-4 py-8 text-center text-sm text-slate-500">Pilih kelas, tanggal, dan mata pelajaran untuk mulai mengisi presensi.</div>
+            ) : classStudents.length === 0 ? (
               <div className="py-8 text-center text-slate-400 text-sm">
                 Tidak ada data siswa aktif di kelas {selectedClass}.
               </div>
@@ -440,7 +400,9 @@ export const AttendancePage: React.FC<{ onDirtyChange?: (dirty: boolean) => void
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {classStudents.length === 0 ? (
+                {!hasCompleteSelection ? (
+                  <tr><td colSpan={6} className="py-8 text-center text-slate-400">Pilih kelas, tanggal, dan mata pelajaran untuk mulai mengisi presensi.</td></tr>
+                ) : classStudents.length === 0 ? (
                   <tr>
                     <td colSpan={6} className="py-8 text-center text-slate-400">
                       Tidak ada data siswa aktif di kelas {selectedClass}.
@@ -549,17 +511,6 @@ export const AttendancePage: React.FC<{ onDirtyChange?: (dirty: boolean) => void
               </button>
             </div>
           )}
-          {canInputAttendance && (
-            <div className="sticky bottom-0 z-20 border-t border-slate-200 bg-white/95 p-3 shadow-[0_-8px_20px_rgba(15,23,42,0.08)] backdrop-blur">
-              <button
-                onClick={handleSave}
-                disabled={isSaving}
-                className="w-full rounded-xl bg-[#076B3A] px-4 py-3 text-sm font-bold text-white shadow-sm transition-colors hover:bg-[#05552E] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                Simpan Absensi
-              </button>
-            </div>
-          )}
         </div>
       ) : (
         /* TAB 2: REKAP — Kehadiran Harian (status final per hari) dan Per Mapel */
@@ -570,6 +521,9 @@ export const AttendancePage: React.FC<{ onDirtyChange?: (dirty: boolean) => void
           settings={settings}
           refreshKey={attendances}
         />
+      )}
+      {canInputAttendance && activeTab === 'input' && hasCompleteSelection && allClassStudents.length > 0 && (
+        <button type="button" onClick={handleSave} disabled={isSaving || !hasUnsavedChanges} className="fixed bottom-24 right-4 z-40 inline-flex items-center justify-center rounded-full bg-[#076B3A] px-5 py-3.5 text-sm font-extrabold text-white shadow-[0_10px_28px_rgba(7,107,58,0.32)] transition hover:bg-[#05552E] active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 sm:bottom-6 sm:right-6">Simpan Absensi</button>
       )}
       {isSaving && (
         <div className="fixed inset-0 z-[200] flex items-center justify-center bg-slate-900/45 p-4" role="dialog" aria-modal="true" aria-labelledby="attendance-save-title">

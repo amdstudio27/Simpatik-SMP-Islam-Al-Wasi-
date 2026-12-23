@@ -93,6 +93,7 @@ function AppContent() {
   } = useAppNavigation();
 
   const [splashElapsed, setSplashElapsed] = useState(false);
+  const [attendanceBannerAction, setAttendanceBannerAction] = useState(0);
   React.useEffect(() => { const timer = window.setTimeout(() => setSplashElapsed(true), 2500); return () => window.clearTimeout(timer); }, []);
 
   const mobileNavItems: { tab: NavTab; label: string; icon: React.ElementType }[] = [
@@ -153,7 +154,7 @@ function AppContent() {
       case 'dashboard': return <DashboardPage onNavigate={setActiveTab} onOpenMore={() => setMobileSidebarOpen(open => !open)} onOpenStudentProfile={openStudentProfile} />;
       case 'announcements': return <AnnouncementsPage audience="staf" />;
       case 'administrasi': return <AdministrasiPage onHeaderChange={setAdministrasiBanner} onBackHandlerChange={handleAdministrasiBackHandlerChange} />;
-      case 'attendance': return <AttendancePage onDirtyChange={setAttendanceHasUnsaved} />;
+      case 'attendance': return <AttendancePage onDirtyChange={setAttendanceHasUnsaved} recapRequest={attendanceBannerAction} />;
       case 'journal': return <JournalPage />;
       case 'assessment': return <AssessmentPage />;
       case 'grades': return <GradeSummaryPage />;
@@ -227,7 +228,7 @@ function AppContent() {
           {activeTab !== 'dashboard' && <HomeTopBar activeTab={activeTab} onNavigate={setActiveTab} onOpenMore={() => setMobileSidebarOpen(open => !open)} onOpenStudentProfile={openStudentProfile} />}
           <main className="min-h-screen w-full p-0">
             <div className={activeTab === 'dashboard' ? 'w-full' : 'mx-auto w-full max-w-7xl px-4 pt-5 pb-24 md:px-6 md:py-6'}>
-              {activeTab !== 'dashboard' && activeTab !== 'subjects' && activeTab !== 'academic' && activeTab !== 'website' && <PageBanner activeTab={activeTab} title={activeTab === 'more' ? 'Data Siswa' : activeTab === 'administrasi' ? administrasiBanner.title : activeTab === 'exams' && examSection === 'gform' ? 'Ujian G-Form' : undefined} description={activeTab === 'administrasi' ? administrasiBanner.description : activeTab === 'exams' && examSection === 'gform' ? 'Pengelolaan ujian berbasis Google Forms' : undefined} onBack={handleBannerBack} />}
+              {activeTab !== 'dashboard' && activeTab !== 'subjects' && activeTab !== 'academic' && activeTab !== 'website' && <PageBanner activeTab={activeTab} title={activeTab === 'more' ? 'Data Siswa' : activeTab === 'administrasi' ? administrasiBanner.title : activeTab === 'exams' && examSection === 'gform' ? 'Ujian G-Form' : undefined} description={activeTab === 'administrasi' ? administrasiBanner.description : activeTab === 'exams' && examSection === 'gform' ? 'Pengelolaan ujian berbasis Google Forms' : undefined} onBack={handleBannerBack} onIconClick={activeTab === 'attendance' ? () => setAttendanceBannerAction(value => value + 1) : undefined} />}
               {selectedStudentProfileId ? <StudentProfilePage studentId={selectedStudentProfileId} onBack={closeStudentProfile} /> : renderCurrentPage()}
             </div>
           </main>

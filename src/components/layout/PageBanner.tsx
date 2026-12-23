@@ -45,9 +45,10 @@ interface PageBannerProps {
   title?: string;
   description?: string;
   icon?: React.ElementType;
+  onIconClick?: () => void;
 }
 
-export const PageBanner: React.FC<PageBannerProps> = ({ activeTab, onBack, title, description, icon }) => {
+export const PageBanner: React.FC<PageBannerProps> = ({ activeTab, onBack, title, description, icon, onIconClick }) => {
   const details = pageDetails[activeTab];
   const Icon = icon || details.icon;
   return (
@@ -62,9 +63,15 @@ export const PageBanner: React.FC<PageBannerProps> = ({ activeTab, onBack, title
           <p className="mt-0.5 line-clamp-1 text-[11px] font-medium text-white/90 sm:text-xs">{description || details.description}</p>
         </div>
       </div>
-      <div className="relative z-10 flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-white/30 bg-white/15 text-white shadow-sm backdrop-blur-sm sm:h-14 sm:w-14">
-        <Icon size={25} strokeWidth={1.9} className={activeTab === 'announcements' ? '-scale-x-100' : undefined}/>
-      </div>
+      {onIconClick ? (
+        <button type="button" onClick={onIconClick} aria-label="Buka rekap kehadiran atau kembali ke input presensi" title="Rekap Kehadiran" className="relative z-10 flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-white/30 bg-white/15 text-white shadow-sm backdrop-blur-sm transition hover:bg-white/25 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:h-14 sm:w-14">
+          <Icon size={25} strokeWidth={1.9} className={activeTab === 'announcements' ? '-scale-x-100' : undefined}/>
+        </button>
+      ) : (
+        <div className="relative z-10 flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-white/30 bg-white/15 text-white shadow-sm backdrop-blur-sm sm:h-14 sm:w-14">
+          <Icon size={25} strokeWidth={1.9} className={activeTab === 'announcements' ? '-scale-x-100' : undefined}/>
+        </div>
+      )}
     </section>
   );
 };
