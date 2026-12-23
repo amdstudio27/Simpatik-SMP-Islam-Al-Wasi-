@@ -7,9 +7,10 @@ import {
 } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import { studentNisnHash } from '../lib/studentLookup';
-import { SCHOOL_CLASSES } from '../lib/classes';
+import { SCHOOL_CLASSES, getClassLevel } from '../lib/classes';
 import { supabase } from '../lib/supabase';
-import { loadSupabaseStudents, saveSupabaseStudent, deleteSupabaseStudent, loadSupabaseTeachers, saveSupabaseTeacher, deleteSupabaseTeacher, loadSupabaseMasterLists, addSupabaseMasterItem, deleteSupabaseMasterItem, loadSupabaseSchoolSetting, saveSupabaseSchoolSettingModel, loadSupabaseAttendances, saveSupabaseAttendance, loadSupabaseJournals, saveSupabaseJournal, deleteSupabaseJournal, loadSupabaseStudentJournalNotes, saveSupabaseBehavior, deleteSupabaseBehavior, loadSupabaseBehaviors, saveSupabaseCounseling, deleteSupabaseCounseling, loadSupabaseCounselings, saveSupabaseAssessment, deleteSupabaseAssessment, loadSupabaseAssessments } from '../lib/supabaseDataRepository';
+import { saveAttendanceBatch } from '../lib/attendanceSave';
+import { loadSupabaseStudents, saveSupabaseStudent, deleteSupabaseStudent, loadSupabaseTeachers, saveSupabaseTeacher, deleteSupabaseTeacher, loadSupabaseMasterLists, addSupabaseMasterItem, deleteSupabaseMasterItem, loadSupabaseSchoolSetting, saveSupabaseSchoolSettingModel, loadSupabaseAttendances, loadSupabaseJournals, saveSupabaseJournal, deleteSupabaseJournal, loadSupabaseStudentJournalNotes, saveSupabaseBehavior, deleteSupabaseBehavior, loadSupabaseBehaviors, saveSupabaseCounseling, deleteSupabaseCounseling, loadSupabaseCounselings, saveSupabaseAssessment, deleteSupabaseAssessment, loadSupabaseAssessments } from '../lib/supabaseDataRepository';
 import { SCHOOL_SUBJECTS } from '../data/subjects';
 import { useAuth } from './AuthContext';
 import {
@@ -263,16 +264,25 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // Attendance and student journal notes are persisted in Supabase.
   const saveAttendance = async (record: AttendanceRecord, onProgress?: (progress: number) => void) => {
-    await saveSupabaseAttendance(record, onProgress);
-    onProgress?.(97);
-    const [attendanceRows, noteRows] = await Promise.all([
-      loadSupabaseAttendances(),
-      loadSupabaseStudentJournalNotes(),
-    ]);
-    setAttendances(attendanceRows);
-    setStudentJournals(noteRows);
-    saveLocal('attendances', attendanceRows);
-    saveLocal('student_journals', noteRows);
+    await saveAttendanceBatch(record, onProgress);
+
+    // Perbarui hanya presensi yang baru disimpan, tanpa memuat ulang semuanya.
+    setAttendances((previous) => {
+      const next = [record, ...previous.filter((item) => !(
+        item.date === record.date &&
+        item.subject === record.subject &&
+        getClassLevel(item.className) === getClassLevel(record.className)
+      ))];
+      saveLocal('attendances', next);
+      return next;
+    });
+
+    // Catatan siswa dimuat di belakang layar agar guru tidak menunggu.
+    void loadSupabaseStudentJournalNotes().then((noteRows) => {
+      setStudentJournals(noteRows);
+      saveLocal('student_journals', noteRows);
+    }).catch((error) => console.warn('Gagal memuat ulang catatan siswa:', error));
+
     onProgress?.(100);
   };
 
