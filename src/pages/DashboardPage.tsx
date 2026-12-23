@@ -7,23 +7,15 @@ import { supabase } from '../lib/supabase';
 import {
   AbsensiRow,
   loadAbsensiRows,
-  localDateString,
   rowsFromAttendanceRecords,
   studentStatusFromDb,
-  summarizeDay,
   summarizeStudentDays,
 } from '../lib/attendanceSummary';
 import { HomeTopBar } from '../components/layout/HomeTopBar';
+import { HomeAttendancePanel } from '../components/dashboard/HomeAttendancePanel';
 import type { BehaviorRecord, Student, StudentJournalEntry } from '../types';
 
 type PrayerLevel = 'Lancar' | 'Cukup Lancar' | 'Perlu Bimbingan';
-
-const attendanceColors: Record<string, string> = {
-  Hadir: '#0B8F4D',
-  Izin: '#E9A23B',
-  Sakit: '#3985D6',
-  Alpa: '#E05252',
-};
 
 const prayerColors: Record<PrayerLevel, string> = {
   Lancar: '#0B8F4D',
@@ -38,10 +30,8 @@ function demoPrayerLevel(studentId: string): PrayerLevel {
 
 export const DashboardPage: React.FC<{ onNavigate: (tab: NavTab) => void; onOpenMore: () => void; onOpenStudentProfile: (studentId: string) => void }> = ({ onNavigate, onOpenMore, onOpenStudentProfile }) => {
   const { students: localStudents, attendances: localAttendances, behaviors: localBehaviors, studentJournals: localStudentJournals, settings } = useData();
-  const [showAbsent, setShowAbsent] = useState(false);
   const [supabaseDashboard, setSupabaseDashboard] = useState<{
     students: Student[];
-    todayRows: AbsensiRow[];
     semesterRows: AbsensiRow[];
     behaviors: BehaviorRecord[];
     studentJournals: StudentJournalEntry[];
@@ -51,12 +41,9 @@ export const DashboardPage: React.FC<{ onNavigate: (tab: NavTab) => void; onOpen
     let active = true;
     const loadDashboardData = async () => {
       // Presensi diambil dengan filter di server + paginasi (tidak lagi seluruh riwayat, tidak terpotong 1000 baris).
-      const attendancePromise = Promise.all([
-        loadAbsensiRows({ date: localDateString() }),
-        loadAbsensiRows({ academicYear: settings.activeAcademicYear, semester: settings.activeSemester }),
-      ]).then(([today, semester]) => ({ today, semester, error: '' }))
+      const attendancePromise = loadAbsensiRows({ academicYear: settings.activeAcademicYear, semester: settings.activeSemester })
+        .then((semester) => ({ semester, error: '' }))
         .catch((error: unknown) => ({
-          today: [] as AbsensiRow[],
           semester: [] as AbsensiRow[],
           error: error instanceof Error ? error.message : String(error),
         }));
@@ -118,7 +105,6 @@ export const DashboardPage: React.FC<{ onNavigate: (tab: NavTab) => void; onOpen
 
       setSupabaseDashboard({
         students: currentStudents,
-        todayRows: attendanceRes.today,
         semesterRows: attendanceRes.semester,
         behaviors: currentBehaviors,
         studentJournals: currentStudentJournals,
@@ -131,42 +117,15 @@ export const DashboardPage: React.FC<{ onNavigate: (tab: NavTab) => void; onOpen
   const students = supabaseDashboard?.students ?? localStudents;
   const behaviors = supabaseDashboard?.behaviors ?? localBehaviors;
   const studentJournals = supabaseDashboard?.studentJournals ?? localStudentJournals;
-  const today = localDateString();
   const activeStudents = students.filter(student => student.status === 'Aktif');
   const rosterIds = useMemo(() => new Set(activeStudents.map(student => student.id)), [students]);
 
-  // Sumber presensi: Supabase; jika gagal dibaca, pakai cache lokal.
-  const attendanceSource = useMemo(() => {
-    if (supabaseDashboard) return { today: supabaseDashboard.todayRows, semester: supabaseDashboard.semesterRows };
-    const rows = rowsFromAttendanceRecords(localAttendances);
-    return {
-      today: rows.filter(row => row.date === today),
-      semester: rows.filter(row => row.academicYear === settings.activeAcademicYear && row.semester === settings.activeSemester),
-    };
-  }, [supabaseDashboard, localAttendances, today, settings.activeAcademicYear, settings.activeSemester]);
-
-  // Satu siswa = satu status final hari ini, diambil dari presensi terbaru di antara semua mapel.
-  const daySummary = useMemo(
-    () => summarizeDay(attendanceSource.today, today, rosterIds),
-    [attendanceSource, today, rosterIds]
-  );
-  const attendanceTotals = daySummary.totals;
-  const attendanceTotal = daySummary.attended;
-  const attendanceGradient = attendanceTotal
-    ? (() => {
-        let start = 0;
-        return Object.entries(attendanceTotals).map(([status, count]) => {
-          const from = start;
-          start += count / attendanceTotal * 100;
-          return `${attendanceColors[status]} ${from}% ${start}%`;
-        }).join(', ');
-      })()
-    : '#E8EEF0 0% 100%';
-  const absentStudents = Array.from(daySummary.statusByStudent.entries())
-    .filter(([, status]) => status !== 'Hadir')
-    .map(([studentId, status]) => ({ student: activeStudents.find(item => item.id === studentId), status: String(status) }))
-    .filter((item): item is { student: Student; status: string } => Boolean(item.student))
-    .sort((a, b) => a.student.name.localeCompare(b.student.name));
+  // Sumber presensi untuk peringatan: Supabase; jika gagal dibaca, pakai cache lokal.
+  const semesterAttendance = useMemo(() => {
+    if (supabaseDashboard) return supabaseDashboard.semesterRows;
+    return rowsFromAttendanceRecords(localAttendances)
+      .filter(row => row.academicYear === settings.activeAcademicYear && row.semester === settings.activeSemester);
+  }, [supabaseDashboard, localAttendances, settings.activeAcademicYear, settings.activeSemester]);
 
   const prayerStats = useMemo(() => {
     const levels: PrayerLevel[] = ['Lancar', 'Cukup Lancar', 'Perlu Bimbingan'];
@@ -198,7 +157,7 @@ export const DashboardPage: React.FC<{ onNavigate: (tab: NavTab) => void; onOpen
 
   // Peringatan kehadiran dihitung per HARI (status final harian), minimal 5 hari tercatat.
   const attendanceWarnings = useMemo(() => {
-    const perStudent = summarizeStudentDays(attendanceSource.semester.filter(row => rosterIds.has(row.studentId)));
+    const perStudent = summarizeStudentDays(semesterAttendance.filter(row => rosterIds.has(row.studentId)));
     return activeStudents.map(student => {
       const totals = perStudent.get(student.id);
       if (!totals || totals.days < 5) return null;
@@ -206,7 +165,7 @@ export const DashboardPage: React.FC<{ onNavigate: (tab: NavTab) => void; onOpen
       return rate <= 75 ? { student, rate, sessions: totals.days } : null;
     }).filter((item): item is { student: typeof activeStudents[number]; rate: number; sessions: number } => item !== null)
       .sort((a, b) => a.rate - b.rate);
-  }, [attendanceSource, rosterIds, students]);
+  }, [semesterAttendance, rosterIds, students]);
 
   const frequentCases = useMemo(() => {
     const counts = new Map<string, { studentName: string; className: string; count: number; latest: string }>();
@@ -253,41 +212,9 @@ export const DashboardPage: React.FC<{ onNavigate: (tab: NavTab) => void; onOpen
       </section>
 
 <main className="mx-auto max-w-[1240px] space-y-5 px-4 pt-3 pb-24 md:px-8 md:pb-8">
-        
-        <div className="grid grid-cols-1 items-stretch gap-4 md:grid-cols-2 xl:grid-cols-3">
-          <section className="overflow-hidden rounded-[24px] border border-[#D5EADB] bg-white shadow-sm">
-            <div className="bg-[#E3F7EC] px-5 py-4">
-              <h2 className="text-base font-extrabold text-[#076B3A]">Presensi Siswa Hari Ini</h2>
-              <p className="mt-1 text-xs text-slate-500">{new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p>
-            </div>
-            <div className="p-5">
-              <div className="flex items-center gap-5">
-                <div className="relative h-32 w-32 shrink-0 rounded-full sm:h-36 sm:w-36" style={{ background: `conic-gradient(${attendanceGradient})` }}>
-                  <div className="absolute inset-5 flex flex-col items-center justify-center rounded-full bg-white">
-                    <span className="text-3xl font-black text-slate-800">{attendanceTotal ? Math.round(attendanceTotals.Hadir / attendanceTotal * 100) : 0}%</span>
-                    <span className="text-[10px] font-semibold text-slate-500">Hadir</span>
-                  </div>
-                </div>
-                <div className="min-w-0 flex-1 space-y-2">
-                  {Object.entries(attendanceTotals).map(([status, count]) => (
-                    <div key={status} className="flex items-center justify-between gap-2 text-xs">
-                      <span className="flex items-center gap-2 font-semibold text-slate-600"><span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: attendanceColors[status] }} />{status}</span>
-                      <span className="font-extrabold text-slate-800">{count}</span>
-                    </div>
-                  ))}
-                  <div className="flex items-center justify-between gap-2 border-t border-slate-100 pt-2 text-xs">
-                    <span className="flex items-center gap-2 font-semibold text-slate-500"><span className="h-2.5 w-2.5 rounded-full bg-slate-300" />Belum diabsen</span>
-                    <span className="font-extrabold text-slate-800">{daySummary.notYet}</span>
-                  </div>
-                </div>
-              </div>
-              <p className="mt-4 text-xs text-slate-500">{attendanceTotal ? `${attendanceTotal} dari ${rosterIds.size} siswa aktif sudah tercatat hari ini (status terbaru dari semua mapel; satu siswa dihitung satu kali).` : 'Belum ada presensi yang disimpan untuk hari ini.'}</p>
-              <button type="button" onClick={() => setShowAbsent(value => !value)} className="mt-4 w-full rounded-xl border border-[#CDE8D7] bg-[#F5FBF7] px-3 py-2.5 text-xs font-bold text-[#087F49] hover:bg-[#E3F7EC]">{showAbsent ? 'Tutup daftar siswa' : 'Lihat siswa tidak hadir'} ({absentStudents.length})</button>
-              {showAbsent && <div className="mt-3 max-h-48 space-y-2 overflow-y-auto rounded-xl bg-slate-50 p-3">{absentStudents.length ? absentStudents.map(item => <div key={item.student.id} className="flex items-center justify-between gap-2 text-xs"><span className="min-w-0 truncate font-semibold text-slate-700">{item.student.name}<span className="ml-1 font-normal text-slate-400">{item.student.className}</span></span><span className="shrink-0 font-bold" style={{ color: attendanceColors[item.status] }}>{item.status}</span></div>) : <p className="text-center text-xs text-slate-500">Belum ada siswa tidak hadir tercatat.</p>}</div>}
-              <button type="button" onClick={() => onNavigate('attendance')} className="mt-3 text-xs font-bold text-[#087F49] hover:underline">Buka presensi lengkap →</button>
-            </div>
-          </section>
+        <HomeAttendancePanel academicYear={settings.activeAcademicYear} semester={settings.activeSemester} />
 
+        <div className="grid grid-cols-1 items-stretch gap-4 md:grid-cols-2">
           <section className="overflow-hidden rounded-[24px] border border-[#D5EADB] bg-white shadow-sm">
             <div className="flex items-start justify-between gap-2 bg-[#F1F7FF] px-5 py-4">
               <div><h2 className="text-base font-extrabold text-slate-800">Islamic Life Skill Siswa</h2><p className="mt-1 text-xs text-slate-500">Kemampuan membaca bacaan sholat</p></div>
