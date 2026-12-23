@@ -546,7 +546,7 @@ export async function loadSupabaseAttendances(): Promise<AttendanceRecord[]> {
   for (const row of (data || []) as DbRow[]) {
     const className = asText(row.siswa?.kelas?.nama);
     const subject = asText(row.mapel?.nama);
-    const key = [row.tanggal, className, subject, row.tahun_ajaran, row.semester, row.pencatat_id].join('|');
+    const key = [row.tanggal, className, subject, row.tahun_ajaran, row.semester].join('|');
     let group = groups.get(key);
     if (!group) {
       group = {
@@ -563,6 +563,12 @@ export async function loadSupabaseAttendances(): Promise<AttendanceRecord[]> {
         updatedAt: asText(row.updated_at),
       };
       groups.set(key, group);
+    }
+    const rowUpdatedAt = asText(row.updated_at);
+    if (Date.parse(rowUpdatedAt) > Date.parse(group.updatedAt)) {
+      group.updatedAt = rowUpdatedAt;
+      group.recordedBy = asText(row.pencatat_id);
+      group.recordedByName = asText(row.nama_pencatat);
     }
     const status = asText(row.status).toLowerCase();
     group.records[String(row.siswa_id)] =

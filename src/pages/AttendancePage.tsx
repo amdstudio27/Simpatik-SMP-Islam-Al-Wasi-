@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { MoreVertical, Pencil, Trash2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useData } from '../context/DataContext';
 import { getClassLevel } from '../lib/classes';
@@ -7,7 +8,7 @@ import { AttendanceRecord, AttendanceStatus } from '../types';
 
 export const AttendancePage: React.FC<{ onDirtyChange?: (dirty: boolean) => void; recapRequest?: number }> = ({ onDirtyChange, recapRequest = 0 }) => {
   const { currentUser, canInputAttendance } = useAuth();
-  const { students, classes, subjects, attendances, saveAttendance, settings } = useData();
+  const { students, classes, subjects, attendances, saveAttendance, deleteAttendance, settings } = useData();
 
   const [selectedClass, setSelectedClass] = useState<string>('');
   // Tanggal lokal perangkat, bukan UTC (toISOString salah hari sebelum 08.00 WITA).
@@ -20,6 +21,9 @@ export const AttendancePage: React.FC<{ onDirtyChange?: (dirty: boolean) => void
   const [isSaving, setIsSaving] = useState(false);
   const [saveProgress, setSaveProgress] = useState(1);
   const [saveError, setSaveError] = useState('');
+  const [editingRecordId, setEditingRecordId] = useState<string | null>(null);
+  const [openHistoryMenuId, setOpenHistoryMenuId] = useState<string | null>(null);
+  const [historyError, setHistoryError] = useState('');
 
   // Filter students for selected class
   const allClassStudents = useMemo(
@@ -39,9 +43,17 @@ export const AttendancePage: React.FC<{ onDirtyChange?: (dirty: boolean) => void
   React.useEffect(() => { setShowTahfiz(false); }, [selectedClass]);
 
   const hasCompleteSelection = Boolean(selectedClass && selectedDate && selectedSubject);
-  const existingRecord = hasCompleteSelection ? attendances.find(
-    (a) => getClassLevel(a.className) === getClassLevel(selectedClass) && a.date === selectedDate && a.subject === selectedSubject
-  ) : undefined;
+  const existingRecord = hasCompleteSelection
+    ? editingRecordId
+      ? attendances.find((record) => record.id === editingRecordId)
+      : attendances.find((record) =>
+          getClassLevel(record.className) === getClassLevel(selectedClass) &&
+          record.date === selectedDate &&
+          record.subject === selectedSubject &&
+          record.academicYear === settings.activeAcademicYear &&
+          record.semester === settings.activeSemester
+        )
+    : undefined;
 
   // Attendance state in local draft
   const [currentStatuses, setCurrentStatuses] = useState<Record<string, AttendanceStatus>>({});
@@ -134,6 +146,7 @@ export const AttendancePage: React.FC<{ onDirtyChange?: (dirty: boolean) => void
       await saveAttendance(newRecord, (progress) => setSaveProgress(Math.max(1, Math.min(100, progress))));
       setHasUnsavedChanges(false);
       onDirtyChange?.(false);
+      setEditingRecordId(null);
       setSavedSuccess(true);
       setTimeout(() => setSavedSuccess(false), 3000);
       setSaveProgress(100);
@@ -156,40 +169,30 @@ export const AttendancePage: React.FC<{ onDirtyChange?: (dirty: boolean) => void
     [attendances, settings.activeAcademicYear, settings.activeSemester, selectedClass]
   );
 
-  // Print function
-  const handlePrint = () => {
-    window.print();
+  const handleEditHistory = (record: AttendanceRecord) => {
+    if (hasUnsavedChanges && !window.confirm('Perubahan presensi yang belum disimpan akan dibatalkan. Lanjutkan edit riwayat?')) return;
+    setEditingRecordId(record.id);
+    setSelectedClass(record.className);
+    setSelectedDate(record.date);
+    setSelectedSubject(record.subject || '');
+    setOpenHistoryMenuId(null);
+    setHistoryError('');
+    setActiveTab('buat');
+    setHasUnsavedChanges(false);
+    onDirtyChange?.(false);
   };
 
-  // Export CSV
-  const handleExportCSV = () => {
-    const headers = ['No', 'NIS', 'Nama Siswa', 'Kelas', 'Status', 'Catatan'];
-    const rows = allClassStudents.map((s, idx) => [
-      idx + 1,
-      s.nis,
-      `"${s.name}"`,
-      s.className,
-      currentStatuses[s.id] || 'Hadir',
-      `"${notes[s.id] || '-'}"`,
-    ]);
-
-    const csvContent =
-      'data:text/csv;charset=utf-8,' +
-      [`Absensi Kelas ${selectedClass} - Tanggal ${selectedDate}`]
-        .concat([headers.join(',')])
-        .concat(rows.map((e) => e.join(',')))
-        .join('\n');
-
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement('a');
-    link.setAttribute('href', encodedUri);
-    link.setAttribute(
-      'download',
-      `Absensi_${selectedClass}_${selectedDate}.csv`
-    );
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+  const handleDeleteHistory = async (record: AttendanceRecord) => {
+    const confirmed = window.confirm(`Hapus presensi Kelas ${record.className}, ${record.subject || 'tanpa mapel'}, tanggal ${record.date}? Hanya presensi ini yang dihapus.`);
+    if (!confirmed) return;
+    setHistoryError('');
+    setOpenHistoryMenuId(null);
+    try {
+      await deleteAttendance(record);
+      if (editingRecordId === record.id) setEditingRecordId(null);
+    } catch (error) {
+      setHistoryError(error instanceof Error ? error.message : 'Presensi gagal dihapus.');
+    }
   };
 
   return (
@@ -218,77 +221,39 @@ export const AttendancePage: React.FC<{ onDirtyChange?: (dirty: boolean) => void
       </nav>
 
       {activeTab !== 'riwayat' && (
-      <div className="p-4 md:p-5 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="text-sm font-bold text-slate-800">{activeTab === 'buat' ? 'Input Presensi' : 'Rekap Kehadiran'}</div>
-
-          <div className="flex items-center gap-2">
-            <button
-              onClick={handleExportCSV}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors"
-              title="Ekspor Data ke File CSV/Excel"
-            >
-              
-              <span className="hidden sm:inline">Ekspor Excel</span>
-            </button>
-            <button
-              onClick={handlePrint}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors"
-              title="Cetak Presensi Resmi"
-            >
-              
-              <span className="hidden sm:inline">Cetak</span>
-            </button>
+      <div className="p-4 md:p-5 rounded-2xl bg-white border border-slate-200 shadow-xs">
+        {activeTab === 'buat' ? (
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+            <div>
+              <label className="block text-slate-500 font-semibold mb-1">Pilih Kelas</label>
+              <select value={selectedClass} onChange={(e) => { setEditingRecordId(null); setSelectedClass(e.target.value); }} className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 font-medium focus:outline-none focus:border-[#076B3A]">
+                <option value="">Pilih kelas</option>
+                {classes.map((cls) => <option key={cls} value={cls}>Kelas {cls}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className="block text-slate-500 font-semibold mb-1">Tanggal Presensi</label>
+              <input type="date" value={selectedDate} onChange={(e) => { setEditingRecordId(null); setSelectedDate(e.target.value); }} className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 font-medium focus:outline-none focus:border-[#076B3A]" />
+            </div>
+            <div>
+              <label className="block text-slate-500 font-semibold mb-1">Mata Pelajaran</label>
+              <select value={selectedSubject} onChange={(e) => { setEditingRecordId(null); setSelectedSubject(e.target.value); }} className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 font-medium focus:outline-none focus:border-[#076B3A]">
+                <option value="">Pilih mata pelajaran</option>
+                {subjects.map((subject, index) => <option key={subject} value={subject}>{index + 1}. {subject}</option>)}
+              </select>
+              <p className="mt-1 text-[10px] text-slate-400">{settings.activeAcademicYear} · Semester {settings.activeSemester}</p>
+            </div>
           </div>
-        </div>
-
-        {/* Filter Controls: Kelas, Tanggal, Tahun Ajaran */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-slate-100 text-xs">
-          <div>
-            <label className="block text-slate-500 font-semibold mb-1">
-              Pilih Kelas
-            </label>
-            <select
-              value={selectedClass}
-              onChange={(e) => setSelectedClass(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 font-medium focus:outline-none focus:border-[#076B3A]"
-            >
+        ) : (
+          <div className="max-w-xs text-xs">
+            <label className="block text-slate-500 font-semibold mb-1">Pilih Kelas</label>
+            <select value={selectedClass} onChange={(e) => setSelectedClass(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 font-medium focus:outline-none focus:border-[#076B3A]">
               <option value="">Pilih kelas</option>
-              {classes.map((cls) => (
-                <option key={cls} value={cls}>
-                  Kelas {cls}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label className="block text-slate-500 font-semibold mb-1">
-              Tanggal Presensi
-            </label>
-            <input
-              type="date"
-              value={selectedDate}
-              onChange={(e) => setSelectedDate(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 font-medium focus:outline-none focus:border-[#076B3A]"
-            />
-          </div>
-
-          <div>
-            <label className="block text-slate-500 font-semibold mb-1">
-              Mata Pelajaran
-            </label>
-            <select
-              value={selectedSubject}
-              onChange={(e) => setSelectedSubject(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 font-medium focus:outline-none focus:border-[#076B3A]"
-            >
-              <option value="">Pilih mata pelajaran</option>
-              {subjects.map((subject, index) => <option key={subject} value={subject}>{index + 1}. {subject}</option>)}
+              {classes.map((cls) => <option key={cls} value={cls}>Kelas {cls}</option>)}
             </select>
             <p className="mt-1 text-[10px] text-slate-400">{settings.activeAcademicYear} · Semester {settings.activeSemester}</p>
           </div>
-        </div>
+        )}
       </div>
       )}
 
@@ -302,25 +267,10 @@ export const AttendancePage: React.FC<{ onDirtyChange?: (dirty: boolean) => void
       {activeTab === 'buat' ? (
         /* TAB 1: INPUT PRESENSI */
         <div className="rounded-2xl bg-white border border-slate-200 shadow-xs overflow-hidden">
-          {/* Header Bar within Table */}
-          <div className="p-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50/50">
-            <div>
-              <h3 className="text-sm font-bold text-slate-900">
-                Presensi Kelas {selectedClass}
-              </h3>
-
-            </div>
-
-            <div className="flex items-center gap-2">
-              <button
-                onClick={handleSetAllPresent}
-                className="px-3 py-1.5 text-xs font-semibold text-[#076B3A] bg-[#E3F7EC] hover:bg-[#E3F7EC] border border-[#B7E8CD] rounded-lg transition-colors"
-                title="Tandai semua siswa hadir"
-              >
-                ✓ Setel Semua Hadir
-              </button>
-
-            </div>
+          <div className="flex justify-end border-b border-slate-200 bg-slate-50/50 p-3">
+            <button type="button" onClick={handleSetAllPresent} disabled={!hasCompleteSelection || allClassStudents.length === 0} className="px-3 py-1.5 text-xs font-semibold text-[#076B3A] bg-[#E3F7EC] border border-[#B7E8CD] rounded-lg transition-colors disabled:opacity-50">
+              ✓ Setel Semua Hadir
+            </button>
           </div>
 
           {savedSuccess && (
@@ -547,25 +497,24 @@ export const AttendancePage: React.FC<{ onDirtyChange?: (dirty: boolean) => void
           )}
         </div>
       ) : activeTab === 'rekap' ? (
-        hasCompleteSelection ? (
+        selectedClass ? (
           <AttendanceRecap
             classLabel={selectedClass}
             students={allClassStudents}
-            subject={selectedSubject}
             settings={settings}
             refreshKey={attendances}
           />
         ) : (
           <div className="rounded-2xl border border-slate-200 bg-white px-4 py-10 text-center text-sm text-slate-500">
-            Pilih kelas, tanggal, dan mata pelajaran untuk melihat rekap kehadiran.
+            Pilih kelas untuk melihat rekap.
           </div>
         )
       ) : (
         <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
-          <div className="border-b border-slate-100 px-4 py-4">
-            <h3 className="text-sm font-bold text-slate-900">Riwayat Presensi</h3>
-            <p className="mt-1 text-xs text-slate-500">{settings.activeAcademicYear} · Semester {settings.activeSemester}{selectedClass ? ` · Kelas ${selectedClass}` : ' · Semua kelas'}</p>
+          <div className="border-b border-slate-100 px-4 py-3">
+            <p className="text-xs text-slate-500">{settings.activeAcademicYear} · Semester {settings.activeSemester}{selectedClass ? ` · Kelas ${selectedClass}` : ' · Semua kelas'}</p>
           </div>
+          {historyError && <p role="alert" className="mx-4 mt-3 rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-700">{historyError}</p>}
           {attendanceHistory.length === 0 ? (
             <div className="px-4 py-12 text-center">
               <p className="text-sm font-semibold text-slate-700">Belum ada riwayat presensi</p>
@@ -585,15 +534,24 @@ export const AttendancePage: React.FC<{ onDirtyChange?: (dirty: boolean) => void
                   day: 'numeric', month: 'long', year: 'numeric',
                 }).format(new Date(`${record.date}T00:00:00`));
                 return (
-                  <article key={record.id} className="space-y-3 px-4 py-4">
-                    <div className="flex flex-wrap items-start justify-between gap-2">
-                      <div>
+                  <article key={record.id} className="relative space-y-3 px-4 py-4">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
                         <h4 className="text-sm font-bold text-slate-900">Kelas {record.className}</h4>
-                        <p className="mt-0.5 text-xs text-slate-500">{record.subject || 'Mata pelajaran tidak dicantumkan'} · {dateLabel}</p>
+                        <p className="mt-0.5 text-xs text-slate-600">{record.subject || 'Mata pelajaran tidak dicantumkan'}</p>
+                        <p className="mt-0.5 text-[11px] text-slate-400">{dateLabel}</p>
                       </div>
-                      <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-semibold text-slate-600">
-                        {Object.keys(record.records || {}).length} siswa
-                      </span>
+                      <div className="relative shrink-0">
+                        <button type="button" aria-label={`Menu presensi kelas ${record.className}`} aria-expanded={openHistoryMenuId === record.id} onClick={() => setOpenHistoryMenuId((current) => current === record.id ? null : record.id)} className="rounded-lg p-2 text-slate-500 hover:bg-slate-100">
+                          <MoreVertical size={18} />
+                        </button>
+                        {openHistoryMenuId === record.id && (
+                          <div className="absolute right-0 top-full z-30 mt-1 w-36 overflow-hidden rounded-xl border border-slate-200 bg-white py-1 shadow-lg">
+                            <button type="button" onClick={() => handleEditHistory(record)} className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-50"><Pencil size={14} /> Edit</button>
+                            <button type="button" onClick={() => void handleDeleteHistory(record)} className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-medium text-rose-600 hover:bg-rose-50"><Trash2 size={14} /> Hapus</button>
+                          </div>
+                        )}
+                      </div>
                     </div>
                     <div className="flex flex-wrap gap-2">
                       <span className="rounded-lg bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-700">Hadir {totals.Hadir || 0}</span>
@@ -610,7 +568,7 @@ export const AttendancePage: React.FC<{ onDirtyChange?: (dirty: boolean) => void
         </section>
       )}
       {canInputAttendance && activeTab === 'buat' && hasCompleteSelection && allClassStudents.length > 0 && (
-        <button type="button" onClick={handleSave} disabled={isSaving} className="fixed bottom-24 right-4 z-40 inline-flex items-center justify-center rounded-full bg-[#076B3A] px-5 py-3.5 text-sm font-extrabold text-white shadow-[0_10px_28px_rgba(7,107,58,0.32)] transition hover:bg-[#05552E] active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 sm:bottom-6 sm:right-6">Simpan Absensi</button>
+        <button type="button" onClick={handleSave} disabled={isSaving} className="w-full inline-flex items-center justify-center rounded-xl bg-[#076B3A] px-5 py-3.5 text-sm font-extrabold text-white shadow-sm transition hover:bg-[#05552E] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50">Simpan Absensi</button>
       )}
       {isSaving && (
         <div className="fixed inset-0 z-[200] flex items-center justify-center bg-slate-900/45 p-4" role="dialog" aria-modal="true" aria-labelledby="attendance-save-title">

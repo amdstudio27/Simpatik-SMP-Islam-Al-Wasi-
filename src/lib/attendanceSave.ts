@@ -72,3 +72,18 @@ export async function saveAttendanceBatch(record: AttendanceRecord, onProgress?:
   }
   onProgress?.(95);
 }
+
+/** Hapus hanya baris siswa yang tercatat pada satu kelompok kelas/tanggal/mapel. */
+export async function deleteAttendanceBatch(record: AttendanceRecord): Promise<void> {
+  const subjectId = await resolveSubjectId(record.subject);
+  const studentIds = Object.keys(record.records || {}).map(studentNumericId);
+  if (!studentIds.length) return;
+
+  let query = supabase.from(SIMPATIK_TABLES.attendance)
+    .delete()
+    .eq('tanggal', record.date)
+    .in('siswa_id', studentIds);
+  query = subjectId === null ? query.is('mapel_id', null) : query.eq('mapel_id', subjectId);
+  const { error } = await query;
+  if (error) throw error;
+}

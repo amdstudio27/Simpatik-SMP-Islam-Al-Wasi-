@@ -11,23 +11,20 @@ import {
 interface AttendanceRecapProps {
   classLabel: string;
   students: Student[];
-  subject: string;
   settings: SchoolSetting;
-  /** Berubah setiap kali presensi disimpan, supaya rekap dimuat ulang. */
   refreshKey: unknown;
 }
 
-type RecapMode = 'mapel' | 'harian';
+type RecapMode = 'harian' | 'mapel';
+const MONTHS = [
+  'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+  'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
+];
+const STATUS_HEADERS: AttendanceStatus[] = ['Hadir', 'Sakit', 'Izin', 'Alpa'];
 
-const percentBadge = (pct: number | null) => {
-  if (pct === null) return { label: '-', className: 'bg-slate-100 text-slate-500' };
-  if (pct >= 90) return { label: 'Sangat Baik', className: 'bg-[#E3F7EC] text-[#076B3A]' };
-  if (pct >= 75) return { label: 'Cukup', className: 'bg-amber-100 text-amber-800' };
-  return { label: 'Perlu Perhatian', className: 'bg-rose-100 text-rose-800' };
-};
-
-export const AttendanceRecap: React.FC<AttendanceRecapProps> = ({ classLabel, students, subject, settings, refreshKey }) => {
+export const AttendanceRecap: React.FC<AttendanceRecapProps> = ({ classLabel, students, settings, refreshKey }) => {
   const [mode, setMode] = useState<RecapMode>('harian');
+  const [selectedMonths, setSelectedMonths] = useState<number[]>([new Date().getMonth() + 1]);
   const [rows, setRows] = useState<AbsensiRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -48,100 +45,127 @@ export const AttendanceRecap: React.FC<AttendanceRecapProps> = ({ classLabel, st
     [students]
   );
   const rosterIds = useMemo(() => new Set(students.map((student) => student.id)), [students]);
-  const classRows = useMemo(() => rows.filter((row) => rosterIds.has(row.studentId)), [rows, rosterIds]);
+  const selectedRows = useMemo(() => rows.filter((row) =>
+    rosterIds.has(row.studentId) && selectedMonths.includes(Number(row.date.slice(5, 7)))
+  ), [rows, rosterIds, selectedMonths]);
 
-  // Rekap per mapel: setiap baris mapel terpilih = satu pertemuan.
-  const subjectRecap = useMemo(() => {
-    const totals = new Map<string, StatusTotals>();
-    const meetingDates = new Set<string>();
-    for (const row of classRows) {
-      if (row.subject !== subject) continue;
-      meetingDates.add(row.date);
-      const current = totals.get(row.studentId) || emptyTotals();
-      current[row.status]++;
-      totals.set(row.studentId, current);
+  const dailyTotals = useMemo(() => summarizeStudentDays(selectedRows), [selectedRows]);
+  const dailyDays = useMemo(() => new Set(selectedRows.map((row) => row.date)).size, [selectedRows]);
+
+  const subjectTotals = useMemo(() => {
+    const grouped = new Map<string, Map<string, StatusTotals>>();
+    for (const row of selectedRows) {
+      const subject = row.subject || 'Mapel tidak diketahui';
+      let byStudent = grouped.get(subject);
+      if (!byStudent) {
+        byStudent = new Map<string, StatusTotals>();
+        grouped.set(subject, byStudent);
+      }
+      const totals = byStudent.get(row.studentId) || emptyTotals();
+      totals[row.status]++;
+      byStudent.set(row.studentId, totals);
     }
-    return { totals, meetings: meetingDates.size };
-  }, [classRows, subject]);
+    return [...grouped.entries()].sort(([a], [b]) => a.localeCompare(b, 'id'));
+  }, [selectedRows]);
 
-  // Rekap harian: satu hari = satu status final per siswa (presensi terbaru semua mapel).
-  const dailyRecap = useMemo(() => summarizeStudentDays(classRows), [classRows]);
-  const schoolDays = useMemo(() => new Set(classRows.map((row) => row.date)).size, [classRows]);
+  const toggleMonth = (month: number) => {
+    setSelectedMonths((current) =>
+      current.includes(month) ? current.filter((item) => item !== month) : [...current, month].sort((a, b) => a - b)
+    );
+  };
 
-  const renderRows = (getTotals: (studentId: string) => (StatusTotals & { days?: number }) | undefined, showDays: boolean) =>
-    sortedStudents.map((student, idx) => {
-      const totals = getTotals(student.id) || emptyTotals();
-      const total = totals.Hadir + totals.Sakit + totals.Izin + totals.Alpa;
-      const pct = total > 0 ? Math.round((totals.Hadir / total) * 100) : null;
-      const badge = percentBadge(pct);
-      return (
-        <tr key={student.id} className="hover:bg-slate-50">
-          <td className="py-2.5 px-3 text-center text-slate-400">{idx + 1}</td>
-          <td className="py-2.5 px-3 font-semibold text-slate-900">{student.name}</td>
-          <td className="py-2.5 px-3 text-center text-[#0B8F4D] font-medium">{totals.Hadir}</td>
-          <td className="py-2.5 px-3 text-center text-blue-700 font-medium">{totals.Sakit}</td>
-          <td className="py-2.5 px-3 text-center text-amber-700 font-medium">{totals.Izin}</td>
-          <td className="py-2.5 px-3 text-center text-rose-700 font-medium">{totals.Alpa}</td>
-          {showDays && <td className="py-2.5 px-3 text-center text-slate-600">{total}</td>}
-          <td className="py-2.5 px-3 text-center font-bold text-slate-800">{pct === null ? '-' : pct + '%'}</td>
-          <td className="py-2.5 px-3 text-center">
-            <span className={'inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold ' + badge.className}>{badge.label}</span>
-          </td>
-        </tr>
-      );
-    });
+  const handlePrint = () => {
+    if (selectedMonths.length) window.print();
+  };
 
-  const tabClass = (value: RecapMode) =>
-    'px-3 py-1.5 text-xs font-bold rounded-lg transition-colors ' +
-    (mode === value ? 'bg-[#076B3A] text-white shadow-xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200');
-
-  const headers = ['Hadir', 'Sakit', 'Izin', 'Alpa'] as AttendanceStatus[];
+  const monthLabel = selectedMonths.map((month) => MONTHS[month - 1]).join(', ');
 
   return (
-    <div className="rounded-2xl bg-white border border-slate-200 shadow-xs p-5 space-y-4">
-      <div className="flex flex-col gap-3 pb-3 border-b border-slate-100 sm:flex-row sm:items-center sm:justify-between">
+    <section className="space-y-4">
+      <style>{`
+        @media print {
+          body * { visibility: hidden !important; }
+          .attendance-recap-print, .attendance-recap-print * { visibility: visible !important; }
+          .attendance-recap-print { position: absolute !important; inset: 0 auto auto 0 !important; width: 100% !important; border: 0 !important; box-shadow: none !important; }
+          .attendance-recap-controls { display: none !important; }
+          .attendance-recap-print table { font-size: 10pt !important; }
+        }
+      `}</style>
+      <div className="attendance-recap-controls rounded-2xl border border-slate-200 bg-white p-4 shadow-xs space-y-4">
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" onClick={() => setMode('harian')} aria-pressed={mode === 'harian'} className={`rounded-xl px-4 py-2 text-xs font-bold ${mode === 'harian' ? 'bg-[#076B3A] text-white' : 'bg-slate-100 text-slate-600'}`}>Harian</button>
+          <button type="button" onClick={() => setMode('mapel')} aria-pressed={mode === 'mapel'} className={`rounded-xl px-4 py-2 text-xs font-bold ${mode === 'mapel' ? 'bg-[#076B3A] text-white' : 'bg-slate-100 text-slate-600'}`}>Mapel</button>
+          <span className="text-xs text-slate-500">Kelas {classLabel}</span>
+        </div>
         <div>
-          <h3 className="text-sm font-bold text-slate-900">Rekapitulasi Kehadiran Kelas {classLabel}</h3>
-          <p className="mt-0.5 text-[11px] text-slate-500">
-            {settings.activeAcademicYear} · Semester {settings.activeSemester} · Hari efektif: {settings.effectiveDays} hari
-          </p>
+          <p className="mb-2 text-xs font-semibold text-slate-700">Pilih bulan</p>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4">
+            {MONTHS.map((month, index) => {
+              const value = index + 1;
+              return (
+                <label key={value} className="flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs text-slate-700">
+                  <input type="checkbox" checked={selectedMonths.includes(value)} onChange={() => toggleMonth(value)} className="accent-[#076B3A]" />
+                  {month}
+                </label>
+              );
+            })}
+          </div>
         </div>
-        <div className="flex items-center gap-2">
-          <button type="button" onClick={() => setMode('harian')} className={tabClass('harian')}>Kehadiran Harian</button>
-          <button type="button" onClick={() => setMode('mapel')} className={tabClass('mapel')}>Per Mapel</button>
-        </div>
+        <button type="button" onClick={handlePrint} disabled={!selectedMonths.length || loading || Boolean(error)} className="w-full rounded-xl bg-[#076B3A] px-4 py-3 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-50">Cetak Rekap</button>
       </div>
-
-      <p className="rounded-xl bg-slate-50 px-3 py-2 text-[11px] leading-5 text-slate-600">
-        {mode === 'harian'
-          ? 'Satu hari dihitung satu kali per siswa. Jika beberapa guru mengisi presensi pada hari yang sama, status yang dipakai adalah presensi terbaru. ' + schoolDays + ' hari tercatat semester ini.'
-          : 'Rekap mapel ' + subject + ': setiap pertemuan dihitung. ' + subjectRecap.meetings + ' pertemuan tercatat semester ini.'}
-      </p>
 
       {error && <p role="alert" className="rounded-xl bg-rose-50 px-3 py-2 text-xs text-rose-700">{error}</p>}
       {loading && <p className="text-xs text-slate-500">Memuat rekap presensi...</p>}
+      {!selectedMonths.length && <p className="text-xs text-amber-700">Centang minimal satu bulan untuk menampilkan rekap.</p>}
 
-      <div className="overflow-x-auto">
-        <table className="w-full text-left text-xs">
-          <thead className="bg-slate-50 text-slate-500 font-semibold border-b border-slate-200">
-            <tr>
-              <th className="py-2.5 px-3 w-10 text-center">No</th>
-              <th className="py-2.5 px-3">Nama Siswa</th>
-              {headers.map((header) => <th key={header} className="py-2.5 px-3 text-center">{header}</th>)}
-              {mode === 'harian' && <th className="py-2.5 px-3 text-center">Hari</th>}
-              <th className="py-2.5 px-3 text-center font-bold">Persentase</th>
-              <th className="py-2.5 px-3 text-center">Status</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
-            {sortedStudents.length === 0 ? (
-              <tr><td colSpan={9} className="py-8 text-center text-slate-400">Tidak ada data siswa aktif di kelas {classLabel}.</td></tr>
-            ) : mode === 'harian'
-              ? renderRows((id) => dailyRecap.get(id), true)
-              : renderRows((id) => subjectRecap.totals.get(id), false)}
-          </tbody>
-        </table>
+      <div className="attendance-recap-print overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+        <div className="border-b border-slate-100 px-4 py-4">
+          <h3 className="text-sm font-bold text-slate-900">Kelas {classLabel} · Rekap {mode === 'harian' ? 'Harian' : 'Mapel'}</h3>
+          <p className="mt-1 text-[11px] text-slate-500">{settings.activeAcademicYear} · Semester {settings.activeSemester} · {monthLabel || 'Belum ada bulan dipilih'}</p>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs">
+            <thead className="border-b border-slate-200 bg-slate-50 font-semibold text-slate-600">
+              <tr>
+                <th className="px-3 py-2.5 text-center">No</th>
+                {mode === 'mapel' && <th className="px-3 py-2.5">Mapel</th>}
+                <th className="px-3 py-2.5">Nama Siswa</th>
+                {STATUS_HEADERS.map((status) => <th key={status} className="px-3 py-2.5 text-center">{status}</th>)}
+                <th className="px-3 py-2.5 text-center">{mode === 'harian' ? 'Hari' : 'Pertemuan'}</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {mode === 'harian' ? sortedStudents.map((student, index) => {
+                const totals = dailyTotals.get(student.id) || { ...emptyTotals(), days: 0 };
+                return <tr key={student.id}>
+                  <td className="px-3 py-2 text-center text-slate-400">{index + 1}</td>
+                  <td className="px-3 py-2 font-medium text-slate-800">{student.name}</td>
+                  {STATUS_HEADERS.map((status) => <td key={status} className="px-3 py-2 text-center">{totals[status]}</td>)}
+                  <td className="px-3 py-2 text-center font-semibold">{totals.days}</td>
+                </tr>;
+              }) : subjectTotals.flatMap(([subject, byStudent]) => sortedStudents
+                .filter((student) => byStudent.has(student.id))
+                .map((student) => {
+                  const totals = byStudent.get(student.id)!;
+                  const total = STATUS_HEADERS.reduce((sum, status) => sum + totals[status], 0);
+                  return <tr key={subject + '-' + student.id}>
+                    <td className="px-3 py-2 text-center text-slate-400">{sortedStudents.indexOf(student) + 1}</td>
+                    <td className="px-3 py-2 font-medium text-slate-700">{subject}</td>
+                    <td className="px-3 py-2 font-medium text-slate-800">{student.name}</td>
+                    {STATUS_HEADERS.map((status) => <td key={status} className="px-3 py-2 text-center">{totals[status]}</td>)}
+                    <td className="px-3 py-2 text-center font-semibold">{total}</td>
+                  </tr>;
+                }))}
+              {!selectedRows.length && <tr><td colSpan={mode === 'harian' ? 7 : 8} className="px-3 py-8 text-center text-slate-400">Belum ada data presensi pada bulan yang dipilih.</td></tr>}
+            </tbody>
+          </table>
+        </div>
+        <p className="border-t border-slate-100 px-4 py-3 text-[11px] text-slate-500">
+          {mode === 'harian'
+            ? `Rekap harian mengambil satu status terbaru per siswa setiap tanggal. ${dailyDays} hari tercatat pada bulan yang dipilih.`
+            : 'Rekap mapel menghitung setiap baris kehadiran pada mapel masing-masing; perubahan mapel lain tidak mengubah hitungan ini.'}
+        </p>
       </div>
-    </div>
+    </section>
   );
 };

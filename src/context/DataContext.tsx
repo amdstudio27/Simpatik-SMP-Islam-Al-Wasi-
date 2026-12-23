@@ -9,7 +9,7 @@ import { db } from '../firebase/config';
 import { studentNisnHash } from '../lib/studentLookup';
 import { SCHOOL_CLASSES, getClassLevel } from '../lib/classes';
 import { supabase } from '../lib/supabase';
-import { saveAttendanceBatch } from '../lib/attendanceSave';
+import { deleteAttendanceBatch, saveAttendanceBatch } from '../lib/attendanceSave';
 import { loadSupabaseStudents, saveSupabaseStudent, deleteSupabaseStudent, loadSupabaseTeachers, saveSupabaseTeacher, deleteSupabaseTeacher, loadSupabaseMasterLists, addSupabaseMasterItem, deleteSupabaseMasterItem, loadSupabaseSchoolSetting, saveSupabaseSchoolSettingModel, loadSupabaseAttendances, loadSupabaseJournals, saveSupabaseJournal, deleteSupabaseJournal, loadSupabaseStudentJournalNotes, saveSupabaseBehavior, deleteSupabaseBehavior, loadSupabaseBehaviors, saveSupabaseCounseling, deleteSupabaseCounseling, loadSupabaseCounselings, saveSupabaseAssessment, deleteSupabaseAssessment, loadSupabaseAssessments } from '../lib/supabaseDataRepository';
 import { SCHOOL_SUBJECTS } from '../data/subjects';
 import { useAuth } from './AuthContext';
@@ -53,6 +53,7 @@ interface DataContextType {
   settings: SchoolSetting;
   isSyncing: boolean;
   saveAttendance: (record: AttendanceRecord, onProgress?: (progress: number) => void) => Promise<void>;
+  deleteAttendance: (record: AttendanceRecord) => Promise<void>;
   addJournal: (journal: Omit<Journal, 'id' | 'createdAt'>) => Promise<void>;
   updateJournal: (id: string, partial: Partial<Journal>) => Promise<void>;
   deleteJournal: (id: string) => Promise<void>;
@@ -284,6 +285,19 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }).catch((error) => console.warn('Gagal memuat ulang catatan siswa:', error));
 
     onProgress?.(100);
+  };
+
+  const deleteAttendance = async (record: AttendanceRecord) => {
+    await deleteAttendanceBatch(record);
+    setAttendances((previous) => {
+      const next = previous.filter((item) => item.id !== record.id);
+      saveLocal('attendances', next);
+      return next;
+    });
+    void loadSupabaseStudentJournalNotes().then((noteRows) => {
+      setStudentJournals(noteRows);
+      saveLocal('student_journals', noteRows);
+    }).catch((error) => console.warn('Gagal memuat ulang catatan siswa:', error));
   };
 
   // Teacher journals
@@ -547,6 +561,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
         settings,
         isSyncing,
         saveAttendance,
+        deleteAttendance,
         addJournal,
         updateJournal,
         deleteJournal,
