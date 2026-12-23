@@ -130,6 +130,15 @@ export const AttendancePage: React.FC<{ onDirtyChange?: (dirty: boolean) => void
       ? Object.fromEntries(Object.entries(currentStatuses).filter(([studentId]) => Object.prototype.hasOwnProperty.call(existingRecord.records, studentId)))
       : currentStatuses;
     const notesToSave = Object.fromEntries(Object.entries(notes).filter(([studentId]) => Object.prototype.hasOwnProperty.call(recordsToSave, studentId)));
+    const hasRecordChanges = !existingRecord ||
+      Object.entries(recordsToSave).some(([studentId, status]) => existingRecord.records[studentId] !== status) ||
+      [...new Set([...Object.keys(existingRecord.notes || {}), ...Object.keys(notesToSave)])]
+        .some((studentId) => String(existingRecord.notes?.[studentId] || '').trim() !== String(notesToSave[studentId] || '').trim());
+    if (existingRecord && !hasRecordChanges) {
+      setHasUnsavedChanges(false);
+      onDirtyChange?.(false);
+      return;
+    }
     const newRecord: AttendanceRecord = {
       id: recordId,
       date: selectedDate,
@@ -577,7 +586,7 @@ export const AttendancePage: React.FC<{ onDirtyChange?: (dirty: boolean) => void
         </section>
       )}
       {canInputAttendance && activeTab === 'buat' && hasCompleteSelection && (editingRecordId ? Object.keys(existingRecord?.records || {}).length > 0 : allClassStudents.length > 0) && (
-        <button type="button" onClick={handleSave} disabled={isSaving} className="w-full inline-flex items-center justify-center rounded-xl bg-[#076B3A] px-5 py-3.5 text-sm font-extrabold text-white shadow-sm transition hover:bg-[#05552E] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50">Simpan Absensi</button>
+        <button type="button" onClick={handleSave} disabled={isSaving || (Boolean(existingRecord) && !hasUnsavedChanges)} className="w-full inline-flex items-center justify-center rounded-xl bg-[#076B3A] px-5 py-3.5 text-sm font-extrabold text-white shadow-sm transition hover:bg-[#05552E] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50">Simpan Absensi</button>
       )}
       {isSaving && (
         <div className="fixed inset-0 z-[200] flex items-center justify-center bg-slate-900/45 p-4" role="dialog" aria-modal="true" aria-labelledby="attendance-save-title">

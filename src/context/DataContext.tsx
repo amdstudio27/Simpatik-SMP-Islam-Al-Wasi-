@@ -290,7 +290,13 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const deleteAttendance = async (record: AttendanceRecord) => {
     await deleteAttendanceBatch(record);
     setAttendances((previous) => {
-      const next = previous.filter((item) => item.id !== record.id);
+      const next = previous.filter((item) => !(
+        item.date === record.date &&
+        item.subject === record.subject &&
+        getClassLevel(item.className) === getClassLevel(record.className) &&
+        item.academicYear === record.academicYear &&
+        item.semester === record.semester
+      ));
       saveLocal('attendances', next);
       return next;
     });
