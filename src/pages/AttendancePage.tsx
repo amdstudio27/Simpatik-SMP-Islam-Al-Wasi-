@@ -523,7 +523,7 @@ export const AttendancePage: React.FC<{ onDirtyChange?: (dirty: boolean) => void
         />
       )}
       {canInputAttendance && activeTab === 'input' && hasCompleteSelection && allClassStudents.length > 0 && (
-        <button type="button" onClick={handleSave} disabled={isSaving || !hasUnsavedChanges} className="fixed bottom-24 right-4 z-40 inline-flex items-center justify-center rounded-full bg-[#076B3A] px-5 py-3.5 text-sm font-extrabold text-white shadow-[0_10px_28px_rgba(7,107,58,0.32)] transition hover:bg-[#05552E] active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 sm:bottom-6 sm:right-6">Simpan Absensi</button>
+        <button type="button" onClick={handleSave} disabled={isSaving} className="fixed bottom-24 right-4 z-40 inline-flex items-center justify-center rounded-full bg-[#076B3A] px-5 py-3.5 text-sm font-extrabold text-white shadow-[0_10px_28px_rgba(7,107,58,0.32)] transition hover:bg-[#05552E] active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 sm:bottom-6 sm:right-6">Simpan Absensi</button>
       )}
       {isSaving && (
         <div className="fixed inset-0 z-[200] flex items-center justify-center bg-slate-900/45 p-4" role="dialog" aria-modal="true" aria-labelledby="attendance-save-title">
