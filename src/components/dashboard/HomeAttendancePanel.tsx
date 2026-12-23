@@ -201,9 +201,6 @@ export const HomeAttendancePanel: React.FC<{ academicYear: string; semester: str
         <p className="mt-1 text-xs text-slate-500">{periodLabel}</p>
       </div>
       <div className="space-y-4 p-4">
-        <div className="flex flex-wrap gap-2">
-          {PERIODS.map(([key, label]) => <button key={key} type="button" className={chip(period === key)} onClick={() => { setPeriod(key); setPicked(''); }}>{label}</button>)}
-        </div>
         <div className="flex flex-wrap items-center gap-2 text-xs">
           {(period === 'hari' || period === 'pekan' || period === 'bulan') && <input type="date" aria-label="Tanggal" value={anchor} onChange={(e) => { if (e.target.value) { setAnchor(e.target.value); setPicked(''); } }} className="rounded-lg border border-slate-200 px-2 py-1.5" />}
           <select aria-label="Kelas" value={level} onChange={(e) => setLevel(e.target.value)} className="rounded-lg border border-slate-200 px-2 py-1.5">
@@ -212,9 +209,6 @@ export const HomeAttendancePanel: React.FC<{ academicYear: string; semester: str
           <button type="button" className={chip(false)} onClick={() => setReload((n) => n + 1)}>Segarkan</button>
 
         </div>
-        {period === 'pilih' && <div className="flex flex-wrap gap-2">
-          {semesterMonths.map((key) => <button key={key} type="button" aria-pressed={months.includes(key)} className={chip(months.includes(key))} onClick={() => setMonths((list) => list.includes(key) ? list.filter((item) => item !== key) : [...list, key])}>{monthLabel(key)}</button>)}
-        </div>}
 
         {error ? <p className="rounded-xl bg-rose-50 p-4 text-xs text-rose-700">Gagal memuat: {error}</p>
         : loading ? <p className="p-6 text-center text-xs text-slate-500">Memuat presensi...</p>
@@ -238,85 +232,11 @@ export const HomeAttendancePanel: React.FC<{ academicYear: string; semester: str
             </article>)}
           </div>
 
-          {period === 'hari' && <>
-            <p className="text-xs text-slate-500">Belum diabsen: <b>{notYet}</b> dari {pupils.length} siswa</p>
-            {LEVELS.filter((item) => level === 'Semua' || item === level).map((item) => {
-              const roster = pupils.filter((pupil) => pupil.level === item);
-              const counts = STATUSES.map((status) => [status, roster.filter((pupil) => statusOfDay.get(pupil.id) === status).length] as const);
-              const recorded = counts.reduce((sum, [, count]) => sum + count, 0);
-              return <div key={item}>
-                <div className="mb-1 flex justify-between text-xs font-bold text-slate-700"><span>Kelas {item}</span><span>{recorded ? `${counts[0][1]}/${roster.length} hadir` : 'Belum diabsen'}</span></div>
-                <div className="flex h-4 overflow-hidden rounded-full bg-slate-200">
-                  {counts.map(([status, count]) => <div key={status} style={{ width: `${roster.length ? (count / roster.length) * 100 : 0}%`, backgroundColor: COLORS[status] }} />)}
-                </div>
-                <p className="mt-1 text-[10px] text-slate-500">{counts.map(([status, count]) => `${status} ${count}`).join(' · ')} · Belum {roster.length - recorded}</p>
-              </div>;
-            })}
-            <div className="flex flex-wrap gap-2">
-              {['Tidak hadir', ...STATUSES, 'Belum diabsen', 'Semua'].map((item) => <button key={item} type="button" className={chip(listFilter === item)} onClick={() => setListFilter(item)}>{item}</button>)}
-            </div>
-            <div className="max-h-64 space-y-2 overflow-y-auto rounded-xl bg-slate-50 p-3">
-              {dayList.length ? dayList.map((item) => <div key={item.id} className="flex justify-between gap-2 text-xs">
-                <span className="min-w-0 truncate font-semibold text-slate-700">{item.name} <span className="font-normal text-slate-400">{item.level}</span></span>
-                <span className="shrink-0 font-bold" style={{ color: COLORS[item.status as AttendanceStatus] || '#64748B' }}>{item.status}</span>
-              </div>) : <p className="text-center text-xs text-slate-500">Tidak ada siswa pada daftar ini.</p>}
-            </div>
-          </>}
-
-          {(period === 'pekan' || period === 'bulan' || period === 'pilih') && [...new Set(dates.map((date) => date.slice(0, 7)))].map((month) => {
-            const days = dates.filter((date) => date.startsWith(month));
-            return <div key={month}>
-              <p className="mb-1 text-xs font-bold text-slate-700">{monthLabel(month)}</p>
-              <div className="grid grid-cols-7 gap-1 text-center">
-                {['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'].map((day) => <span key={day} className="text-[9px] font-bold text-slate-400">{day}</span>)}
-                {Array.from({ length: (toDate(days[0]).getDay() + 6) % 7 }, (_, i) => <span key={'kosong' + i} />)}
-                {days.map((date) => {
-                  const item = byDate.get(date);
-                  const rate = item ? percent(item.hadir, item.total) : null;
-                  const color = rate == null ? 'bg-slate-100 text-slate-400' : rate >= 95 ? 'bg-emerald-700 text-white' : rate >= 85 ? 'bg-emerald-500 text-white' : rate >= 75 ? 'bg-amber-300 text-slate-900' : 'bg-rose-500 text-white';
-                  return <button key={date} type="button" onClick={() => setPicked(date)} className={`rounded-md py-1 text-[10px] leading-tight ${color} ${picked === date ? 'ring-2 ring-slate-800' : ''}`}>
-                    <b>{Number(date.slice(8))}</b><br />{rate == null ? '-' : rate + '%'}
-                  </button>;
-                })}
-              </div>
-            </div>;
-          })}
-          {picked && period !== 'semester' && period !== 'hari' && <div className="rounded-xl bg-slate-50 p-3 text-xs">
-            <p className="font-bold text-slate-700">{longDate(picked)}</p>
-            {daily.filter((row) => row.date === picked && row.status !== 'Hadir').map((row) => <p key={row.studentId}>{pupils.find((p) => p.id === row.studentId)?.name}: <b style={{ color: COLORS[row.status] }}>{row.status}</b></p>)}
-            {!daily.some((row) => row.date === picked && row.status !== 'Hadir') && <p className="text-slate-500">{byDate.has(picked) ? 'Semua yang tercatat hadir.' : 'Belum ada presensi.'}</p>}
-          </div>}
-
-          {period === 'semester' && (trend.length ? <div>
-            <p className="mb-1 text-xs font-bold text-slate-700">Tren kehadiran per pekan (%)</p>
-            <svg viewBox="0 0 300 125" className="w-full" role="img" aria-label="Grafik tren kehadiran">
-              <line x1="6" x2="294" y1="108" y2="108" stroke="#CBD5E1" />
-              <polyline fill="none" stroke="#0B8F4D" strokeWidth="2" points={trend.map((t, i) => `${pointX(i)},${pointY(t.rate)}`).join(' ')} />
-              {trend.map((t, i) => <g key={t.week}>
-                <circle cx={pointX(i)} cy={pointY(t.rate)} r="2.5" fill="#0B8F4D" />
-                {(trend.length <= 8 || i % 4 === 0 || i === trend.length - 1) && <>
-                  <text x={pointX(i)} y={pointY(t.rate) - 5} fontSize="7" textAnchor="middle">{t.rate}</text>
-                  <text x={pointX(i)} y="119" fontSize="6" textAnchor="middle" fill="#64748B">{t.week.slice(8)}/{t.week.slice(5, 7)}</text>
-                </>}
-              </g>)}
-            </svg>
-          </div> : <p className="text-center text-xs text-slate-500">Belum ada presensi semester ini.</p>)}
-
-          {period !== 'hari' && <div className="max-h-80 overflow-auto rounded-xl border border-slate-100">
-            <table className="w-full text-left text-[11px]">
-              <thead className="sticky top-0 bg-slate-50 text-slate-500"><tr><th className="p-2">Nama</th><th>H</th><th>I</th><th>S</th><th>A</th><th>%</th></tr></thead>
-              <tbody>{recap.map((p) => <tr key={p.id} className="border-t border-slate-100">
-                <td className="p-2 font-semibold">{p.name} <span className="font-normal text-slate-400">{p.level}</span></td>
-                <td>{p.sum?.Hadir ?? 0}</td><td>{p.sum?.Izin ?? 0}</td><td>{p.sum?.Sakit ?? 0}</td><td>{p.sum?.Alpa ?? 0}</td>
-                <td className="pr-2 font-bold">{p.rate == null ? '-' : p.rate}</td>
-              </tr>)}</tbody>
-            </table>
-          </div>}
+          <div className="grid grid-cols-2 gap-2 border-t border-slate-100 pt-4">
+            <button type="button" disabled={loading || !!error} onClick={() => setShowPresentation(true)} className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#0B8F4D] bg-white px-4 py-3 text-sm font-extrabold text-[#076B3A] disabled:opacity-50"><Presentation size={17} />Presentasikan</button>
+            <button type="button" disabled={loading || !!error || (!dates.length && period !== 'semester')} onClick={print} className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#076B3A] px-4 py-3 text-sm font-extrabold text-white disabled:opacity-50"><Printer size={17} />Cetak</button>
+          </div>
         </>}
-        <div className="grid grid-cols-2 gap-2 border-t border-slate-100 pt-4">
-          <button type="button" disabled={loading || !!error} onClick={() => setShowPresentation(true)} className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#0B8F4D] bg-white px-4 py-3 text-sm font-extrabold text-[#076B3A] disabled:opacity-50"><Presentation size={17} />Presentasikan</button>
-          <button type="button" disabled={loading || !!error || (!dates.length && period !== 'semester')} onClick={print} className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#076B3A] px-4 py-3 text-sm font-extrabold text-white disabled:opacity-50"><Printer size={17} />Cetak</button>
-        </div>
       </div>
       {showPresentation && !loading && !error && <div className="fixed inset-0 z-[250] flex items-center justify-center overflow-y-auto bg-slate-950 p-4 sm:p-8" role="dialog" aria-modal="true" aria-label="Presentasi laporan kehadiran siswa">
         <div className="w-full max-w-5xl space-y-6 rounded-3xl bg-white p-5 shadow-2xl sm:p-8">
