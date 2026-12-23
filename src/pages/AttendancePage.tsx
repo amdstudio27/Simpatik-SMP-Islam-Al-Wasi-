@@ -14,7 +14,7 @@ export const AttendancePage: React.FC<{ onDirtyChange?: (dirty: boolean) => void
   const [selectedDate, setSelectedDate] = useState<string>('');
   const [selectedSubject, setSelectedSubject] = useState<string>('');
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
-  const [activeTab, setActiveTab] = useState<'input' | 'rekap'>('input');
+  const [activeTab, setActiveTab] = useState<'buat' | 'rekap' | 'riwayat'>('buat');
   const [savedSuccess, setSavedSuccess] = useState(false);
   const [showTahfiz, setShowTahfiz] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -81,7 +81,7 @@ export const AttendancePage: React.FC<{ onDirtyChange?: (dirty: boolean) => void
     return () => window.removeEventListener('beforeunload', warnBeforeLeave);
   }, [hasUnsavedChanges]);
 
-  React.useEffect(() => { if (recapRequest > 0) setActiveTab(current => current === 'rekap' ? 'input' : 'rekap'); }, [recapRequest]);
+  React.useEffect(() => { if (recapRequest > 0) setActiveTab(current => current === 'rekap' ? 'buat' : 'rekap'); }, [recapRequest]);
 
   const markUnsaved = () => { setHasUnsavedChanges(true); onDirtyChange?.(true); };
 
@@ -146,6 +146,16 @@ export const AttendancePage: React.FC<{ onDirtyChange?: (dirty: boolean) => void
   let alpaCount = 0;
   allClassStudents.forEach((student) => { if ((currentStatuses[student.id] || 'Hadir') === 'Alpa') alpaCount++; });
 
+  const attendanceHistory = useMemo(() => attendances
+    .filter((record) =>
+      record.academicYear === settings.activeAcademicYear &&
+      record.semester === settings.activeSemester &&
+      (!selectedClass || getClassLevel(record.className) === getClassLevel(selectedClass))
+    )
+    .sort((a, b) => b.date.localeCompare(a.date) || b.updatedAt.localeCompare(a.updatedAt)),
+    [attendances, settings.activeAcademicYear, settings.activeSemester, selectedClass]
+  );
+
   // Print function
   const handlePrint = () => {
     window.print();
@@ -184,10 +194,33 @@ export const AttendancePage: React.FC<{ onDirtyChange?: (dirty: boolean) => void
 
   return (
     <div className="space-y-6">
-      {/* Top Filter and Action Bar */}
+      <nav aria-label="Menu presensi" role="tablist" className="flex w-full border-b border-slate-200 bg-white">
+        {([
+          { id: 'buat', label: 'Buat' },
+          { id: 'rekap', label: 'Rekap' },
+          { id: 'riwayat', label: 'Riwayat' },
+        ] as const).map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            role="tab"
+            aria-selected={activeTab === tab.id}
+            onClick={() => setActiveTab(tab.id)}
+            className={`relative min-h-12 flex-1 px-2 py-3 text-sm font-bold transition-colors after:absolute after:bottom-0 after:left-1/2 after:h-[3px] after:w-2/3 after:-translate-x-1/2 after:rounded-t-full after:transition-colors ${
+              activeTab === tab.id
+                ? 'text-[#076B3A] after:bg-[#076B3A]'
+                : 'text-slate-500 hover:bg-slate-50 hover:text-slate-800 after:bg-transparent'
+            }`}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </nav>
+
+      {activeTab !== 'riwayat' && (
       <div className="p-4 md:p-5 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="text-sm font-bold text-slate-800">{activeTab === 'input' ? 'Input Presensi' : 'Rekap Kehadiran'}</div>
+          <div className="text-sm font-bold text-slate-800">{activeTab === 'buat' ? 'Input Presensi' : 'Rekap Kehadiran'}</div>
 
           <div className="flex items-center gap-2">
             <button
@@ -257,15 +290,16 @@ export const AttendancePage: React.FC<{ onDirtyChange?: (dirty: boolean) => void
           </div>
         </div>
       </div>
+      )}
 
-      {hasCompleteSelection && <div className="grid grid-cols-1 gap-3">
+      {activeTab === 'buat' && hasCompleteSelection && <div className="grid grid-cols-1 gap-3">
         <div className="w-full max-w-[180px] p-3 rounded-xl bg-rose-50 border border-rose-200 text-center">
           <span className="text-[11px] font-semibold text-rose-800">Alpa</span>
           <p className="text-lg font-bold text-rose-900">{alpaCount}</p>
         </div>
       </div>}
 
-      {activeTab === 'input' ? (
+      {activeTab === 'buat' ? (
         /* TAB 1: INPUT PRESENSI */
         <div className="rounded-2xl bg-white border border-slate-200 shadow-xs overflow-hidden">
           {/* Header Bar within Table */}
@@ -512,17 +546,70 @@ export const AttendancePage: React.FC<{ onDirtyChange?: (dirty: boolean) => void
             </div>
           )}
         </div>
+      ) : activeTab === 'rekap' ? (
+        hasCompleteSelection ? (
+          <AttendanceRecap
+            classLabel={selectedClass}
+            students={allClassStudents}
+            subject={selectedSubject}
+            settings={settings}
+            refreshKey={attendances}
+          />
+        ) : (
+          <div className="rounded-2xl border border-slate-200 bg-white px-4 py-10 text-center text-sm text-slate-500">
+            Pilih kelas, tanggal, dan mata pelajaran untuk melihat rekap kehadiran.
+          </div>
+        )
       ) : (
-        /* TAB 2: REKAP — Kehadiran Harian (status final per hari) dan Per Mapel */
-        <AttendanceRecap
-          classLabel={selectedClass}
-          students={allClassStudents}
-          subject={selectedSubject}
-          settings={settings}
-          refreshKey={attendances}
-        />
+        <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+          <div className="border-b border-slate-100 px-4 py-4">
+            <h3 className="text-sm font-bold text-slate-900">Riwayat Presensi</h3>
+            <p className="mt-1 text-xs text-slate-500">{settings.activeAcademicYear} · Semester {settings.activeSemester}{selectedClass ? ` · Kelas ${selectedClass}` : ' · Semua kelas'}</p>
+          </div>
+          {attendanceHistory.length === 0 ? (
+            <div className="px-4 py-12 text-center">
+              <p className="text-sm font-semibold text-slate-700">Belum ada riwayat presensi</p>
+              <p className="mt-1 text-xs text-slate-500">Presensi yang sudah disimpan akan muncul di sini.</p>
+            </div>
+          ) : (
+            <div className="divide-y divide-slate-100">
+              {attendanceHistory.map((record) => {
+                const totals = Object.values(record.records || {}).reduce(
+                  (result, status) => {
+                    result[status] = (result[status] || 0) + 1;
+                    return result;
+                  },
+                  {} as Record<AttendanceStatus, number>
+                );
+                const dateLabel = new Intl.DateTimeFormat('id-ID', {
+                  day: 'numeric', month: 'long', year: 'numeric',
+                }).format(new Date(`${record.date}T00:00:00`));
+                return (
+                  <article key={record.id} className="space-y-3 px-4 py-4">
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div>
+                        <h4 className="text-sm font-bold text-slate-900">Kelas {record.className}</h4>
+                        <p className="mt-0.5 text-xs text-slate-500">{record.subject || 'Mata pelajaran tidak dicantumkan'} · {dateLabel}</p>
+                      </div>
+                      <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-semibold text-slate-600">
+                        {Object.keys(record.records || {}).length} siswa
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      <span className="rounded-lg bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-700">Hadir {totals.Hadir || 0}</span>
+                      <span className="rounded-lg bg-blue-50 px-2.5 py-1.5 text-xs font-semibold text-blue-700">Sakit {totals.Sakit || 0}</span>
+                      <span className="rounded-lg bg-amber-50 px-2.5 py-1.5 text-xs font-semibold text-amber-700">Izin {totals.Izin || 0}</span>
+                      <span className="rounded-lg bg-rose-50 px-2.5 py-1.5 text-xs font-semibold text-rose-700">Alpa {totals.Alpa || 0}</span>
+                    </div>
+                    <p className="text-[11px] text-slate-400">Dicatat oleh {record.recordedByName || 'Guru'} · Diperbarui {new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(record.updatedAt))}</p>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </section>
       )}
-      {canInputAttendance && activeTab === 'input' && hasCompleteSelection && allClassStudents.length > 0 && (
+      {canInputAttendance && activeTab === 'buat' && hasCompleteSelection && allClassStudents.length > 0 && (
         <button type="button" onClick={handleSave} disabled={isSaving} className="fixed bottom-24 right-4 z-40 inline-flex items-center justify-center rounded-full bg-[#076B3A] px-5 py-3.5 text-sm font-extrabold text-white shadow-[0_10px_28px_rgba(7,107,58,0.32)] transition hover:bg-[#05552E] active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 sm:bottom-6 sm:right-6">Simpan Absensi</button>
       )}
       {isSaving && (
