@@ -111,10 +111,10 @@ async function startServer() {
     try {
       const services = getAdminServices();
       if (!services) { res.status(503).json({ success: false, message: 'Sinkronisasi Firestore belum dikonfigurasi.' }); return; }
-      const name = typeof req.body?.name === 'string' ? req.body.name.trim().replace(/\\s+/g, ' ').toLocaleUpperCase('id-ID') : '';
+      const name = typeof req.body?.name === 'string' ? req.body.name.trim().replace(/\s+/g, ' ').toLocaleUpperCase('id-ID') : '';
       const className = typeof req.body?.className === 'string' ? req.body.className.trim() : '';
       const nisn = typeof req.body?.nisn === 'string' ? req.body.nisn.trim() : '';
-      if (name.length < 3 || name.length > 100 || !nisn || nisn.length > 30 || !/^(VII|VIII|IX)\\b/i.test(className)) { res.status(400).json({ success: false, message: 'Nama, kelas, atau NISN tidak valid.' }); return; }
+      if (name.length < 3 || name.length > 100 || !nisn || nisn.length > 30 || !/^(VII|VIII|IX)\b/i.test(className)) { res.status(400).json({ success: false, message: 'Nama, kelas, atau NISN tidak valid.' }); return; }
       const students = services.adminDb.collection('students');
       const existing = await students.where('nisn', '==', nisn).limit(1).get();
       if (!existing.empty) {
