@@ -27,7 +27,7 @@ export const MorePage: React.FC = () => {
 
   const studentUrl = 'https://amiruddin-stack.github.io/Simpatik-for-Students/';
   const counselingUrl = 'https://amiruddin-stack.github.io/Simpatik-for-Counseling/';
-  const reportUrl = 'https://amdstudio27.github.io/Simpatik-for-report/';
+  const reportUrl = 'https://e-rapor.smpialwasi-maros.sch.id';
 
   const copyLink = async (url: string, label: string) => {
     try {
