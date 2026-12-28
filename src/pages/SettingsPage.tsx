@@ -16,9 +16,9 @@ export const SettingsPage: React.FC<{ section?: 'profile' | 'programs' }> = ({ s
   const address = [settings.address, settings.subdistrict, settings.district, settings.province, settings.postalCode]
     .filter(Boolean)
     .join(', ');
-  const mapQuery = address || 'SMP Islam Al-Wasi’, Kuri Lompo, Desa Nisombalia, Kecamatan Marusu, Kabupaten Maros, Sulawesi Selatan';
-  const mapEmbedUrl = `https://www.google.com/maps?q=${encodeURIComponent(mapQuery)}&output=embed`;
-  const mapOpenUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapQuery)}`;
+  const mapCoordinates = '-5.0164960,119.4774137';
+  const mapEmbedUrl = `https://www.google.com/maps?q=${mapCoordinates}&output=embed`;
+  const mapOpenUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapCoordinates)}`;
   const programs = [...new Set([
     'Tahfidz Al-Qur’an',
     'BTQ (Baca Tulis Al-Qur’an)',
