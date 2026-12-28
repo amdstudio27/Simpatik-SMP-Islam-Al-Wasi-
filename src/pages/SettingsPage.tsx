@@ -16,6 +16,9 @@ export const SettingsPage: React.FC<{ section?: 'profile' | 'programs' }> = ({ s
   const address = [settings.address, settings.subdistrict, settings.district, settings.province, settings.postalCode]
     .filter(Boolean)
     .join(', ');
+  const mapQuery = address || 'SMP Islam Al-Wasi’, Kuri Lompo, Desa Nisombalia, Kecamatan Marusu, Kabupaten Maros, Sulawesi Selatan';
+  const mapEmbedUrl = `https://www.google.com/maps?q=${encodeURIComponent(mapQuery)}&output=embed`;
+  const mapOpenUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapQuery)}`;
   const programs = [...new Set([
     'Tahfidz Al-Qur’an',
     'BTQ (Baca Tulis Al-Qur’an)',
@@ -60,6 +63,32 @@ export const SettingsPage: React.FC<{ section?: 'profile' | 'programs' }> = ({ s
               <div><p className="text-[11px] font-bold uppercase tracking-wide text-slate-400">Kontak Sekolah</p>{settings.phone && <p className="mt-1 text-sm text-slate-700">{settings.phone}</p>}{settings.email && <p className="text-sm text-slate-700">{settings.email}</p>}</div>
             </div>
           )}
+        </div>
+      </section>
+      <section className="overflow-hidden rounded-3xl border border-[#D5EADB] bg-white shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 sm:px-7">
+          <div className="flex items-center gap-3">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#E3F7EC] text-[#087F49]"><MapPin size={19}/></span>
+            <div>
+              <h3 className="text-base font-extrabold text-slate-800">Lokasi Sekolah</h3>
+              <p className="mt-0.5 text-xs text-slate-500">Peta lokasi SMP Islam Al-Wasi’</p>
+            </div>
+          </div>
+          <a href={mapOpenUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-xl border border-[#B9DEC8] bg-[#F4FAF6] px-3 py-2 text-xs font-bold text-[#087F49] transition hover:bg-[#E3F7EC]">
+            Buka di Google Maps
+          </a>
+        </div>
+        <div className="aspect-[16/9] min-h-64 w-full bg-[#F0F9F3] sm:aspect-[2/1]">
+          <iframe
+            src={mapEmbedUrl}
+            title="Peta lokasi SMP Islam Al-Wasi’"
+            width="100%"
+            height="100%"
+            loading="lazy"
+            referrerPolicy="no-referrer-when-downgrade"
+            className="h-full w-full border-0"
+            allowFullScreen
+          />
         </div>
       </section>
       </>)}
