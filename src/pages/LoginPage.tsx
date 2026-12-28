@@ -1,10 +1,15 @@
 import React, { useState } from 'react';
+import { Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+
+const asset = (path: string) => `${import.meta.env.BASE_URL}${path}`;
+const field = 'w-full rounded-xl border border-emerald-200 bg-white px-4 py-3 text-sm text-slate-800 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100';
 
 export function LoginPage() {
   const { loginWithEmailPassword, loading } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [visible, setVisible] = useState(false);
   const [error, setError] = useState('');
 
   const submit = async (event: React.FormEvent<HTMLFormElement>) => {
@@ -18,73 +23,39 @@ export function LoginPage() {
   };
 
   return (
-    <main className="simpatik-login-shine relative flex min-h-screen items-center justify-center overflow-hidden bg-[#F0FBF4] px-5 py-10">
-      <style>{`
-        @keyframes simpatik-login-light-sweep {
-          0% { transform: translateX(-180%) skewX(-18deg); }
-          5% { transform: translateX(420%) skewX(-18deg); }
-          100% { transform: translateX(420%) skewX(-18deg); }
-        }
-        .simpatik-login-sweep {
-          animation: simpatik-login-light-sweep 30s linear infinite;
-          will-change: transform;
-        }
-        @media (prefers-reduced-motion: reduce) {
-          .simpatik-login-sweep { animation: none; }
-        }
-      `}</style>
-      <div aria-hidden="true" className="simpatik-login-sweep pointer-events-none absolute -left-1/3 top-[-20%] z-0 h-[140%] w-1/3 bg-gradient-to-r from-transparent via-white/75 to-transparent blur-xl" />
-      <section className="relative z-10 w-full max-w-md px-2 py-6 text-center sm:px-6">
-        <div className="mx-auto mb-5 flex h-52 w-52 items-center justify-center sm:h-60 sm:w-60">
-          <img src={`${import.meta.env.BASE_URL}logo-alwasi.png`} alt="Logo SMP Islam Al-Wasi’" className="h-full w-full object-contain" />
-        </div>
-        <p className="text-[11px] font-extrabold uppercase tracking-[0.24em] text-emerald-700">SMP Islam Al-Wasi’</p>
-        <h1 className="mt-2 text-3xl font-black tracking-tight text-slate-900 sm:text-4xl">SIMPATIK</h1>
-        <div className="mx-auto mt-3 h-1 w-12 rounded-full bg-emerald-500" />
-        <p className="mt-4 text-sm font-extrabold tracking-wide text-[#087F49]">Selamat Datang Guru Hebat</p>
-        <p className="mx-auto mt-3 max-w-xs text-sm leading-6 text-slate-600">Masuk menggunakan email dan password akun staf sekolah yang telah didaftarkan administrator.</p>
-        <form onSubmit={submit} className="mt-7 space-y-3 text-left">
-          <label className="block">
-            <span className="mb-1.5 block text-xs font-bold text-emerald-950">Email Sekolah</span>
-            <input
-              type="email"
-              autoComplete="username"
-              inputMode="email"
-              required
-              value={email}
-              onChange={event => setEmail(event.target.value)}
-              placeholder="nama@smpialwasi-maros.sch.id"
-              className="w-full rounded-xl border border-emerald-200 bg-white px-4 py-3 text-sm text-slate-800 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
-            />
-          </label>
-          <label className="block">
-            <span className="mb-1.5 block text-xs font-bold text-emerald-950">Password</span>
-            <input
-              type="password"
-              autoComplete="current-password"
-              required
-              value={password}
-              onChange={event => setPassword(event.target.value)}
-              placeholder="Masukkan password"
-              className="w-full rounded-xl border border-emerald-200 bg-white px-4 py-3 text-sm text-slate-800 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
-            />
-          </label>
-          {error && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs leading-5 text-rose-700">{error}</p>}
-          <button
-            type="submit"
-            disabled={loading}
-            className="flex w-full items-center justify-center rounded-2xl bg-gradient-to-r from-[#087F49] to-[#0B9654] px-5 py-4 text-sm font-extrabold text-white shadow-lg shadow-emerald-900/15 transition hover:-translate-y-0.5 hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {loading ? 'SIMPATIK sedang dipersiapkan…' : 'LOGIN'}
-          </button>
-        </form>
-        <div className="mt-5">
-          <p className="text-xs font-extrabold text-emerald-950">Akun yang diizinkan</p>
-          <p className="mt-1 text-xs font-medium text-emerald-800">@smpialwasi-maros.sch.id</p>
-          <p className="mt-2 text-[11px] text-slate-500">Akun staf dibuat dan dikelola oleh administrator. Pendaftaran mandiri tidak tersedia.</p>
-        </div>
-        <p className="mt-6 text-[10px] font-medium tracking-wide text-slate-500">Qurani, Ramah Anak dan Berkarakter</p>
-      </section>
+    <main className="flex min-h-screen items-center justify-center bg-white px-5 py-6">
+      <div className="grid w-full max-w-sm items-center gap-4 lg:max-w-5xl lg:grid-cols-2 lg:gap-14">
+        <section className="text-center">
+          <img src={asset('logo-alwasi.png')} alt="Logo SMP Islam Al-Wasi’" className="mx-auto h-20 w-20 object-contain" />
+          <h1 className="mt-3 text-xl font-black leading-tight text-[#087F49] lg:text-3xl">Simpatik SMP Islam Al-Wasi'</h1>
+          <p className="mt-3 hidden text-sm font-semibold text-slate-700 lg:block">Sistem Informasi Manajemen, Pembelajaran dan Asesmen</p>
+          <p className="mt-1 hidden text-sm text-slate-500 lg:block">Terpadu, Interaktif &amp; Kolaboratif</p>
+          <img src={asset('images/file_00000000eb048211946c4f7244fe33ac.png')} alt="" className="mx-auto mt-3 w-full max-w-[240px] object-contain lg:max-w-md" />
+        </section>
+
+        <section className="w-full lg:max-w-sm lg:justify-self-center">
+          <form onSubmit={submit} className="space-y-3">
+            <label className="block">
+              <span className="mb-1.5 block text-xs font-bold text-emerald-950">Email Sekolah</span>
+              <input type="email" autoComplete="username" required value={email} onChange={e => setEmail(e.target.value)} placeholder="nama@smpialwasi-maros.sch.id" className={field} />
+            </label>
+            <label className="block">
+              <span className="mb-1.5 block text-xs font-bold text-emerald-950">Password</span>
+              <span className="relative block">
+                <input type={visible ? 'text' : 'password'} autoComplete="current-password" required value={password} onChange={e => setPassword(e.target.value)} placeholder="Masukkan password" className={`${field} pr-12`} />
+                <button type="button" onClick={() => setVisible(!visible)} aria-label={visible ? 'Sembunyikan password' : 'Lihat password'} className="absolute right-2 top-1/2 -translate-y-1/2 p-2 text-slate-500">
+                  {visible ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
+              </span>
+            </label>
+            {error && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs text-rose-700">{error}</p>}
+            <button type="submit" disabled={loading} className="w-full rounded-2xl bg-[#087F49] px-5 py-3.5 text-sm font-extrabold text-white disabled:opacity-60">
+              {loading ? 'SIMPATIK sedang dipersiapkan…' : 'LOGIN'}
+            </button>
+          </form>
+          <p className="mt-4 text-center text-[11px] text-slate-500">Akun staf dibuat oleh administrator sekolah.</p>
+        </section>
+      </div>
     </main>
   );
 }
