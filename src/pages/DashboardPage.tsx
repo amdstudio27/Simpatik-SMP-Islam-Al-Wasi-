@@ -198,7 +198,7 @@ export const DashboardPage: React.FC<{ onNavigate: (tab: NavTab) => void; onOpen
       </section>
       <section className="bg-white pb-2 pt-3">
         <div className="mx-auto max-w-[1240px] px-4 sm:px-6 md:px-8">
-          <section aria-label="Layanan Simpatik" className="pb-3 pt-3">
+          <section aria-label="Layanan Simpatik" className="pb-3 pt-3 lg:hidden">
             <h2 className="mb-3 text-left text-sm font-extrabold tracking-wide text-[#075B3A] sm:text-base">Layanan Simpatik</h2>
             <div className="grid grid-cols-5 gap-1 sm:gap-2">
               <button type="button" onClick={() => window.location.assign('https://amdstudio27.github.io/Simpatik-For-Website/')} className="group flex h-[70px] min-w-0 flex-col items-center justify-center gap-1 px-0.5 py-1 text-center transition hover:-translate-y-0.5"><Globe2 size={23} strokeWidth={2} className="text-emerald-700 transition group-hover:scale-110" /><span className="whitespace-nowrap text-[9px] font-extrabold leading-tight text-slate-800 sm:text-[10px]">Web</span></button>

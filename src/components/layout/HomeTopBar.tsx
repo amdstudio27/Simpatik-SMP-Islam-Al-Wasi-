@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Menu, Search, X, Users, GraduationCap, BookOpen, Layers, ClipboardList, UserRound, Megaphone } from 'lucide-react';
+import { Menu, Search, X, Users, GraduationCap, BookOpen, Layers, ClipboardList, UserRound, Megaphone, Globe2, UserRoundPlus, HeartHandshake, FileText } from 'lucide-react';
 import { NavTab } from './Sidebar';
 import { useData } from '../../context/DataContext';
 import { useAuth } from '../../context/AuthContext';
@@ -44,6 +44,16 @@ const matches = (query: string, values: unknown[]) => {
   const haystack = normalize(values.filter(Boolean).join(' '));
   return terms.every(term => haystack.split(/\s+/).some(word => word.startsWith(term)));
 };
+
+const DesktopServiceLinks: React.FC<{ onNavigate: (tab: NavTab) => void }> = ({ onNavigate }) => (
+  <nav aria-label="Akses layanan" className="hidden min-w-0 flex-1 items-center justify-center gap-3 xl:gap-5 lg:flex">
+    <a href="https://amdstudio27.github.io/Simpatik-For-Website/" className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-1.5 py-2 text-xs font-bold text-slate-700 transition hover:bg-[#F0FAF4] hover:text-[#087F49]"><Globe2 size={17} className="text-emerald-700"/>Web</a>
+    <button type="button" onClick={() => onNavigate('spmb')} className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-1.5 py-2 text-xs font-bold text-slate-700 transition hover:bg-[#F0FAF4] hover:text-[#087F49]"><UserRoundPlus size={17} className="text-amber-600"/>SPMB</button>
+    <a href="https://amdstudio27.github.io/Simpatik-for-students-V2/" className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-1.5 py-2 text-xs font-bold text-slate-700 transition hover:bg-[#F0FAF4] hover:text-[#087F49]"><GraduationCap size={17} className="text-blue-600"/>Students</a>
+    <a href="https://amiruddin-stack.github.io/Simpatik-for-Counseling/" className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-1.5 py-2 text-xs font-bold text-slate-700 transition hover:bg-[#F0FAF4] hover:text-[#087F49]"><HeartHandshake size={17} className="text-violet-600"/>Counseling</a>
+    <a href="https://simpatik-for-report.base44.app" className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-1.5 py-2 text-xs font-bold text-slate-700 transition hover:bg-[#F0FAF4] hover:text-[#087F49]"><FileText size={17} className="text-emerald-700"/>E-Rapor</a>
+  </nav>
+);
 
 export const HomeTopBar: React.FC<HomeTopBarProps> = ({ activeTab, onNavigate, onOpenMore, onOpenStudentProfile }) => {
   const { students, teachers, classes, subjects, extracurriculars, journals, assessments, behaviors, counselings } = useData();
@@ -173,7 +183,8 @@ export const HomeTopBar: React.FC<HomeTopBarProps> = ({ activeTab, onNavigate, o
     return (
       <header aria-label="Header Beranda" className="fixed inset-x-0 top-0 z-50 flex h-14 w-full items-center gap-2 border-b border-[#EEF2F0] bg-white px-3 text-slate-800 shadow-sm lg:h-[82px] sm:px-5" style={{ backgroundColor: "#FFFFFF" }}>
         <button type="button" onClick={onOpenMore} aria-label="Buka sidebar navigasi" aria-haspopup="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-transparent text-[#087F49] transition-colors hover:bg-[#F0FAF4]"><Menu size={25} strokeWidth={2.2}/></button>
-        <div className="min-w-0 flex-1">{profileIdentity(true)}</div>
+        <div className="min-w-0 flex-1 lg:flex-none">{profileIdentity(true)}</div>
+        <DesktopServiceLinks onNavigate={onNavigate}/>
         {searchButton}
         {mobileSearchOpen && <div className="absolute inset-x-0 top-full z-50">{searchPanel(true)}</div>}
       </header>
@@ -184,7 +195,8 @@ export const HomeTopBar: React.FC<HomeTopBarProps> = ({ activeTab, onNavigate, o
     <header className="sticky top-0 z-40 w-full border-b border-[#E1EEE6] bg-white shadow-[0_2px_10px_rgba(15,70,40,0.04)] backdrop-blur" style={{ backgroundColor: "#FFFFFF" }}>
       <div className="mx-auto hidden min-h-[82px] w-full items-center justify-between gap-4 px-7 lg:flex">
         {profileIdentity()}
-        <div className="relative flex min-w-0 flex-1 items-center justify-end gap-2">
+        <DesktopServiceLinks onNavigate={onNavigate}/>
+        <div className="relative flex min-w-0 items-center justify-end gap-2">
           {searchButton}
           {mobileSearchOpen && searchPanel(true)}
         </div>
