@@ -38,6 +38,7 @@ import { KalenderPendidikanPage } from './pages/KalenderPendidikanPage';
 import { WebsiteManagementPage } from './pages/WebsiteManagementPage';
 import { QAPage } from './pages/QAPage';
 import { IlsAdminPage } from './pages/IlsAdminPage';
+import { PengaduanPage } from './pages/PengaduanPage';
 
 function ComingSoonPage({ title, description }: { title: string; description: string }) {
   return (
@@ -167,7 +168,11 @@ function AppContent() {
       case 'education-calendar': return <KalenderPendidikanPage />;
       case 'website': return currentUser?.role === 'super_admin' ? <WebsiteManagementPage /> : <DashboardPage onNavigate={setActiveTab} onOpenMore={() => setMobileSidebarOpen(open => !open)} onOpenStudentProfile={openStudentProfile} />;
       case 'school-programs': return <SettingsPage section="programs" />;
-      case 'complaints': return <ComplaintPage onOpenEvaluations={() => setActiveTab('evaluations')} />;
+      case 'complaints': return <div className="space-y-5">
+        {currentUser?.role === 'super_admin' &&
+          <PengaduanPage />}
+        <ComplaintPage onOpenEvaluations={() => setActiveTab('evaluations')} />
+      </div>;
       case 'evaluations': return <EvaluationsPage />;
       case 'catatan': return <CatatanBersamaPage />;
       case 'qa': return <QAPage />;

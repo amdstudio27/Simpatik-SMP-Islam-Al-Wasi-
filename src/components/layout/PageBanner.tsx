@@ -29,7 +29,7 @@ const pageDetails: Record<NavTab, { title: string; description: string; icon: Re
   grades: { title: 'Rekap Nilai', description: 'Ringkasan hasil belajar dan nilai siswa', icon: FileBarChart },
   exams: { title: 'Ujian', description: 'Pembuatan, pengelolaan, dan hasil ujian', icon: ClipboardList },
   'google-form-exams': { title: 'Ujian Form', description: 'Pengelolaan ujian berbasis Google Forms', icon: ClipboardPenLine },
-  reports: { title: 'Laporan', description: 'Ringkasan dan dokumentasi kegiatan sekolah', icon: FileBarChart },
+  reports: { title: 'Laporan Akademik', description: 'Ringkasan dan dokumentasi kegiatan sekolah', icon: FileBarChart },
   master: { title: 'Master Data', description: 'Pengelolaan data guru dan siswa sekolah', icon: Users },
   ils: { title: 'ILS', description: 'Informasi dan layanan ILS SMP Islam Al-Wasi’', icon: Sparkles },
   homeroom: { title: 'Guru Wali', description: 'Ruang kerja dan pendampingan Guru Wali', icon: UserRound },

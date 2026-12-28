@@ -37,7 +37,7 @@ const academicItems: { tab: NavTab; label: string; icon: React.ElementType }[] =
   { tab: 'schedule', label: 'Jadwal', icon: CalendarDays },
 ];
 const reportItems: { tab: NavTab; label: string; icon: React.ElementType }[] = [
-  { tab: 'reports', label: 'Laporan', icon: FileText },
+  { tab: 'reports', label: 'Laporan Akademik', icon: FileText },
   { tab: 'evaluations', label: 'Evaluasi', icon: ClipboardCheck },
 ];
 const settingsItems: { tab: NavTab; label: string; icon: React.ElementType }[] = [
@@ -112,7 +112,7 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({ activeTab, onNav
         <button type="button" onClick={() => onNavigate('more')} className={itemClass('more')}><Database size={16}/>Master Data</button>
         <GroupToggle label="Akademik" icon={BookOpen} open={academicOpen} active={isAcademicTab(activeTab)} onClick={() => setAcademicOpen(v => !v)} />
         {academicOpen && <div className={nested}>{academicItems.map(({ tab, label, icon: Icon }) => <button key={tab} type="button" onClick={() => onNavigate(tab)} className={itemClass(tab)}><Icon size={16} strokeWidth={1.9}/>{label}</button>)}</div>}
-        <GroupToggle label="Laporan dan Evaluasi" icon={ClipboardCheck} open={reportsOpen} active={isIn(activeTab, reportItems)} onClick={() => setReportsOpen(v => !v)} />
+        <GroupToggle label="Laporan Pengaduan" icon={ClipboardCheck} open={reportsOpen} active={isIn(activeTab, reportItems)} onClick={() => setReportsOpen(v => !v)} />
         {reportsOpen && <div className={nested}>{reportItems.map(({ tab, label, icon: Icon }) => <button key={tab} type="button" onClick={() => onNavigate(tab)} className={itemClass(tab)}><Icon size={16}/>{label}</button>)}</div>}
         <button type="button" onClick={() => onNavigate('catatan')} className={itemClass('catatan')}><NotebookText size={16}/>Catatan</button>
         <button type="button" onClick={() => onNavigate('announcements')} className={itemClass('announcements')}><Megaphone size={16}/>Pengumuman</button>
@@ -156,7 +156,7 @@ export const MobileSidebar: React.FC<MobileSidebarProps> = ({ activeTab, onNavig
           <button type="button" onClick={() => navigate('more')} className={itemClass('more')}><Database size={19}/>Master Data</button>
           <GroupToggle label="Akademik" icon={BookOpen} open={academicOpen} active={isAcademicTab(activeTab)} onClick={() => setAcademicOpen(v => !v)} mobile />
           {academicOpen && <div className={nested}>{academicItems.map(({ tab, label, icon: Icon }) => <button key={tab} type="button" onClick={() => navigate(tab)} className={itemClass(tab)}><Icon size={19} strokeWidth={1.9}/>{label}</button>)}</div>}
-          <GroupToggle label="Laporan dan Evaluasi" icon={ClipboardCheck} open={reportsOpen} active={isIn(activeTab, reportItems)} onClick={() => setReportsOpen(v => !v)} mobile />
+          <GroupToggle label="Laporan Pengaduan" icon={ClipboardCheck} open={reportsOpen} active={isIn(activeTab, reportItems)} onClick={() => setReportsOpen(v => !v)} mobile />
           {reportsOpen && <div className={nested}>{reportItems.map(({ tab, label, icon: Icon }) => <button key={tab} type="button" onClick={() => navigate(tab)} className={itemClass(tab)}><Icon size={19}/>{label}</button>)}</div>}
           <button type="button" onClick={() => navigate('catatan')} className={itemClass('catatan')}><NotebookText size={19}/>Catatan</button>
           <button type="button" onClick={() => navigate('announcements')} className={itemClass('announcements')}><Megaphone size={19}/>Pengumuman</button>
