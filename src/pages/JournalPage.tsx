@@ -4,8 +4,10 @@ import { useData } from '../context/DataContext';
 import { Journal } from '../types';
 import { getClassDisplayName, getClassLevel, SCHOOL_CLASSES } from '../lib/classes';
 import { StudentJournalPage } from './StudentJournalPage';
+import { useDialog } from '../components/common/DialogProvider';
 
 export const JournalPage: React.FC = () => {
+  const { askConfirm, showAlert } = useDialog();
   const { currentUser } = useAuth();
   const { journals, classes, subjects, addJournal, updateJournal, deleteJournal } = useData();
 
@@ -61,7 +63,7 @@ export const JournalPage: React.FC = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.topic.trim()) {
-      alert('Materi pembelajaran / topik wajib diisi.');
+      await showAlert('Materi pembelajaran / topik wajib diisi.');
       return;
     }
 
@@ -81,7 +83,7 @@ export const JournalPage: React.FC = () => {
   };
 
   const handleDelete = async (id: string) => {
-    if (confirm('Yakin ingin menghapus catatan jurnal ini?')) {
+    if (await askConfirm('Yakin ingin menghapus catatan jurnal ini?', { danger: true })) {
       await deleteJournal(id);
     }
   };

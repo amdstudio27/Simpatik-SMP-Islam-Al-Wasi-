@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { CalendarDays, Check, ClipboardList, Edit3, Plus, Search, Trash2, X } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
+import { useDialog } from '../components/common/DialogProvider';
 
 type NoteRow = {
   id: string; judul: string; tanggal: string; agenda: string; pembahasan: string;
@@ -18,6 +19,7 @@ const dateLabel = (value: string) => new Date(value + 'T00:00:00').toLocaleDateS
 });
 
 export const CatatanBersamaPage: React.FC = () => {
+  const { askConfirm } = useDialog();
   const { currentUser } = useAuth();
   const [notes, setNotes] = useState<NoteRow[]>([]);
   const [query, setQuery] = useState('');
@@ -71,7 +73,7 @@ export const CatatanBersamaPage: React.FC = () => {
   };
 
   const deleteNote = async (note: NoteRow) => {
-    if (!window.confirm('Hapus catatan "' + note.judul + '"?')) return;
+    if (!(await askConfirm('Hapus catatan "' + note.judul + '"?', { danger: true }))) return;
     const { data, error: deleteError } = await supabase.from('catatan_bersama').delete().eq('id', note.id).select('id');
     if (deleteError) setError('Catatan gagal dihapus: ' + deleteError.message);
     else if (!data?.length) setError('Catatan tidak terhapus. Hanya pembuat atau admin yang dapat menghapusnya.');

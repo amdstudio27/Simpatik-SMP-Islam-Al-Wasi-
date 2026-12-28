@@ -18,6 +18,7 @@ import { useData } from '../context/DataContext';
 import { getClassLevel, SCHOOL_CLASSES } from '../lib/classes';
 import { useAuth } from '../context/AuthContext';
 import { SCHOOL_SUBJECTS } from '../data/subjects';
+import { useDialog } from '../components/common/DialogProvider';
 
 type Question = { id: string; title: string; subject: string; className: string; academicYear: string; semester: string; prompt: string; options: string[]; answer?: number; points: number; sourceFormId?: string };
 type Exam = { id: string; title: string; subject: string; className: string; academicYear: string; semester: string; duration: number; questionIds: string[]; formUrl?: string; status: 'Aktif' | 'Draft' | 'Arsip'; createdAt: string; archivedAt?: string };
@@ -40,6 +41,7 @@ function classDisplayName(value: string) {
   return labels[level] || value.trim();
 }
 export const ExamPage: React.FC<{ onBack?: () => void; studentMode?: boolean; hideBanner?: boolean }> = ({ onBack, studentMode = false, hideBanner = false }) => {
+  const { askConfirm } = useDialog();
   const { classes, settings } = useData();
   const { firebaseUser, currentUser } = useAuth();
   const isVerifiedExamAdmin = firebaseUser?.email?.toLowerCase() === 'amiruddin@smpialwasi-maros.sch.id';
@@ -381,7 +383,7 @@ export const ExamPage: React.FC<{ onBack?: () => void; studentMode?: boolean; hi
 
   const deleteExam = async (exam: Exam) => {
     if (!isVerifiedExamAdmin) { setMessage('Hanya admin utama yang dapat menghapus ujian.'); return; }
-    if (!window.confirm('Hapus ujian "' + exam.title + '" beserta seluruh hasil pengerjaannya? Bank soal tidak akan dihapus.')) return;
+    if (!(await askConfirm('Hapus ujian "' + exam.title + '" beserta seluruh hasil pengerjaannya? Bank soal tidak akan dihapus.', { danger: true }))) return;
     try {
       const attemptSnapshot = await getDocs(query(collection(db, 'examAttempts'), where('examId', '==', exam.id)));
       await Promise.all(attemptSnapshot.docs.map(item => deleteDoc(item.ref)));

@@ -5,6 +5,7 @@ import { db } from '../firebase/config';
 import { useAuth } from '../context/AuthContext';
 import { useData } from '../context/DataContext';
 import { getClassDisplayName, getClassLevel, SCHOOL_CLASSES } from '../lib/classes';
+import { useDialog } from '../components/common/DialogProvider';
 
 type FormExam = {
   id: string;
@@ -103,6 +104,7 @@ function getEmbedUrl(value: string) {
 }
 
 export const GoogleFormExamPage: React.FC = () => {
+  const { askConfirm } = useDialog();
   const { currentUser, firebaseUser } = useAuth();
   const { subjects } = useData();
   const [exams, setExams] = useState<FormExam[]>([]);
@@ -233,7 +235,7 @@ export const GoogleFormExamPage: React.FC = () => {
   const restartParticipant = async (exam: FormExam, student: ParticipantStudent) => {
     const controlId = exam.id + '_' + student.id;
     if (pendingParticipantControlId) return;
-    if (!window.confirm('Reset status pengerjaan ' + (student.name || 'siswa') + ' untuk ujian ini? Siswa dapat memulai ulang, tetapi respons Google Form yang sudah dikirim tidak dihapus.')) return;
+    if (!(await askConfirm('Reset status pengerjaan ' + (student.name || 'siswa') + ' untuk ujian ini? Siswa dapat memulai ulang, tetapi respons Google Form yang sudah dikirim tidak dihapus.', { danger: true }))) return;
     setPendingParticipantControlId(controlId);
     setNotice('');
     try {
@@ -366,7 +368,7 @@ export const GoogleFormExamPage: React.FC = () => {
   };
 
   const deleteExam = async (exam: FormExam) => {
-    const confirmed = window.confirm('Hapus ujian "' + exam.title + '" dari daftar Ujian Form? Data hasil siswa yang sudah masuk tetap disimpan.');
+    const confirmed = await askConfirm('Hapus ujian "' + exam.title + '" dari daftar Ujian Form? Data hasil siswa yang sudah masuk tetap disimpan.', { danger: true });
     if (!confirmed || !canManage) return;
     setDeletingId(exam.id);
     setNotice('');

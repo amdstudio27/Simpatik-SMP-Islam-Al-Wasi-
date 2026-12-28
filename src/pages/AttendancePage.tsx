@@ -5,8 +5,10 @@ import { useData } from '../context/DataContext';
 import { getClassLevel } from '../lib/classes';
 import { AttendanceRecap } from '../components/attendance/AttendanceRecap';
 import { AttendanceRecord, AttendanceStatus } from '../types';
+import { useDialog } from '../components/common/DialogProvider';
 
 export const AttendancePage: React.FC<{ onDirtyChange?: (dirty: boolean) => void; recapRequest?: number }> = ({ onDirtyChange, recapRequest = 0 }) => {
+  const { askConfirm } = useDialog();
   const { currentUser, canInputAttendance } = useAuth();
   const { students, classes, subjects, attendances, saveAttendance, deleteAttendance, settings } = useData();
 
@@ -187,8 +189,8 @@ export const AttendancePage: React.FC<{ onDirtyChange?: (dirty: boolean) => void
     [attendances, settings.activeAcademicYear, settings.activeSemester, selectedClass]
   );
 
-  const handleEditHistory = (record: AttendanceRecord) => {
-    if (hasUnsavedChanges && !window.confirm('Perubahan presensi yang belum disimpan akan dibatalkan. Lanjutkan edit riwayat?')) return;
+  const handleEditHistory = async (record: AttendanceRecord) => {
+    if (hasUnsavedChanges && !(await askConfirm('Perubahan presensi yang belum disimpan akan dibatalkan. Lanjutkan edit riwayat?'))) return;
     setEditingRecordId(record.id);
     setSelectedClass(record.className);
     setSelectedDate(record.date);
@@ -201,7 +203,7 @@ export const AttendancePage: React.FC<{ onDirtyChange?: (dirty: boolean) => void
   };
 
   const handleDeleteHistory = async (record: AttendanceRecord) => {
-    const confirmed = window.confirm(`Hapus presensi Kelas ${record.className}, ${record.subject || 'tanpa mapel'}, tanggal ${record.date}? Hanya presensi ini yang dihapus.`);
+    const confirmed = await askConfirm(`Hapus presensi Kelas ${record.className}, ${record.subject || 'tanpa mapel'}, tanggal ${record.date}? Hanya presensi ini yang dihapus.`, { danger: true });
     if (!confirmed) return;
     setHistoryError('');
     setOpenHistoryMenuId(null);

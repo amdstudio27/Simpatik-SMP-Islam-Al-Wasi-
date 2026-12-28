@@ -2,6 +2,7 @@ import React from 'react';
 import { CalendarDays, Plus, Trash2, ClipboardList, MessageSquare, Send, CheckCircle2, Clock3 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
+import { useDialog } from '../components/common/DialogProvider';
 
 const days = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
 const dayLabel = (n: number) => days[n - 1] || 'Hari tidak diketahui';
@@ -17,6 +18,7 @@ type Option = { id: number | string; nama: string };
 type TeacherOption = { id: string; nama_lengkap: string };
 
 export const SchedulePage: React.FC = () => {
+  const { askConfirm } = useDialog();
   const { currentUser } = useAuth();
   const [rows, setRows] = React.useState<ScheduleRow[]>([]);
   const [teachers, setTeachers] = React.useState<TeacherOption[]>([]);
@@ -80,7 +82,7 @@ export const SchedulePage: React.FC = () => {
   };
 
   const remove = async (id: number) => {
-    if (!window.confirm('Hapus jadwal ini?')) return;
+    if (!(await askConfirm('Hapus jadwal ini?', { danger: true }))) return;
     const { error: deleteError } = await supabase.from('jadwal_pelajaran').delete().eq('id', id);
     if (deleteError) setError(deleteError.message); else await load();
   };

@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Clipboard, Loader2, RefreshCw, Search, UserCheck, Users, XCircle } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
+import { useDialog } from '../components/common/DialogProvider';
 
 type Applicant = Record<string, any>;
 const statusLabel:Record<string,string> = {dikirim:'Dikirim',menunggu_verifikasi:'Menunggu Verifikasi',perlu_perbaikan:'Perlu Perbaikan',diterima:'Diterima',ditolak:'Ditolak'};
@@ -11,6 +12,7 @@ const shortDate = (value:string) => value ? new Date(value).toLocaleDateString('
 const valueText = (value:any) => value == null || value === '' ? '-' : String(value);
 
 export const SpmbAdminPage:React.FC = () => {
+ const { askConfirm } = useDialog();
  const {currentUser} = useAuth();
  const [rows,setRows] = useState<Applicant[]>([]);
  const [loading,setLoading] = useState(true);
@@ -47,7 +49,7 @@ export const SpmbAdminPage:React.FC = () => {
  };
  const setStatus = async (status:string) => {
   if(!selected||!currentUser)return;
-  if(status==='ditolak'&&!window.confirm('Yakin menolak pendaftaran '+selected.nama_lengkap+'?'))return;
+  if(status==='ditolak'&&!(await askConfirm('Yakin menolak pendaftaran '+selected.nama_lengkap+'?', { danger: true })))return;
   setBusy(true);setNotice('');setError('');
   const {data,error:updateError}=await supabase.from('spmb_pendaftar').update({status,catatan_verifikasi:note.trim()||null,processed_by:currentUser.uid,processed_at:new Date().toISOString()}).eq('id',selected.id).select().single();
   if(updateError){setError(updateError.message);}else{setRows(old=>old.map(r=>r.id===selected.id?data:r));setSelected(data);setNotice('Status pendaftar diperbarui.');}
@@ -55,7 +57,7 @@ export const SpmbAdminPage:React.FC = () => {
  };
  const accept = async () => {
   if(!selected)return;
-  if(!window.confirm('Terima '+selected.nama_lengkap+' dan masukkan data ke master siswa SIMPATIK?'))return;
+  if(!(await askConfirm('Terima '+selected.nama_lengkap+' dan masukkan data ke master siswa SIMPATIK?')))return;
   setBusy(true);setError('');setNotice('');
   const {data:studentId,error:rpcError}=await supabase.rpc('spmb_terima_pendaftar',{p_pendaftar_id:selected.id});
   if(rpcError){setError(rpcError.message);}else{
