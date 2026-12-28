@@ -1,7 +1,7 @@
 import React from 'react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
-import { useDialog } from '../components/common/DialogProvider';
+import { TahunAjaranPanel } from '../components/settings/TahunAjaranPanel';
 import { Users, GraduationCap, School, BookOpen, UserRoundCheck, CalendarDays, ChevronRight, ArrowLeft, Search, CheckCircle2, Save, ClipboardCheck } from 'lucide-react';
 
 type Teacher = { id: string; nama_lengkap: string; nip: string | null; email: string | null; jabatan: string | null; peran: string; status: string; kelas_wali_id?: number | null };
@@ -21,7 +21,6 @@ const card = 'rounded-2xl border border-[#D5EADB] bg-white p-4 shadow-sm';
 const field = 'w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-emerald-500';
 
 export const DataHubPage: React.FC<{ mode?: 'data' | 'guruWali' }> = ({ mode = 'data' }) => {
-  const { askConfirm } = useDialog();
   const { currentUser } = useAuth();
   const isAdmin = currentUser?.role === 'super_admin';
   const [section,setSection] = React.useState<Section>(mode === 'guruWali' ? 'guruWali' : 'home');
@@ -38,7 +37,6 @@ export const DataHubPage: React.FC<{ mode?: 'data' | 'guruWali' }> = ({ mode = '
   const [years,setYears] = React.useState<any[]>([]);
   const [semesterHistory,setSemesterHistory] = React.useState<any[]>([]);
   const [schoolSetting,setSchoolSetting] = React.useState<any>(null);
-  const [semesterChoice,setSemesterChoice] = React.useState('Ganjil');
   const [classFilter,setClassFilter] = React.useState('all');
   const [search,setSearch] = React.useState('');
   const [loading,setLoading] = React.useState(true);
@@ -75,7 +73,6 @@ export const DataHubPage: React.FC<{ mode?: 'data' | 'guruWali' }> = ({ mode = '
       setSchedules(scheduleRes.data || []); setYears(yearRes.data || []);
       setSchoolSetting(settingRes.data || null);
       setSemesterHistory(historyRes.data || []);
-      setSemesterChoice(settingRes.data?.semester_aktif || 'Ganjil');
     }
     setLoading(false);
   },[currentUser]);
@@ -109,14 +106,6 @@ export const DataHubPage: React.FC<{ mode?: 'data' | 'guruWali' }> = ({ mode = '
     if(e)setError(e.message);else await load();
     setSaving(false);
   };
-  const updateSemester = async (semester:string|null) => {
-    if(!schoolSetting?.id)return;
-    setSaving(true);setError('');setNotice('');
-    const {error:e}=await supabase.from('pengaturan_sekolah').update({semester_aktif:semester,updated_at:new Date().toISOString()}).eq('id',schoolSetting.id);
-    if(e)setError(e.message);else{setNotice(semester?'Semester '+semester+' berhasil dimulai.':'Semester aktif telah diakhiri.');await load();}
-    setSaving(false);
-  };
-
   const header = (title:string,desc:string) => <div className="mb-4 flex items-start gap-3"><button onClick={back} className="mt-0.5 rounded-xl border border-slate-200 p-2 text-slate-600"><ArrowLeft size={18}/></button><div><h2 className="text-lg font-extrabold text-slate-900">{title}</h2><p className="mt-1 text-xs text-slate-500">{desc}</p></div></div>;
   const statusBox = error ? <p role="alert" className="mb-3 rounded-xl bg-rose-50 p-3 text-xs text-rose-700">{error}</p> : notice ? <p role="status" className="mb-3 rounded-xl bg-emerald-50 p-3 text-xs text-emerald-800">{notice}</p> : null;
   if(loading)return <div className="py-16 text-center text-sm text-slate-500">Memuat Data SIMPATIK…</div>;
@@ -160,7 +149,7 @@ export const DataHubPage: React.FC<{ mode?: 'data' | 'guruWali' }> = ({ mode = '
 
   if(section==='mapel')return <section>{header('Data Mapel','Mata pelajaran dan guru pengampu berdasarkan jadwal yang tersedia.')}{statusBox}<div className={card}>{subjects.map(m=>{const assigned=schedules.filter(s=>s.mapel_id===m.id).map(s=>s.guru?.nama_lengkap).filter(Boolean);return <div key={m.id} className="border-b border-slate-100 py-3 last:border-0"><p className="text-sm font-bold text-slate-800">{m.nama}</p><p className="mt-1 text-xs text-slate-500">Pengampu: {assigned.length?[...new Set(assigned)].join(', '):'Belum ditentukan'}</p></div>})}</div></section>;
 
-  if(section==='tahun')return <section>{header('Tahun Ajaran & Semester','Riwayat periode akademik sekolah.')}{statusBox}<div className={card}><p className="text-xs font-semibold text-slate-500">Tahun Ajaran Aktif</p><p className="mt-1 text-xl font-black text-slate-900">{years.find(y=>y.id===schoolSetting?.tahun_ajaran_aktif_id)?.nama||years.find(y=>y.aktif)?.nama||'Belum ditentukan'}</p><p className="mt-3 text-xs text-slate-500">Semester saat ini</p><p className="text-lg font-extrabold text-emerald-700">{schoolSetting?.semester_aktif||'Tidak ada semester aktif'}</p>{isAdmin&&<div className="mt-5 space-y-3 border-t border-slate-100 pt-4"><button disabled={saving||!schoolSetting?.semester_aktif} onClick={async()=>{if(await askConfirm('Akhiri semester aktif? Riwayat nilai dan presensi tidak dihapus.', { danger: true }))void updateSemester(null)}} className="w-full rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-bold text-rose-700 disabled:opacity-40">Akhiri Semester</button><div><label className="mb-1 block text-xs font-bold text-slate-600">Semester yang akan dimulai</label><select className={field} value={semesterChoice} onChange={e=>setSemesterChoice(e.target.value)}><option>Ganjil</option><option>Genap</option></select></div><button disabled={saving||Boolean(schoolSetting?.semester_aktif)} onClick={()=>void updateSemester(semesterChoice)} className="w-full rounded-xl bg-[#087F49] px-4 py-3 text-sm font-bold text-white disabled:opacity-40">Mulai Semester Baru</button><p className="text-[11px] leading-5 text-slate-500">Perubahan semester tercatat otomatis mulai sekarang; riwayat sebelum fitur ini aktif tidak direkayasa.</p></div>}</div><div className="mt-4 space-y-3"><div className={card}><h3 className="text-sm font-extrabold text-slate-800">Riwayat Tahun Ajaran</h3>{years.map(year=><div key={year.id} className="flex items-center justify-between gap-3 border-b border-slate-100 py-3 last:border-0"><div><p className="text-sm font-bold text-slate-700">{year.nama}</p><p className="text-xs text-slate-500">{year.mulai||'—'} s.d. {year.selesai||'—'}</p></div><span className={year.aktif?'rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-bold text-emerald-700':'text-[10px] font-semibold text-slate-400'}>{year.aktif?'Aktif':'Selesai'}</span></div>)}</div><div className={card}><h3 className="text-sm font-extrabold text-slate-800">Riwayat Semester</h3>{semesterHistory.map(item=>{const year=years.find(value=>value.id===item.tahun_ajaran_id);return <div key={item.id} className="border-b border-slate-100 py-3 last:border-0"><div className="flex items-center justify-between gap-3"><p className="text-sm font-bold text-slate-700">{item.semester} · {year?.nama||'Tahun ajaran'}</p><span className={item.selesai?'text-[10px] font-semibold text-slate-400':'rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-bold text-emerald-700'}>{item.selesai?'Selesai':'Berjalan'}</span></div><p className="mt-1 text-xs text-slate-500">{new Date(item.mulai).toLocaleString('id-ID')} {item.selesai?'— '+new Date(item.selesai).toLocaleString('id-ID'):''}</p></div>})}{!semesterHistory.length&&<p className="py-4 text-xs text-slate-500">Belum ada pergantian semester yang tercatat sejak fitur riwayat diaktifkan.</p>}</div></div></section>;
+  if(section==='tahun')return <section>{header('Tahun Ajaran & Semester','Riwayat periode akademik sekolah.')}{statusBox}<TahunAjaranPanel setting={schoolSetting} years={years} history={semesterHistory} isAdmin={isAdmin} onChanged={load}/></section>;
 
   if(section==='guruWali'){
     if(selectedStudent){const data=setorans.find(x=>x.siswa_id===selectedStudent.id);const checks:[keyof Omit<Setoran,'siswa_id'>,string][]=[['bacaan_sholat','Bacaan Sholat'],['bacaan_wudhu','Bacaan Wudhu'],['bacaan_tayammum','Bacaan Tayammum'],['bacaan_mandi_wajib','Bacaan Mandi Wajib']];return <section>{header(selectedStudent.nama,'Daftar setoran bacaan yang harus diselesaikan.')}{statusBox}<div className={card}><p className="mb-4 text-xs text-slate-500">{selectedStudent.kelas?.nama||'Kelas belum ditentukan'} · NIS {selectedStudent.nis||'—'}</p>{checks.map(([key,label])=><label key={key} className="flex items-center gap-3 border-b border-slate-100 py-4 last:border-0"><input type="checkbox" className="h-5 w-5 accent-emerald-600" checked={Boolean(data?.[key])} disabled={saving||(!isAdmin&&activeTeacher?.id!==currentUser?.uid)} onChange={e=>void updateChecklist(selectedStudent.id,key,e.target.checked)}/><span className="flex-1 text-sm font-semibold text-slate-800">{label}</span>{data?.[key]&&<CheckCircle2 size={18} className="text-emerald-600"/>}</label>)}</div></section>}
