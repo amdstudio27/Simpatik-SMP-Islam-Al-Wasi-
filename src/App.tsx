@@ -168,12 +168,7 @@ function AppContent() {
       case 'education-calendar': return <KalenderPendidikanPage />;
       case 'website': return currentUser?.role === 'super_admin' ? <WebsiteManagementPage /> : <DashboardPage onNavigate={setActiveTab} onOpenMore={() => setMobileSidebarOpen(open => !open)} onOpenStudentProfile={openStudentProfile} />;
       case 'school-programs': return <SettingsPage section="programs" />;
-      case 'complaints': return <div className="space-y-5">
-        {currentUser?.role === 'super_admin' &&
-          <PengaduanPage />}
-        <ComplaintPage onOpenEvaluations={() => setActiveTab('evaluations')} />
-      </div>;
-      case 'evaluations': return <EvaluationsPage />;
+      case 'complaints': return currentUser?.role === 'super_admin' ? <PengaduanPage /> : <DashboardPage onNavigate={setActiveTab} onOpenMore={() => setMobileSidebarOpen(open => !open)} onOpenStudentProfile={openStudentProfile} />;
       case 'catatan': return <CatatanBersamaPage />;
       case 'qa': return <QAPage />;
       case 'theme': return <ThemeSettingsPage />;
@@ -282,7 +277,6 @@ function AppContent() {
           </div>
         </div>
       )}
-      {!needsTeacherIdentity && <EvaluationPrompt />}
       <OfflineIndicator />
     </div>
   );
