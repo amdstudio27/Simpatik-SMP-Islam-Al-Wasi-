@@ -115,7 +115,7 @@ export const DialogProvider: React.FC<{ children: React.ReactNode }> = ({ childr
                 )}
                 <button
                   type="button"
-                  onClick={() => finish(isPrompt ? promptValue : isAlert ? true : true)}
+                  onClick={() => finish(isPrompt ? promptValue : true)}
                   className={`min-h-11 rounded-xl px-5 py-3 text-sm font-bold text-white shadow-sm transition focus:outline-none focus:ring-4 sm:min-w-28 ${dialog.danger ? 'bg-rose-600 hover:bg-rose-700 focus:ring-rose-100' : 'bg-[#087F49] hover:bg-[#06663B] focus:ring-emerald-100'}`}
                 >
                   Oke
