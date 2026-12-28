@@ -6,8 +6,16 @@ export function SplashScreen() {
   const [show, setShow] = useState(true);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => setShow(false), 2000);
-    return () => window.clearTimeout(timer);
+    // Tetap tampil sampai layar muat lama di App.tsx selesai, agar hanya satu flash screen yang terlihat.
+    const started = Date.now();
+    const timer = window.setInterval(() => {
+      const oldVisible = document.getElementById('root')?.textContent?.includes('Menyiapkan ruang kerja Anda');
+      if (Date.now() - started >= 2600 && !oldVisible) {
+        window.clearInterval(timer);
+        setShow(false);
+      }
+    }, 100);
+    return () => window.clearInterval(timer);
   }, []);
 
   if (!show) return null;
