@@ -10,7 +10,7 @@ import {
 export type NavTab =
   | 'dashboard' | 'attendance' | 'journal'
   | 'assessment' | 'exams' | 'grades' | 'master' | 'reports'
-  | 'settings' | 'account' | 'classes' | 'subjects' | 'ils' | 'homeroom' | 'academic' | 'schedule' | 'more' | 'announcements' | 'administrasi' | 'google-form-exams' | 'spmb' | 'school-profile' | 'school-programs' | 'education-calendar' | 'complaints' | 'evaluations' | 'catatan' | 'qa' | 'theme' | 'website';
+  | 'settings' | 'account' | 'classes' | 'subjects' | 'ils' | 'homeroom' | 'academic' | 'schedule' | 'more' | 'announcements' | 'administrasi' | 'google-form-exams' | 'spmb' | 'school-profile' | 'school-programs' | 'education-calendar' | 'complaints' | 'catatan' | 'qa' | 'theme' | 'website';
 
 interface SidebarProps {
   activeTab: NavTab;
@@ -35,10 +35,7 @@ const academicItems: { tab: NavTab; label: string; icon: React.ElementType }[] =
   { tab: 'journal', label: 'Jurnal', icon: NotebookPen },
   { tab: 'exams', label: 'Ujian', icon: FileText },
   { tab: 'schedule', label: 'Jadwal', icon: CalendarDays },
-];
-const reportItems: { tab: NavTab; label: string; icon: React.ElementType }[] = [
   { tab: 'reports', label: 'Laporan Akademik', icon: FileText },
-  { tab: 'evaluations', label: 'Evaluasi', icon: ClipboardCheck },
 ];
 const settingsItems: { tab: NavTab; label: string; icon: React.ElementType }[] = [
   { tab: 'account', label: 'Akun', icon: UserRound },
@@ -91,10 +88,8 @@ const GroupToggle: React.FC<{
 export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({ activeTab, onNavigate }) => {
   const { currentUser, firebaseUser } = useAuth();
   const [academicOpen, setAcademicOpen] = useState(() => isAcademicTab(activeTab));
-  const [reportsOpen, setReportsOpen] = useState(() => isIn(activeTab, reportItems));
   const [settingsOpen, setSettingsOpen] = useState(() => isIn(activeTab, settingsItems));
   React.useEffect(() => { if (isAcademicTab(activeTab)) setAcademicOpen(true); }, [activeTab]);
-  React.useEffect(() => { if (isIn(activeTab, reportItems)) setReportsOpen(true); }, [activeTab]);
   React.useEffect(() => { if (isIn(activeTab, settingsItems)) setSettingsOpen(true); }, [activeTab]);
   const itemClass = (tab: NavTab) =>
     `flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs font-semibold leading-5 transition-colors ${
@@ -112,8 +107,7 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({ activeTab, onNav
         <button type="button" onClick={() => onNavigate('more')} className={itemClass('more')}><Database size={16}/>Master Data</button>
         <GroupToggle label="Akademik" icon={BookOpen} open={academicOpen} active={isAcademicTab(activeTab)} onClick={() => setAcademicOpen(v => !v)} />
         {academicOpen && <div className={nested}>{academicItems.map(({ tab, label, icon: Icon }) => <button key={tab} type="button" onClick={() => onNavigate(tab)} className={itemClass(tab)}><Icon size={16} strokeWidth={1.9}/>{label}</button>)}</div>}
-        <GroupToggle label="Laporan Pengaduan" icon={ClipboardCheck} open={reportsOpen} active={isIn(activeTab, reportItems)} onClick={() => setReportsOpen(v => !v)} />
-        {reportsOpen && <div className={nested}>{reportItems.map(({ tab, label, icon: Icon }) => <button key={tab} type="button" onClick={() => onNavigate(tab)} className={itemClass(tab)}><Icon size={16}/>{label}</button>)}</div>}
+        <button type="button" onClick={() => onNavigate('complaints')} className={itemClass('complaints')}><ClipboardCheck size={16}/>Laporan Pengaduan</button>
         <button type="button" onClick={() => onNavigate('catatan')} className={itemClass('catatan')}><NotebookText size={16}/>Catatan</button>
         <button type="button" onClick={() => onNavigate('announcements')} className={itemClass('announcements')}><Megaphone size={16}/>Pengumuman</button>
         <button type="button" onClick={() => onNavigate('qa')} className={itemClass('qa')}><CircleHelp size={16}/>Q&A</button>
@@ -128,10 +122,8 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({ activeTab, onNav
 export const MobileSidebar: React.FC<MobileSidebarProps> = ({ activeTab, onNavigate, isOpen, onClose }) => {
   const { currentUser, firebaseUser } = useAuth();
   const [academicOpen, setAcademicOpen] = useState(() => isAcademicTab(activeTab));
-  const [reportsOpen, setReportsOpen] = useState(() => isIn(activeTab, reportItems));
   const [settingsOpen, setSettingsOpen] = useState(() => isIn(activeTab, settingsItems));
   React.useEffect(() => { if (isAcademicTab(activeTab)) setAcademicOpen(true); }, [activeTab]);
-  React.useEffect(() => { if (isIn(activeTab, reportItems)) setReportsOpen(true); }, [activeTab]);
   React.useEffect(() => { if (isIn(activeTab, settingsItems)) setSettingsOpen(true); }, [activeTab]);
   if (!isOpen) return null;
   const itemClass = (tab: NavTab) =>
@@ -156,8 +148,7 @@ export const MobileSidebar: React.FC<MobileSidebarProps> = ({ activeTab, onNavig
           <button type="button" onClick={() => navigate('more')} className={itemClass('more')}><Database size={19}/>Master Data</button>
           <GroupToggle label="Akademik" icon={BookOpen} open={academicOpen} active={isAcademicTab(activeTab)} onClick={() => setAcademicOpen(v => !v)} mobile />
           {academicOpen && <div className={nested}>{academicItems.map(({ tab, label, icon: Icon }) => <button key={tab} type="button" onClick={() => navigate(tab)} className={itemClass(tab)}><Icon size={19} strokeWidth={1.9}/>{label}</button>)}</div>}
-          <GroupToggle label="Laporan Pengaduan" icon={ClipboardCheck} open={reportsOpen} active={isIn(activeTab, reportItems)} onClick={() => setReportsOpen(v => !v)} mobile />
-          {reportsOpen && <div className={nested}>{reportItems.map(({ tab, label, icon: Icon }) => <button key={tab} type="button" onClick={() => navigate(tab)} className={itemClass(tab)}><Icon size={19}/>{label}</button>)}</div>}
+          <button type="button" onClick={() => navigate('complaints')} className={itemClass('complaints')}><ClipboardCheck size={19}/>Laporan Pengaduan</button>
           <button type="button" onClick={() => navigate('catatan')} className={itemClass('catatan')}><NotebookText size={19}/>Catatan</button>
           <button type="button" onClick={() => navigate('announcements')} className={itemClass('announcements')}><Megaphone size={19}/>Pengumuman</button>
           <button type="button" onClick={() => navigate('qa')} className={itemClass('qa')}><CircleHelp size={19}/>Q&A</button>
