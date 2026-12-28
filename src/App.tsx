@@ -30,7 +30,7 @@ import { SpmbPublicPage } from './pages/SpmbPublicPage';
 import { SpmbAdminPage } from './pages/SpmbAdminPage';
 import { AnnouncementsPage } from './pages/AnnouncementsPage';
 import { AdministrasiPage } from './pages/AdministrasiPage';
-import { SchedulePage, ComplaintPage, EvaluationsPage, EvaluationPrompt } from './pages/OperationalPages';
+import { SchedulePage } from './pages/OperationalPages';
 import { AcademicHubPage } from './pages/AcademicHubPage';
 import { GuruWaliPage } from './pages/GuruWaliPage';
 import { CatatanBersamaPage } from './pages/CatatanBersamaPage';
