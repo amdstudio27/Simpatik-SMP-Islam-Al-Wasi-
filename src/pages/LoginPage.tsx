@@ -23,14 +23,14 @@ export function LoginPage() {
   };
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-white px-5 py-6">
-      <div className="grid w-full max-w-sm items-center gap-4 lg:max-w-5xl lg:grid-cols-2 lg:gap-14">
+    <main className="flex min-h-screen items-center justify-center bg-white px-5 py-8">
+      <div className="grid w-full max-w-sm items-center gap-6 lg:max-w-5xl lg:grid-cols-2 lg:gap-14">
         <section className="text-center">
-          <img src={asset('logo-alwasi.png')} alt="Logo SMP Islam Al-Wasi’" className="mx-auto h-20 w-20 object-contain" />
-          <h1 className="mt-3 text-xl font-black leading-tight text-[#087F49] lg:text-3xl">Simpatik SMP Islam Al-Wasi'</h1>
-          <p className="mt-3 hidden text-sm font-semibold text-slate-700 lg:block">Sistem Informasi Manajemen, Pembelajaran dan Asesmen</p>
-          <p className="mt-1 hidden text-sm text-slate-500 lg:block">Terpadu, Interaktif &amp; Kolaboratif</p>
-          <img src={asset('images/file_00000000eb048211946c4f7244fe33ac.png')} alt="" className="mx-auto mt-3 w-full max-w-[240px] object-contain lg:max-w-md" />
+          <img src={asset('logo-alwasi.png')} alt="Logo SMP Islam Al-Wasi’" className="mx-auto h-36 w-36 object-contain" />
+          <p className="mt-4 text-2xl font-black text-[#087F49]">Selamat Datang Guru Hebat</p>
+          <img src={asset('images/file_00000000eb048211946c4f7244fe33ac.png')} alt="" className="mx-auto mt-3 w-full max-w-xs object-contain lg:max-w-md" />
+          <h1 className="mt-3 text-lg font-black uppercase leading-snug text-[#087F49]">SIMPATIK SMP ISLAM AL-WASI'</h1>
+          <p className="mx-auto mt-2 max-w-xs text-sm leading-6 text-slate-600 lg:max-w-md">Sistem Informasi Manajemen Pembelajaran dan Asesmen yang Terpadu, Interaktif dan Kolaboratif</p>
         </section>
 
         <section className="w-full lg:max-w-sm lg:justify-self-center">
