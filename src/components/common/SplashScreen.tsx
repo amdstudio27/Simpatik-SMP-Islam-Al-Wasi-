@@ -13,17 +13,11 @@ export function SplashScreen() {
   if (!show) return null;
 
   return (
-    <div role="status" aria-label="Memuat SIMPATIK" className="fixed inset-0 z-[9999] flex flex-col items-center justify-center gap-4 overflow-auto bg-white px-5 py-8 text-center print:hidden">
-      <img src={asset('logo-alwasi.png')} alt="Logo SMP Islam Al-Wasi’" className="h-24 w-24 object-contain" />
+    <div role="status" className="fixed inset-0 z-[9999] flex flex-col items-center justify-center gap-4 overflow-auto bg-white px-5 py-8 text-center print:hidden">
+      <img src={asset('logo-alwasi.png')} alt="Logo SMP Islam Al-Wasi’" className="h-36 w-36 object-contain" />
+      <h1 className="text-lg font-black uppercase leading-snug text-[#087F49]">SIMPATIK SMP ISLAM AL-WASI'</h1>
       <img src={asset('images/file_00000000eb048211946c4f7244fe33ac.png')} alt="" className="w-full max-w-xs object-contain" />
-      <div className="text-[#087F49]">
-        <p className="text-xl font-bold">Selamat datang ✨</p>
-        <h1 className="mt-1 text-[22px] font-black leading-tight">Simpatik SMP Islam Al-Wasi'</h1>
-      </div>
-      <div>
-        <p className="text-xs font-semibold text-slate-700">Sistem Informasi Manajemen, Pembelajaran dan Asesmen</p>
-        <p className="mt-1 text-xs text-slate-500">Terpadu, Interaktif &amp; Kolaboratif</p>
-      </div>
+      <p className="text-sm font-semibold text-slate-600">Menyiapkan Ruang Kerja</p>
     </div>
   );
 }
