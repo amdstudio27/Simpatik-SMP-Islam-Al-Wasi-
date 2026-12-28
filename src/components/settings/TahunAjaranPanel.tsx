@@ -1,6 +1,7 @@
 import React from 'react';
 import { supabase } from '../../lib/supabase';
 import { useDialog } from '../common/DialogProvider';
+import { Trash2 } from 'lucide-react';
 
 type Props = { setting: any; years: any[]; history: any[]; isAdmin: boolean; onChanged: () => Promise<void> | void };
 
@@ -24,6 +25,10 @@ export const TahunAjaranPanel: React.FC<Props> = ({ setting, years, history, isA
   const [semester, setSemester] = React.useState('Ganjil');
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState('');
+  const [deleteTarget, setDeleteTarget] = React.useState<any>(null);
+  const [deletePassword, setDeletePassword] = React.useState('');
+  const [deleteError, setDeleteError] = React.useState('');
+  const [deleteBusy, setDeleteBusy] = React.useState(false);
 
   const saveSetting = async (values: Record<string, unknown>) => {
     const { data, error: e } = await supabase.from('pengaturan_sekolah')
@@ -45,6 +50,11 @@ export const TahunAjaranPanel: React.FC<Props> = ({ setting, years, history, isA
   };
 
   const start = async () => {
+    const existingYear = years.find(y => y.nama === year);
+    if (existingYear && history.some(h => h.tahun_ajaran_id === existingYear.id && h.semester === semester)) {
+      setError(`Semester ${semester} tahun ajaran ${year} sudah tercatat di riwayat dan tidak dapat dimulai kembali.`);
+      return;
+    }
     if (!(await askConfirm(`Mulai semester ${semester} tahun ajaran ${year}?`))) return;
     await run(async () => {
       let target = years.find(y => y.nama === year);
@@ -62,6 +72,35 @@ export const TahunAjaranPanel: React.FC<Props> = ({ setting, years, history, isA
       if (on.error) throw on.error;
       await saveSetting({ semester_aktif: semester, tahun_ajaran_aktif_id: target.id });
     });
+  };
+
+  const confirmDelete = async () => {
+    if (!deleteTarget || !deletePassword || deleteBusy) return;
+    setDeleteBusy(true);
+    setDeleteError('');
+    try {
+      const { data: userData, error: userError } = await supabase.auth.getUser();
+      if (userError || !userData.user?.email) throw new Error('Sesi akun admin tidak valid. Silakan masuk kembali.');
+      const { error: authError } = await supabase.auth.signInWithPassword({
+        email: userData.user.email,
+        password: deletePassword,
+      });
+      if (authError) throw new Error('Kata sandi akun admin tidak sesuai.');
+      const { data, error: deleteErrorResult } = await supabase
+        .from('riwayat_semester')
+        .delete()
+        .eq('id', deleteTarget.id)
+        .select('id');
+      if (deleteErrorResult) throw deleteErrorResult;
+      if (!data?.length) throw new Error('Riwayat tidak terhapus. Periksa hak akses akun admin.');
+      setDeleteTarget(null);
+      setDeletePassword('');
+      await onChanged();
+    } catch (e: any) {
+      setDeleteError(e?.message || 'Gagal menghapus riwayat semester.');
+    } finally {
+      setDeleteBusy(false);
+    }
   };
 
   return (
@@ -101,9 +140,48 @@ export const TahunAjaranPanel: React.FC<Props> = ({ setting, years, history, isA
             <p className="text-sm font-bold text-slate-700">{nameOf(item.tahun_ajaran_id)} · {item.semester}</p>
             <p className="text-[11px] text-slate-500">{date(item.mulai)} – {date(item.selesai)}</p>
           </div>
-          <span className="text-[10px] font-semibold text-slate-400">Selesai</span>
+          <div className="flex shrink-0 items-center gap-2">
+            <span className="text-[10px] font-semibold text-slate-400">Selesai</span>
+            {isAdmin && <button
+              type="button"
+              title="Hapus riwayat semester"
+              aria-label={`Hapus riwayat semester ${nameOf(item.tahun_ajaran_id)} ${item.semester}`}
+              disabled={deleteBusy}
+              onClick={async () => {
+                if (await askConfirm(`Hapus riwayat semester ${nameOf(item.tahun_ajaran_id)} · ${item.semester}? Tindakan ini tidak dapat dibatalkan.`, { danger: true })) {
+                  setDeleteError('');
+                  setDeletePassword('');
+                  setDeleteTarget(item);
+                }
+              }}
+              className="rounded-lg p-2 text-rose-600 transition hover:bg-rose-50 disabled:opacity-40"
+            ><Trash2 size={17}/></button>}
+          </div>
         </div>
       ))}
+      {deleteTarget && (
+        <div className="fixed inset-0 z-[10001] flex items-center justify-center bg-slate-950/55 p-4 backdrop-blur-[2px]">
+          <form onSubmit={event => { event.preventDefault(); void confirmDelete(); }} className="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl">
+            <h3 className="text-base font-black text-slate-900">Verifikasi Penghapusan</h3>
+            <p className="mt-2 text-sm leading-6 text-slate-600">Masukkan kata sandi akun admin untuk menghapus riwayat <strong>{nameOf(deleteTarget.tahun_ajaran_id)} · {deleteTarget.semester}</strong>.</p>
+            <input
+              type="password"
+              autoComplete="current-password"
+              autoFocus
+              required
+              value={deletePassword}
+              onChange={event => setDeletePassword(event.target.value)}
+              placeholder="Kata sandi akun admin"
+              className={field + ' mt-4'}
+            />
+            {deleteError && <p role="alert" className="mt-3 rounded-xl bg-rose-50 p-3 text-xs text-rose-700">{deleteError}</p>}
+            <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <button type="button" disabled={deleteBusy} onClick={() => { setDeleteTarget(null); setDeletePassword(''); setDeleteError(''); }} className="rounded-xl border border-slate-200 px-4 py-3 text-sm font-bold text-slate-600 disabled:opacity-40">Batal</button>
+              <button type="submit" disabled={deleteBusy || !deletePassword} className="rounded-xl bg-rose-600 px-4 py-3 text-sm font-bold text-white disabled:opacity-40">{deleteBusy ? 'Memverifikasi…' : 'Verifikasi & Hapus'}</button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   );
 };
