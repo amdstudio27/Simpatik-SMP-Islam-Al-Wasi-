@@ -3,6 +3,7 @@ import type { User as SupabaseUser } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
 import { UserProfile, UserRole } from '../types';
 import { setGoogleFormsAccessToken } from '../lib/googleForms';
+import { useDialog } from '../components/common/DialogProvider';
 
 const SCHOOL_DOMAIN = '@smpialwasi-maros.sch.id';
 const PROFILE_CACHE_PREFIX = 'simpatik_main_profile_v1_';
@@ -119,6 +120,7 @@ function buildSchoolProfile(user: SupabaseUser, serverRole: UserRole, previous: 
 }
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { showAlert } = useDialog();
   const [authUser, setAuthUser] = useState<UserProfile | null>(null);
   const [firebaseUser, setFirebaseUser] = useState<AuthCompatibleUser | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
@@ -152,7 +154,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           setFirebaseUser(null);
           setAuthUser(null);
           setLoading(false);
-          alert('Akses SIMPATIK hanya untuk akun email sekolah yang terdaftar dan terverifikasi (@smpialwasi-maros.sch.id).');
+          await showAlert('Akses SIMPATIK hanya untuk akun email sekolah yang terdaftar dan terverifikasi (@smpialwasi-maros.sch.id).');
         }
         return;
       }
@@ -196,7 +198,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           setFirebaseUser(null);
           setAuthUser(null);
           setLoading(false);
-          alert(error instanceof Error ? error.message : 'Profil staf gagal dimuat dari Supabase.');
+          await showAlert(error instanceof Error ? error.message : 'Profil staf gagal dimuat dari Supabase.');
         }
       }
     };
@@ -271,7 +273,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setGoogleFormsAccessToken(null);
     } catch (error) {
       console.error('Logout error:', error);
-      alert('Gagal keluar dari akun. Silakan coba kembali.');
+      await showAlert('Gagal keluar dari akun. Silakan coba kembali.');
     }
   };
 

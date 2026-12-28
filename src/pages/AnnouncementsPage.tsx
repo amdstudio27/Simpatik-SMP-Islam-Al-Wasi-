@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Megaphone, Plus, Pencil, Archive, Send, X, CalendarDays, Users, RefreshCw, Trash2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { publicSupabase, supabase } from '../lib/supabase';
+import { useDialog } from '../components/common/DialogProvider';
 
 type Audience = 'semua' | 'staf' | 'siswa' | 'report';
 type Announcement = {
@@ -24,6 +25,7 @@ const audienceLabels: Record<Audience, string> = {
 };
 
 export const AnnouncementsPage: React.FC<{ audience?: 'staf' | 'siswa' }> = ({ audience = 'staf' }) => {
+  const { askConfirm } = useDialog();
   const { currentUser, firebaseUser } = useAuth();
   const canManage = ['super_admin', 'operator'].includes(currentUser?.role || '');
   const [items, setItems] = useState<Announcement[]>([]);
@@ -135,7 +137,7 @@ export const AnnouncementsPage: React.FC<{ audience?: 'staf' | 'siswa' }> = ({ a
   };
 
   const archive = async (item: Announcement) => {
-    if (!canManage || !window.confirm('Arsipkan pengumuman ini?')) return;
+    if (!canManage || !(await askConfirm('Arsipkan pengumuman ini?'))) return;
     const { error: archiveError } = await supabase.from('pengumuman')
       .update({ status: 'arsip', diperbarui_pada: new Date().toISOString() }).eq('id', item.id);
     if (archiveError) setError('Pengumuman gagal diarsipkan. ' + archiveError.message);
@@ -143,7 +145,7 @@ export const AnnouncementsPage: React.FC<{ audience?: 'staf' | 'siswa' }> = ({ a
   };
 
   const remove = async (item: Announcement) => {
-    if (!canManage || !window.confirm('Hapus pengumuman ini secara permanen?')) return;
+    if (!canManage || !(await askConfirm('Hapus pengumuman ini secara permanen?', { danger: true }))) return;
     const { error: deleteError } = await supabase.from('pengumuman').delete().eq('id', item.id);
     if (deleteError) setError('Pengumuman gagal dihapus. ' + deleteError.message);
     else await load();
