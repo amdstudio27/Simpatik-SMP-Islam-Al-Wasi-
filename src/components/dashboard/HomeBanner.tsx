@@ -1,4 +1,5 @@
 import React from 'react';
+import { MobileSummary } from './MobileSummary';
 
 // Memakai kelas page-banner agar model dan warnanya sama dengan banner judul setiap menu.
 export function HomeBanner() {
@@ -12,6 +13,7 @@ export function HomeBanner() {
           <p className="mt-1 text-[11px] font-medium text-white/85 sm:text-xs">Terpadu-Interaktif-Kolaboratif</p>
         </div>
       </section>
+      <MobileSummary />
     </div>
   );
 }
