@@ -51,16 +51,14 @@ export const DialogProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const finish = (value: boolean | string | null) => {
     const current = dialogRef.current;
     if (!current) return;
+    lockedRef.current = false;
     dialogRef.current = null;
     setDialog(null);
     current.resolve(value);
   };
 
   useEffect(() => {
-    if (!dialog) {
-      lockedRef.current = false;
-      return;
-    }
+    if (!dialog) return;
     setPromptValue(dialog.kind === 'prompt' ? dialog.initialValue || '' : '');
     if (dialog.kind === 'prompt') inputRef.current?.focus();
   }, [dialog]);
