@@ -3,11 +3,24 @@ import { supabase } from '../lib/supabase';
 
 const STATUS = ['baru', 'ditinjau', 'ditindaklanjuti', 'selesai'];
 
+// Tab atas seperti WhatsApp. "Ditindak" mencakup status ditinjau dan ditindaklanjuti.
+const TABS = [
+  { key: 'baru', label: 'Baru' },
+  { key: 'ditindak', label: 'Ditindak' },
+  { key: 'selesai', label: 'Selesai' },
+] as const;
+
+type TabKey = (typeof TABS)[number]['key'];
+
+const tabOf = (status: string): TabKey =>
+  status === 'selesai' ? 'selesai' : status === 'ditinjau' || status === 'ditindaklanjuti' ? 'ditindak' : 'baru';
+
 export const PengaduanPage: React.FC = () => {
   const [rows, setRows] = React.useState<any[]>([]);
   const [names, setNames] = React.useState<Record<number, string>>({});
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState('');
+  const [tab, setTab] = React.useState<TabKey>('baru');
 
   const load = React.useCallback(async () => {
     setLoading(true); setError('');
@@ -32,16 +45,32 @@ export const PengaduanPage: React.FC = () => {
     else await load();
   };
 
+  const visible = rows.filter(r => tabOf(r.status) === tab);
+
   return (
     <section className="mx-auto max-w-3xl space-y-3">
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-extrabold text-slate-900">Laporan Pengaduan</h2>
         <button type="button" onClick={() => void load()} className="text-xs font-bold text-emerald-700">Muat ulang</button>
       </div>
+      <div role="tablist" className="grid grid-cols-3 border-b border-[#D5EADB]">
+        {TABS.map(t => (
+          <button
+            key={t.key}
+            type="button"
+            role="tab"
+            aria-selected={tab === t.key}
+            onClick={() => setTab(t.key)}
+            className={`-mb-px border-b-2 py-2.5 text-sm font-bold ${tab === t.key ? 'border-emerald-700 text-emerald-700' : 'border-transparent text-slate-500'}`}
+          >
+            {t.label} ({rows.filter(r => tabOf(r.status) === t.key).length})
+          </button>
+        ))}
+      </div>
       {error && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-xs text-rose-700">{error}</p>}
       {loading && <p className="text-xs text-slate-500">Memuat…</p>}
-      {!loading && !rows.length && <p className="rounded-2xl border border-[#D5EADB] bg-white p-5 text-center text-sm text-slate-500">Belum ada pengaduan.</p>}
-      {rows.map(r => (
+      {!loading && !visible.length && <p className="rounded-2xl border border-[#D5EADB] bg-white p-5 text-center text-sm text-slate-500">Belum ada pengaduan di tab ini.</p>}
+      {visible.map(r => (
         <article key={r.id} className="rounded-2xl border border-[#D5EADB] bg-white p-4 shadow-sm">
           <p className="text-[11px] text-slate-500">#{r.id} · {r.kategori} · {new Date(r.created_at).toLocaleDateString('id-ID')}</p>
           <h3 className="mt-1 text-sm font-extrabold text-slate-800">{r.judul}</h3>
