@@ -200,7 +200,7 @@ export const PengaduanPage: React.FC = () => {
           <section role="alertdialog" aria-modal="true" aria-labelledby="pengaduan-notice-title"
             className="w-full max-w-sm rounded-2xl bg-white p-5 text-center shadow-2xl">
             <h2 id="pengaduan-notice-title" className="text-base font-extrabold text-slate-900">{notice}</h2>
-            <button type="button" onClick={() => setNotice('')}
+            <button type="button" onClick={() => { setNotice(''); setSelected(null); setChatDraft(''); setChatError(''); }}
               className="mt-4 w-full rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-emerald-700">
               OK
             </button>
