@@ -1,7 +1,11 @@
 import React from 'react';
 import { supabase } from '../lib/supabase';
 
-const STATUS = ['baru', 'ditinjau', 'ditindaklanjuti', 'selesai'];
+// Pilihan tindakan. Nilai "ditindaklanjuti" tetap dipakai di database.
+const ACTIONS = [
+  { value: 'ditindaklanjuti', label: 'Ditindak' },
+  { value: 'selesai', label: 'Selesai' },
+];
 
 // Tab atas seperti WhatsApp. "Ditindak" mencakup status ditinjau dan ditindaklanjuti.
 const TABS = [
@@ -49,10 +53,6 @@ export const PengaduanPage: React.FC = () => {
 
   return (
     <section className="mx-auto max-w-3xl space-y-3">
-      <div className="flex items-center justify-between">
-        <h2 className="text-lg font-extrabold text-slate-900">Laporan Pengaduan</h2>
-        <button type="button" onClick={() => void load()} className="text-xs font-bold text-emerald-700">Muat ulang</button>
-      </div>
       <div role="tablist" className="grid grid-cols-3 border-b border-[#D5EADB]">
         {TABS.map(t => (
           <button
@@ -77,8 +77,14 @@ export const PengaduanPage: React.FC = () => {
           <p className="mt-1 text-xs font-semibold text-slate-600">{r.rahasia ? 'Pelapor dirahasiakan' : names[r.siswa_id] || 'Siswa'}</p>
           <p className="mt-2 whitespace-pre-wrap text-xs leading-5 text-slate-600">{r.deskripsi}</p>
           {(r.lokasi || r.tanggal_kejadian) && <p className="mt-2 text-[11px] text-slate-500">{[r.tanggal_kejadian, r.lokasi].filter(Boolean).join(' · ')}</p>}
-          <select aria-label="Status" value={r.status} onChange={e => void setStatus(r.id, e.target.value)} className="mt-3 rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold capitalize">
-            {STATUS.map(s => <option key={s} value={s}>{s}</option>)}
+          <select
+            aria-label="Status"
+            value={tabOf(r.status) === 'baru' ? '' : tabOf(r.status) === 'selesai' ? 'selesai' : 'ditindaklanjuti'}
+            onChange={e => void setStatus(r.id, e.target.value)}
+            className="mt-3 rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold"
+          >
+            <option value="" disabled hidden>Pilih tindakan</option>
+            {ACTIONS.map(a => <option key={a.value} value={a.value}>{a.label}</option>)}
           </select>
         </article>
       ))}
