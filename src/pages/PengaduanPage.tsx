@@ -32,6 +32,8 @@ export const PengaduanPage: React.FC = () => {
   const [error, setError] = React.useState('');
   const [tab, setTab] = React.useState<TabKey>('baru');
   const [selected, setSelected] = React.useState<any | null>(null);
+  const [draftStatus, setDraftStatus] = React.useState('');
+  const [notice, setNotice] = React.useState('');
 
   const load = React.useCallback(async () => {
     setLoading(true); setError('');
@@ -49,13 +51,29 @@ export const PengaduanPage: React.FC = () => {
 
   React.useEffect(() => { void load(); }, [load]);
 
-  const setStatus = async (id: number, status: string) => {
-    const { data, error: e } = await supabase.from('pengaduan').update({ status, updated_at: new Date().toISOString() }).eq('id', id).select('id');
-    if (e || !data?.length) setError(e?.message || 'Status tidak tersimpan. Periksa hak akses akun.');
-    else {
-      await load();
-      setSelected((current: any) => current?.id === id ? { ...current, status } : current);
+  const saveStatus = async () => {
+    if (!selected) return;
+    const currentStatus = selected.status === 'selesai'
+      ? 'selesai'
+      : selected.status === 'ditinjau' || selected.status === 'ditindaklanjuti'
+        ? 'ditindaklanjuti'
+        : '';
+    if (draftStatus === currentStatus) {
+      setNotice('Tidak ada perubahan yang disimpan.');
+      return;
     }
+    const { data, error: e } = await supabase.from('pengaduan')
+      .update({ status: draftStatus, updated_at: new Date().toISOString() })
+      .eq('id', selected.id)
+      .select('id');
+    if (e || !data?.length) {
+      setError(e?.message || 'Perubahan tidak tersimpan. Periksa hak akses akun.');
+      return;
+    }
+    const updated = { ...selected, status: draftStatus };
+    setSelected(updated);
+    setRows(current => current.map(row => row.id === selected.id ? updated : row));
+    setNotice('Perubahan disimpan.');
   };
 
   const visible = rows.filter(r => tabOf(r.status) === tab);
@@ -78,10 +96,10 @@ export const PengaduanPage: React.FC = () => {
 
       <div className="grid gap-3 sm:grid-cols-2">
         {visible.map(r => (
-          <button key={r.id} type="button" onClick={() => setSelected(r)}
-            className="flex h-28 w-full flex-col items-start rounded-2xl border border-[#D5EADB] bg-white p-4 text-left shadow-sm transition hover:border-emerald-300 focus:outline-none focus:ring-2 focus:ring-emerald-600">
-            <span className="w-full truncate text-sm font-extrabold text-slate-800">{r.kategori}</span>
-            <span className="mt-2 w-full overflow-hidden text-ellipsis text-left text-xs leading-5 text-slate-600 [display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:2]">{r.deskripsi}</span>
+          <button key={r.id} type="button" onClick={() => { setSelected(r); setDraftStatus(r.status === 'selesai' ? 'selesai' : r.status === 'ditinjau' || r.status === 'ditindaklanjuti' ? 'ditindaklanjuti' : ''); }}
+            className="flex h-[72px] w-full flex-col items-start justify-center rounded-xl border border-[#D5EADB] bg-white px-3 py-2 text-left shadow-sm transition hover:border-emerald-300 focus:outline-none focus:ring-2 focus:ring-emerald-600">
+            <span className="w-full truncate text-[13px] font-extrabold text-slate-800">{r.kategori}</span>
+            <span className="mt-1 block w-full truncate text-[11px] leading-4 text-slate-600">{r.deskripsi}</span>
           </button>
         ))}
       </div>
@@ -117,13 +135,30 @@ export const PengaduanPage: React.FC = () => {
             <div className="mt-5 border-t border-slate-100 pt-4">
               <h3 className="text-xs font-bold text-slate-500">Tindakan</h3>
               <select aria-label="Tindakan pengaduan"
-                value={selected.status === 'selesai' ? 'selesai' : selected.status === 'ditinjau' || selected.status === 'ditindaklanjuti' ? 'ditindaklanjuti' : ''}
-                onChange={e => void setStatus(selected.id, e.target.value)}
+                value={draftStatus}
+                onChange={e => setDraftStatus(e.target.value)}
                 className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-bold text-slate-800">
                 <option value="" disabled>Pilih tindakan</option>
                 {ACTIONS.map(a => <option key={a.value} value={a.value}>{a.label}</option>)}
               </select>
+              <button type="button" onClick={() => void saveStatus()}
+                className="mt-3 w-full rounded-xl bg-emerald-600 px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:ring-offset-2">
+                Simpan Perubahan
+              </button>
             </div>
+          </section>
+        </div>
+      )}
+      {notice && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/40 p-4"
+          role="presentation" onMouseDown={e => { if (e.target === e.currentTarget) setNotice(''); }}>
+          <section role="alertdialog" aria-modal="true" aria-labelledby="pengaduan-notice-title"
+            className="w-full max-w-sm rounded-2xl bg-white p-5 text-center shadow-2xl">
+            <h2 id="pengaduan-notice-title" className="text-base font-extrabold text-slate-900">{notice}</h2>
+            <button type="button" onClick={() => setNotice('')}
+              className="mt-4 w-full rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-emerald-700">
+              OK
+            </button>
           </section>
         </div>
       )}
