@@ -34,6 +34,35 @@ export const PengaduanPage: React.FC = () => {
   const [selected, setSelected] = React.useState<any | null>(null);
   const [draftStatus, setDraftStatus] = React.useState('');
   const [notice, setNotice] = React.useState('');
+  const [messages, setMessages] = React.useState<any[]>([]);
+  const [chatDraft, setChatDraft] = React.useState('');
+  const [chatSending, setChatSending] = React.useState(false);
+  const [chatError, setChatError] = React.useState('');
+  const loadMessages = React.useCallback(async () => {
+    if (!selected) return;
+    const { data, error: e } = await supabase.from('pengaduan_pesan').select('id,sender_role,sender_user_id,isi,created_at').eq('pengaduan_id', selected.id).order('created_at', { ascending: true });
+    if (e) setChatError(e.message); else setMessages(data || []);
+  }, [selected?.id]);
+  React.useEffect(() => {
+    if (!selected) { setMessages([]); setChatError(''); return; }
+    void loadMessages();
+    const timer = window.setInterval(() => { void loadMessages(); }, 5000);
+    return () => window.clearInterval(timer);
+  }, [selected?.id, loadMessages]);
+  const sendMessage = async () => {
+    const message = chatDraft.trim();
+    if (!selected || !message || chatSending) return;
+    setChatSending(true); setChatError('');
+    try {
+      const { data: auth } = await supabase.auth.getUser();
+      if (!auth.user) throw new Error('Sesi Admin tidak tersedia. Masuk kembali.');
+      const { error: e } = await supabase.from('pengaduan_pesan').insert({ pengaduan_id: selected.id, sender_role: 'admin', sender_user_id: auth.user.id, isi: message });
+      if (e) throw e;
+      setChatDraft('');
+      await loadMessages();
+    } catch (err) { setChatError(err instanceof Error ? err.message : 'Pesan belum berhasil dikirim.'); }
+    finally { setChatSending(false); }
+  };
 
   const load = React.useCallback(async () => {
     setLoading(true); setError('');
@@ -132,6 +161,22 @@ export const PengaduanPage: React.FC = () => {
               </div>
             </div>
 
+            <div className="mt-5 border-t border-slate-100 pt-4">
+              <h3 className="text-xs font-bold text-slate-500">Percakapan</h3>
+              {chatError && <p role="alert" className="mt-2 rounded-lg bg-rose-50 p-2 text-xs text-rose-700">{chatError}</p>}
+              <div className="mt-2 grid max-h-64 gap-2 overflow-y-auto rounded-xl bg-slate-50 p-3">
+                {!messages.length && <p className="py-4 text-center text-xs text-slate-500">Belum ada pesan. Kirim balasan kepada siswa.</p>}
+                {messages.map(message => <article key={message.id} className={'max-w-[88%] rounded-xl px-3 py-2 ' + (message.sender_role === 'admin' ? 'ml-auto bg-emerald-100' : 'mr-auto border border-slate-200 bg-white')}>
+                  <b className="text-[10px] text-slate-500">{message.sender_role === 'admin' ? 'Admin' : 'Siswa'}</b>
+                  <p className="mt-1 whitespace-pre-wrap break-words text-sm text-slate-800">{message.isi}</p>
+                  <time className="mt-1 block text-right text-[10px] text-slate-400">{new Date(message.created_at).toLocaleString('id-ID')}</time>
+                </article>)}
+              </div>
+              <div className="mt-2 flex items-end gap-2">
+                <textarea value={chatDraft} onChange={e => setChatDraft(e.target.value)} maxLength={5000} rows={2} placeholder="Tulis balasan kepada siswa…" className="min-w-0 flex-1 rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-800" />
+                <button type="button" disabled={!chatDraft.trim() || chatSending} onClick={() => void sendMessage()} className="rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50">{chatSending ? 'Mengirim…' : 'Kirim'}</button>
+              </div>
+            </div>
             <div className="mt-5 border-t border-slate-100 pt-4">
               <h3 className="text-xs font-bold text-slate-500">Tindakan</h3>
               <select aria-label="Tindakan pengaduan"
