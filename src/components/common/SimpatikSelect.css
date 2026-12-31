@@ -11,7 +11,6 @@ select[data-sp]{pointer-events:none}
 .sp-search{display:flex;align-items:center;gap:8px;margin:14px 16px 0;padding:0 12px;height:40px;flex:none;border-radius:13px;background:#f1f6f3;color:#6b7f74}
 .sp .sp-search input{flex:1;min-width:0;border:0;outline:0;background:transparent;font-size:16px}
 .sp-list{display:grid;gap:8px;overflow:auto;padding:14px 16px calc(16px + env(safe-area-inset-bottom))}
-.sp-list.grid{grid-template-columns:1fr 1fr}
 .sp-list button{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:46px;padding:10px 14px;border:1px solid #e0ebe5;border-radius:15px;text-align:left;font-size:14px;font-weight:600}
 .sp-list button:hover{background:#eef8f2}
 .sp-list button.on{border-color:transparent;color:#fff;background:linear-gradient(145deg,#12965a,#05502c)}
