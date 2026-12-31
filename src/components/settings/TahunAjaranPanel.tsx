@@ -2,6 +2,7 @@ import React from 'react';
 import { supabase } from '../../lib/supabase';
 import { useDialog } from '../common/DialogProvider';
 import { Trash2 } from 'lucide-react';
+import { UnduhArsip } from './UnduhArsip';
 
 type Props = { setting: any; years: any[]; history: any[]; isAdmin: boolean; onChanged: () => Promise<void> | void };
 
@@ -135,7 +136,7 @@ export const TahunAjaranPanel: React.FC<Props> = ({ setting, years, history, isA
       )}
       {ended.length > 0 && <h3 className="pt-2 text-sm font-extrabold text-slate-800">Riwayat Tahun Ajaran & Semester</h3>}
       {ended.map(item => (
-        <div key={item.id} className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
+        <div key={item.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
           <div>
             <p className="text-sm font-bold text-slate-700">{nameOf(item.tahun_ajaran_id)} · {item.semester}</p>
             <p className="text-[11px] text-slate-500">{date(item.mulai)} – {date(item.selesai)}</p>
@@ -157,6 +158,7 @@ export const TahunAjaranPanel: React.FC<Props> = ({ setting, years, history, isA
               className="rounded-lg p-2 text-rose-600 transition hover:bg-rose-50 disabled:opacity-40"
             ><Trash2 size={17}/></button>}
           </div>
+          {isAdmin && <UnduhArsip history={item} tahun={nameOf(item.tahun_ajaran_id)} />}
         </div>
       ))}
       {deleteTarget && (
