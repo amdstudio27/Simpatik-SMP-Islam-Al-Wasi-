@@ -2,6 +2,12 @@
 <html lang="id">
   <head>
     <meta charset="UTF-8" />
+    <script>
+      // Link lama formulir SPMB (?spmb=1) dialihkan ke website sekolah.
+      if (new URLSearchParams(location.search).get('spmb') === '1') {
+        location.replace('https://portal.smpialwasi-maros.sch.id/spmb.html');
+      }
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
     <title>SIMPATIK SMPI AL-WASI'</title>
     <meta name="description" content="Sistem Informasi Manajemen Pendidikan dan Akademik Terpadu, Interaktif dan Kolaboratif SMP Islam Al-Wasi'." />
