@@ -1,0 +1,20 @@
+.sk-overlay{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;background:rgb(3 32 18/55%);backdrop-filter:blur(6px)}
+.sk{width:min(100%,360px);max-height:100%;overflow:auto;border-radius:28px;background:#fff;box-shadow:0 30px 70px rgb(3 32 18/40%);animation:sk-in .22s ease-out}
+@keyframes sk-in{from{opacity:0;transform:translateY(16px) scale(.97)}}
+.sk button{cursor:pointer}.sk button:disabled{opacity:.3;cursor:default}
+.sk-hero{position:relative;display:grid;gap:2px;padding:20px 22px;color:#fff;background:radial-gradient(circle at 90% 0,rgb(255 255 255/18%),transparent 45%),linear-gradient(135deg,#05502c,#087f49 55%,#1fae6b);border-bottom:3px solid #d9b45b}
+.sk-hero small{font-size:10px;font-weight:800;letter-spacing:2px;color:#f3d58a}.sk-hero strong{font-size:20px;font-weight:800}.sk-hero span{font-size:12px;opacity:.85}
+.sk-hero button{position:absolute;top:14px;right:14px;width:32px;height:32px;display:grid;place-items:center;border-radius:50%;background:rgb(255 255 255/16%)}
+.sk-head{display:flex;align-items:center;gap:6px;padding:14px 16px 8px}
+.sk-head>button{width:36px;height:36px;flex:none;display:grid;place-items:center;border-radius:12px;background:#e8f9ef;color:#076b3a}
+.sk .sk-head select{flex:1;min-width:0;height:36px;border:0;border-radius:12px;background:#f5f8f6;color:#14291f;font-size:13px;font-weight:700;text-align:center}
+.sk-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;padding:0 16px}
+.sk-week{padding-block:6px;text-align:center;font-size:10px;font-weight:800;text-transform:uppercase;color:#8a9a91}.sk-week span:last-child,.sk-day.sun{color:#d1435b}
+.sk-day{aspect-ratio:1;border-radius:13px;font-size:13px;font-weight:600}.sk-day:hover:enabled{background:#e8f9ef}
+.sk-day.today{box-shadow:inset 0 0 0 2px #d9b45b}
+.sk-day.on{color:#fff;font-weight:800;background:linear-gradient(145deg,#12965a,#05502c);box-shadow:0 6px 14px rgb(7 107 58/35%)}
+.sk-foot{display:flex;gap:10px;padding:14px 16px 16px}
+.sk-foot button{flex:1;height:40px;border-radius:13px;border:1px solid #dce7e1;font-size:13px;font-weight:700}
+.sk-foot button.main{border:0;color:#fff;background:#076b3a}
+input[type=date][data-sk]{cursor:pointer}
+html.dark .sk{background:#111c2e}html.dark .sk .sk-head select{background:#1e293b;color:#e2e8f0}html.dark .sk-foot button:not(.main){border-color:#334155}
