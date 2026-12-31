@@ -1,0 +1,11 @@
+/* Ukuran kolom filter Presensi, mengikuti Input Nilai di Simpatik for Report */
+nav[aria-label="Menu presensi"] + div { padding: 16px; }
+nav[aria-label="Menu presensi"] + div label { font-size: 14px; font-weight: 700; margin-bottom: 6px; }
+nav[aria-label="Menu presensi"] + div select,
+nav[aria-label="Menu presensi"] + div input[type="date"] {
+  height: 40px;
+  min-width: 0;
+  padding: 0 12px;
+  border-radius: 13px;
+  font-size: 14px;
+}
