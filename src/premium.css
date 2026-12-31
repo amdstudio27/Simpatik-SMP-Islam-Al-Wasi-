@@ -1,0 +1,48 @@
+/* Tema premium SIMPATIK. Hapus import di main.tsx untuk kembali ke tampilan lama. */
+:root { --gold: #d9b45b; --lux: linear-gradient(135deg, #05502c, #087f49 55%, #17a262); }
+
+@media screen {
+  /* Latar lembut */
+  html:not(.dark) body { background: #f4f8f5; }
+  html:not(.dark) #root div.min-h-screen.font-sans { background: radial-gradient(90% 320px at 50% 0, #e2f4e9, transparent) #f6f9f7 !important; }
+
+  /* Kartu */
+  main .bg-white.border.rounded-2xl, main .bg-white.border.rounded-3xl {
+    border-radius: 22px;
+    border-color: rgb(8 127 73 / 10%);
+    box-shadow: 0 1px 2px rgb(8 60 36 / 4%), 0 14px 32px -18px rgb(8 60 36 / 28%);
+  }
+
+  /* Banner halaman beraksen emas */
+  .page-banner { background: var(--lux); border-bottom: 3px solid var(--gold); box-shadow: 0 18px 34px -16px rgb(5 80 44 / 55%); }
+
+  /* Tombol utama */
+  button.bg-\[\#076B3A\], button.bg-\[\#087F49\] {
+    background-image: var(--lux);
+    box-shadow: 0 10px 20px -10px rgb(5 80 44 / 70%);
+  }
+  button { transition: transform .15s ease, box-shadow .15s ease, background-color .15s ease; }
+  button:active:not(:disabled) { transform: scale(.97); }
+
+  /* Kolom isian */
+  main input:not([type=checkbox], [type=radio], [type=range], [type=file]), main select, main textarea { border-radius: 13px; }
+  main input:focus, main select:focus, main textarea:focus { outline: none; border-color: #087f49; box-shadow: 0 0 0 3px rgb(8 127 73 / 14%); }
+
+  /* Tabel dan tab */
+  html:not(.dark) main thead { background: #eef7f1; color: #05502c; }
+  nav[role=tablist] { border-radius: 16px; overflow: hidden; box-shadow: 0 8px 20px -14px rgb(8 60 36 / 35%); }
+}
+
+/* Navigasi bawah melayang (HP) */
+@media screen and (max-width: 767px) {
+  nav[aria-label="Navigasi bawah"] {
+    left: 10px; right: 10px;
+    bottom: max(env(safe-area-inset-bottom), 8px);
+    padding: 6px;
+    border: 1px solid rgb(8 127 73 / 12%);
+    border-radius: 24px;
+    box-shadow: 0 16px 36px -12px rgb(5 60 34 / 35%);
+  }
+  html.dark nav[aria-label="Navigasi bawah"] { background: #111c2e !important; border-color: #334155; }
+  nav[aria-label="Navigasi bawah"] [aria-current=page] > span:first-child { background: var(--lux); color: #fff; box-shadow: 0 6px 12px -5px rgb(5 80 44 / 70%); }
+}

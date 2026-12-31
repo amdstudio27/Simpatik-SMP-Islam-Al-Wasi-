@@ -5,6 +5,7 @@ import { SplashScreen } from './components/common/SplashScreen';
 import { SimpatikCalendar } from './components/common/SimpatikCalendar';
 import './index.css';
 import './attendance-fields.css';
+import './premium.css';
 
 createRoot(document.getElementById('root')!).render(
   <DialogProvider>
