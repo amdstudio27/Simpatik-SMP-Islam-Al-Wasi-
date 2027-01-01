@@ -3,7 +3,7 @@ import { useAuth } from '../../context/AuthContext';
 import {
   Home, UserRound, GraduationCap, BookOpen, Printer, Users,
   NotebookPen, FileText, LogOut, CalendarDays, X, Settings,
-  ChevronDown, Database, ClipboardCheck, NotebookText, CircleHelp,
+  ChevronDown, Database, ClipboardCheck, NotebookText,
   SunMoon, Megaphone
 } from 'lucide-react';
 
@@ -110,7 +110,6 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({ activeTab, onNav
         <button type="button" onClick={() => onNavigate('complaints')} className={itemClass('complaints')}><ClipboardCheck size={16}/>Laporan Pengaduan</button>
         <button type="button" onClick={() => onNavigate('catatan')} className={itemClass('catatan')}><NotebookText size={16}/>Catatan</button>
         <button type="button" onClick={() => onNavigate('announcements')} className={itemClass('announcements')}><Megaphone size={16}/>Pengumuman</button>
-        <button type="button" onClick={() => onNavigate('qa')} className={itemClass('qa')}><CircleHelp size={16}/>Q&A</button>
         <GroupToggle label="Pengaturan" icon={Settings} open={settingsOpen} active={isIn(activeTab, settingsItems)} onClick={() => setSettingsOpen(v => !v)} />
         {settingsOpen && <div className={nested}>{settingsItems.map(({ tab, label, icon: Icon }) => <button key={tab} type="button" onClick={() => onNavigate(tab)} className={itemClass(tab)}><Icon size={16}/>{label}</button>)}</div>}
       </nav>
@@ -151,7 +150,6 @@ export const MobileSidebar: React.FC<MobileSidebarProps> = ({ activeTab, onNavig
           <button type="button" onClick={() => navigate('complaints')} className={itemClass('complaints')}><ClipboardCheck size={19}/>Laporan Pengaduan</button>
           <button type="button" onClick={() => navigate('catatan')} className={itemClass('catatan')}><NotebookText size={19}/>Catatan</button>
           <button type="button" onClick={() => navigate('announcements')} className={itemClass('announcements')}><Megaphone size={19}/>Pengumuman</button>
-          <button type="button" onClick={() => navigate('qa')} className={itemClass('qa')}><CircleHelp size={19}/>Q&A</button>
           <GroupToggle label="Pengaturan" icon={Settings} open={settingsOpen} active={isIn(activeTab, settingsItems)} onClick={() => setSettingsOpen(v => !v)} mobile />
           {settingsOpen && <div className={nested}>{settingsItems.map(({ tab, label, icon: Icon }) => <button key={tab} type="button" onClick={() => navigate(tab)} className={itemClass(tab)}><Icon size={19}/>{label}</button>)}</div>}
         </nav>

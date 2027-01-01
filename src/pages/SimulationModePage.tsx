@@ -3,7 +3,7 @@ import { Database, ShieldCheck } from 'lucide-react';
 import { useData } from '../context/DataContext';
 
 export const SimulationModePage: React.FC = () => {
-  const { simulationMode, setSimulationMode } = useData();
+  const { simulationMode, simulationError, setSimulationMode } = useData();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
@@ -11,7 +11,7 @@ export const SimulationModePage: React.FC = () => {
     setSaving(true);
     setError('');
     try {
-      await setSimulationMode(!simulationMode);
+      await setSimulationMode(simulationError ? false : !simulationMode);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Mode Simulasi gagal diperbarui.');
       setSaving(false);
@@ -43,7 +43,7 @@ export const SimulationModePage: React.FC = () => {
           type="button"
           role="switch"
           aria-checked={simulationMode}
-          aria-label="Aktifkan Mode Simulasi"
+          aria-label={simulationError ? 'Nonaktifkan Mode Simulasi dan kembali ke data produksi' : 'Aktifkan Mode Simulasi'}
           disabled={saving}
           onClick={() => void toggleMode()}
           className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors disabled:opacity-60 ${simulationMode ? 'bg-emerald-600' : 'bg-slate-300'}`}
@@ -51,6 +51,8 @@ export const SimulationModePage: React.FC = () => {
           <span className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ${simulationMode ? 'translate-x-6' : 'translate-x-1'}`} />
         </button>
       </div>
+
+      {simulationError && <p role="alert" className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900">{simulationError} Gunakan sakelar untuk menyimpan status nonaktif dan kembali ke data produksi.</p>}
 
       <div className="mt-4 rounded-xl bg-emerald-50/70 p-4">
         <div className="flex items-center gap-2 text-sm font-bold text-emerald-900">
