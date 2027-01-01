@@ -1,9 +1,10 @@
 import React from 'react';
 import {
-  ArrowLeft, CheckCircle2, ChevronRight, GraduationCap, LockKeyhole, Plus, Users, X,
+  ArrowLeft, CheckCircle2, ChevronRight, GraduationCap, LockKeyhole, Plus, Users, X, Trash2, UserRoundMinus,
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
+import { useDialog } from '../components/common/DialogProvider';
 
 type Student = {
   id: number;
@@ -63,6 +64,7 @@ function checklistForLevel(
 
 export const GuruWaliPage: React.FC = () => {
   const { currentUser } = useAuth();
+  const { askConfirm } = useDialog();
   const [students, setStudents] = React.useState<Student[]>([]);
   const [availableStudents, setAvailableStudents] = React.useState<Student[]>([]);
   const [items, setItems] = React.useState<IlsItem[]>([]);
@@ -74,6 +76,7 @@ export const GuruWaliPage: React.FC = () => {
   const [loading, setLoading] = React.useState(true);
   const [saving, setSaving] = React.useState(false);
   const [adding, setAdding] = React.useState(false);
+  const [releasingStudentId, setReleasingStudentId] = React.useState<number | null>(null);
   const [showAdd, setShowAdd] = React.useState(false);
   const [search, setSearch] = React.useState('');
   const [error, setError] = React.useState('');
@@ -159,6 +162,33 @@ export const GuruWaliPage: React.FC = () => {
       await load();
     }
     setAdding(false);
+  };
+
+  const releaseStudent = async (student: Student) => {
+    if (!currentUser?.uid) return;
+    const confirmed = await askConfirm(
+      `Lepaskan ${student.nama} dari daftar Guru Wali Anda? Riwayat checklist enam level ILS tetap tersimpan dan tidak dihapus.`,
+      { danger: true },
+    );
+    if (!confirmed) return;
+
+    setReleasingStudentId(student.id);
+    setError('');
+    const { data, error: releaseError } = await supabase
+      .from('guru_wali_siswa')
+      .delete()
+      .eq('siswa_id', student.id)
+      .eq('guru_id', currentUser.uid)
+      .select('siswa_id')
+      .maybeSingle();
+
+    if (releaseError || !data) {
+      setError(releaseError?.message || 'Penugasan tidak ditemukan atau tidak dapat dilepaskan.');
+    } else {
+      if (selected?.id === student.id) setSelected(null);
+      await load();
+    }
+    setReleasingStudentId(null);
   };
 
   const toggle = async (student: Student, level: number, itemKey: string, value: boolean) => {
@@ -313,14 +343,19 @@ export const GuruWaliPage: React.FC = () => {
           const rows = progress[student.id] || [];
           const done = LEVELS.filter(level => isLevelComplete(level.level, items, rows)).length;
           const activeLevel = LEVELS.find(level => !isLevelComplete(level.level, items, rows))?.level || 6;
-          return <button key={student.id} type="button" onClick={() => setSelected(student)} className="flex w-full items-center gap-3 py-3 text-left">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700"><GraduationCap size={19}/></span>
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-bold text-slate-800">{student.nama}</span>
-              <span className="text-xs text-slate-500">{done}/6 level selesai · Level {activeLevel}</span>
-            </span>
-            <ChevronRight size={18} className="text-slate-400"/>
-          </button>;
+          return <div key={student.id} className="flex items-center gap-2 py-3">
+            <button type="button" onClick={() => setSelected(student)} className="flex min-w-0 flex-1 items-center gap-3 rounded-xl p-2 text-left transition-colors hover:bg-emerald-50/70">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#E3F7EC] to-[#CBEBD8] text-[#076B3A] shadow-inner"><GraduationCap size={20}/></span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-bold text-slate-800">{student.nama}</span>
+                <span className="mt-0.5 block text-xs text-slate-500">{student.kelas?.nama || 'Kelas belum ditentukan'} · {done}/6 level selesai · Level {activeLevel}</span>
+              </span>
+              <ChevronRight size={18} className="shrink-0 text-slate-400"/>
+            </button>
+            <button type="button" onClick={() => void releaseStudent(student)} disabled={releasingStudentId !== null} aria-label={`Lepaskan ${student.nama}`} title="Lepaskan siswa" className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-rose-100 bg-rose-50 text-rose-600 transition-colors hover:bg-rose-100 disabled:opacity-40">
+              {releasingStudentId === student.id ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-rose-300 border-t-rose-600"/> : <UserRoundMinus size={17}/>}
+            </button>
+          </div>;
         })}
         {!students.length && <p className="py-8 text-center text-sm text-slate-500">Belum ada siswa yang ditugaskan kepada Anda.</p>}
       </div>
@@ -328,25 +363,49 @@ export const GuruWaliPage: React.FC = () => {
     {error && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-xs text-rose-700">{error}</p>}
 
     {showAdd && (
-      <div className="fixed inset-0 z-[250] flex items-center justify-center bg-slate-950/50 p-4" role="dialog" aria-modal="true" aria-labelledby="add-guru-wali-title">
-        <div className="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl">
-          <div className="flex items-center justify-between gap-3">
-            <h3 id="add-guru-wali-title" className="text-lg font-extrabold text-slate-900">Tambah Siswa</h3>
-            <button type="button" onClick={() => setShowAdd(false)} className="rounded-lg p-2 text-slate-500" aria-label="Tutup"><X size={18}/></button>
+      <div className="fixed inset-0 z-[250] flex items-center justify-center bg-slate-950/55 p-3 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="add-guru-wali-title">
+        <div className="flex max-h-[min(84vh,720px)] w-full max-w-lg flex-col overflow-hidden rounded-[26px] border border-emerald-100 bg-white shadow-[0_28px_80px_-24px_rgba(5,80,44,.55)]">
+          <div className="relative overflow-hidden bg-gradient-to-br from-[#064D2C] via-[#087F49] to-[#17A262] px-5 pb-5 pt-5 text-white">
+            <div className="absolute -right-8 -top-12 h-40 w-40 rounded-full border-[22px] border-white/10"/>
+            <div className="relative flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <span className="flex h-12 w-12 items-center justify-center rounded-2xl border border-white/20 bg-white/15 shadow-inner"><Users size={22}/></span>
+                <div>
+                  <p className="text-[10px] font-extrabold uppercase tracking-[.2em] text-emerald-100">PENDAMPINGAN SISWA</p>
+                  <h3 id="add-guru-wali-title" className="mt-1 text-xl font-black">Tambah Siswa</h3>
+                  <p className="mt-1 text-xs text-emerald-50/90">Pilih siswa yang akan menjadi tanggung jawab Anda.</p>
+                </div>
+              </div>
+              <button type="button" onClick={() => { setShowAdd(false); setSearch(''); }} className="rounded-xl border border-white/20 bg-white/10 p-2 text-white transition-colors hover:bg-white/20" aria-label="Tutup"><X size={18}/></button>
+            </div>
+            <div className="relative mt-4 flex items-center justify-between rounded-xl border border-white/15 bg-white/10 px-3 py-2.5">
+              <span className="text-xs font-semibold text-white/90">Siswa belum memiliki Guru Wali</span>
+              <span className="rounded-lg bg-white px-2.5 py-1 text-xs font-black text-[#076B3A]">{availableStudents.length} tersedia</span>
+            </div>
           </div>
-          <input value={search} onChange={event => setSearch(event.target.value)} placeholder="Cari nama atau NIS siswa" className="mt-4 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-emerald-500"/>
-          <div className="mt-3 max-h-72 divide-y divide-slate-100 overflow-y-auto">
+          <div className="border-b border-slate-100 bg-white p-4">
+            <div className="relative">
+              <input value={search} onChange={event => setSearch(event.target.value)} placeholder="Cari nama atau NIS siswa…" autoFocus className="h-12 w-full rounded-2xl border border-slate-200 bg-slate-50 pl-4 pr-4 text-sm font-medium text-slate-800 outline-none transition focus:border-emerald-500 focus:bg-white focus:ring-4 focus:ring-emerald-50"/>
+            </div>
+            <p className="mt-2 px-1 text-[11px] text-slate-400">Siswa yang sudah ditugaskan kepada Guru Wali lain tidak ditampilkan.</p>
+          </div>
+          <div className="min-h-0 flex-1 overflow-y-auto bg-[#F7FAF8] p-3">
             {filteredAvailable.map(student => (
-              <div key={student.id} className="flex items-center gap-3 py-3">
+              <div key={student.id} className="mb-2 flex items-center gap-3 rounded-2xl border border-emerald-900/5 bg-white p-3 shadow-[0_2px_8px_rgba(15,60,35,.04)]">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-50 to-emerald-100 text-[#087F49]"><GraduationCap size={20}/></span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-semibold text-slate-800">{student.nama}</span>
-                  <span className="text-xs text-slate-500">{student.kelas?.nama || 'Kelas belum ditentukan'} · NIS {student.nis || '—'}</span>
+                  <span className="block truncate text-sm font-extrabold text-slate-800">{student.nama}</span>
+                  <span className="mt-1 block truncate text-xs text-slate-500">{student.kelas?.nama || 'Kelas belum ditentukan'} · NIS {student.nis || '—'}</span>
                 </span>
-                <button type="button" disabled={adding} onClick={() => void addStudent(student)} className="rounded-lg border border-emerald-200 px-3 py-2 text-xs font-bold text-emerald-700 disabled:opacity-50">{adding ? 'Menambahkan…' : 'Tambah'}</button>
+                <button type="button" disabled={adding} onClick={() => void addStudent(student)} className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#076B3A] to-[#0B9656] px-3 text-xs font-extrabold text-white shadow-md shadow-emerald-900/15 transition hover:brightness-105 disabled:opacity-50">
+                  <Plus size={15}/>{adding ? 'Memproses' : 'Tambah'}
+                </button>
               </div>
             ))}
-            {!filteredAvailable.length && <p className="py-8 text-center text-sm text-slate-500">Tidak ada siswa yang tersedia.</p>}
+            {!filteredAvailable.length && <div className="rounded-2xl border border-dashed border-slate-200 bg-white px-5 py-10 text-center"><Users size={25} className="mx-auto text-slate-300"/><p className="mt-3 text-sm font-bold text-slate-600">Tidak ada siswa tersedia</p><p className="mt-1 text-xs text-slate-400">{search ? 'Coba kata pencarian lain.' : 'Semua siswa aktif sudah memiliki Guru Wali.'}</p></div>}
           </div>
+          {error && <p role="alert" className="border-t border-rose-100 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-700">{error}</p>}
+          <div className="border-t border-slate-100 bg-white px-4 py-3 text-right"><button type="button" onClick={() => { setShowAdd(false); setSearch(''); }} className="rounded-xl px-4 py-2.5 text-xs font-bold text-slate-500 hover:bg-slate-100">Tutup</button></div>
         </div>
       </div>
     )}
