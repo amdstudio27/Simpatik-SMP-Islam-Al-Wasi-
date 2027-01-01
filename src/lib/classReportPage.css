@@ -17,3 +17,6 @@
   padding-top: env(safe-area-inset-top, 0px);
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
+
+/* Blok <style> di halaman Home tidak boleh ikut tampil sebagai teks (lihat MobileSummary). */
+main[data-mini] > style { display: none !important; }
