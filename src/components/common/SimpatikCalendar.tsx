@@ -30,7 +30,7 @@ export function SimpatikCalendar() {
     const validateRequiredDate = (event: Event) => {
       const form = event.target;
       if (!(form instanceof HTMLFormElement)) return;
-      const missing = Array.from(form.querySelectorAll<HTMLInputElement>('input[type="date"][required][data-sk]'))
+      const missing = Array.from(form.querySelectorAll<HTMLInputElement>('input[type="date"][required]'))
         .find((el) => !el.disabled && !el.value);
       if (!missing) return;
       event.preventDefault();
