@@ -47,6 +47,10 @@ export function setSimulationRoutingEnabled(enabled: boolean): void {
   simulationRoutingEnabled = enabled;
 }
 
+export function isSimulationRoutingEnabled(): boolean {
+  return simulationRoutingEnabled;
+}
+
 export const supabase = new Proxy(rawSupabase, {
   get(target, property) {
     if (property === 'from') {
