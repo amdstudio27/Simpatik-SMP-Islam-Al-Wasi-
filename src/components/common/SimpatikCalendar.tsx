@@ -14,7 +14,7 @@ export function SimpatikCalendar() {
 
   useEffect(() => {
     // readOnly mencegah pemilih tanggal bawaan HP ikut terbuka.
-    const mark = () => document.querySelectorAll<HTMLInputElement>('input[type="date"]:not([readonly])').forEach((el) => { el.readOnly = true; el.dataset.sk = '1'; });
+    const mark = () => document.querySelectorAll<HTMLInputElement>('input[type="date"]').forEach((el) => { el.readOnly = true; el.dataset.sk = '1'; });
     const open = (event: Event) => {
       const el = event.target;
       if (!(el instanceof HTMLInputElement) || !el.dataset.sk || el.disabled) return;
@@ -25,15 +25,32 @@ export function SimpatikCalendar() {
       setView(new Date(base.getFullYear(), base.getMonth(), 1));
       setInput(el);
     };
+    // Input readonly tidak ikut constraint validation HTML. Validasi tanggal wajib
+    // dilakukan saat submit agar form tidak terkirim sebelum tanggal dipilih.
+    const validateRequiredDate = (event: Event) => {
+      const form = event.target;
+      if (!(form instanceof HTMLFormElement)) return;
+      const missing = Array.from(form.querySelectorAll<HTMLInputElement>('input[type="date"][required]'))
+        .find((el) => !el.disabled && !el.value);
+      if (!missing) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      const base = parse(missing.value);
+      setView(new Date(base.getFullYear(), base.getMonth(), 1));
+      setInput(missing);
+      missing.focus({ preventScroll: true });
+    };
     const observer = new MutationObserver(mark);
     observer.observe(document.body, { childList: true, subtree: true });
     mark();
     document.addEventListener('click', open, true);
     document.addEventListener('keydown', open, true);
+    document.addEventListener('submit', validateRequiredDate, true);
     return () => {
       observer.disconnect();
       document.removeEventListener('click', open, true);
       document.removeEventListener('keydown', open, true);
+      document.removeEventListener('submit', validateRequiredDate, true);
     };
   }, []);
 

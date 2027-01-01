@@ -16,3 +16,5 @@ select[data-sp]{pointer-events:none}
 .sp-list button.on{border-color:transparent;color:#fff;background:linear-gradient(145deg,#12965a,#05502c)}
 .sp-list p{text-align:center;font-size:13px;color:#8a9a91}
 html.dark .sp{background:#111c2e}html.dark .sp-search{background:#1e293b}html.dark .sp-list button{border-color:#334155}
+
+html.dark .sp{color:#e2e8f0}html.dark .sp-list p{color:#94a3b8}html.dark .sp-search{color:#94a3b8}html.dark .sp-search input{color:#e2e8f0}
