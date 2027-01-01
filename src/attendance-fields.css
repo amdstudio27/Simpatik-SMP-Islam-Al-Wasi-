@@ -9,3 +9,6 @@ nav[aria-label="Menu presensi"] + div input[type="date"] {
   border-radius: 13px;
   font-size: 14px;
 }
+
+/* Daftar Hadir tanpa tanda air, juga di pratinjau */
+.absen-sheet-mark { display: none; }
