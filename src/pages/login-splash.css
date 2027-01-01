@@ -5,9 +5,9 @@
   background-size: 64px 64px, 100% 100% !important;
 }
 
-/* Splash */
+/* Splash: logo tanpa lingkaran, sama dengan layar awal di index.html */
 main[class*="from-[#F4FBF6]"] > [aria-hidden] { display: none; }
-main[class*="from-[#F4FBF6]"] section > div:first-child { background: #fff; border-radius: 50%; padding: 18px; box-shadow: 0 0 0 5px #04331f, 0 0 0 6px #d9b45a, 0 24px 60px rgba(0,0,0,.4); margin-bottom: 36px; }
+main[class*="from-[#F4FBF6]"] section > div:first-child { background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; padding: 0 !important; margin-bottom: 36px; }
 main[class*="from-[#F4FBF6]"] section h1 { color: #fff !important; }
 main[class*="from-[#F4FBF6]"] section p { color: #f1ddab !important; }
 main[class*="from-[#F4FBF6]"] section > div:nth-of-type(2) { background: rgba(255,255,255,.14); height: 3px; }
