@@ -18,6 +18,7 @@ import { GradeSummaryPage } from './pages/GradeSummaryPage';
 import { MasterDataPage } from './pages/MasterDataPage';
 import { ReportsPage } from './pages/ReportsPage';
 import { SettingsPage } from './pages/SettingsPage';
+import { DataSekolahPage } from './pages/DataSekolahPage';
 import { ExamPage } from './pages/ExamPage';
 import { ExamHubPage } from './pages/ExamHubPage';
 import { GoogleFormExamPage } from './pages/GoogleFormExamPage';
@@ -166,7 +167,7 @@ function AppContent() {
       case 'subjects': return <MasterDataPage initialSubTab="mapel" />;
       case 'reports': return <ReportsPage />;
       case 'settings': return <SettingsPage />;
-      case 'school-profile': return <SettingsPage section="profile" />;
+      case 'school-profile': return <DataSekolahPage />;
       case 'education-calendar': return <KalenderPendidikanPage />;
       case 'website': return currentUser?.role === 'super_admin' ? <WebsiteManagementPage /> : <DashboardPage onNavigate={setActiveTab} onOpenMore={() => setMobileSidebarOpen(open => !open)} onOpenStudentProfile={openStudentProfile} />;
       case 'school-programs': return <SettingsPage section="programs" />;
