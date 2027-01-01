@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { UserRoundPlus, GraduationCap, HeartHandshake, FileText, Globe2 } from 'lucide-react';
 import { useData } from '../context/DataContext';
 import { NavTab } from '../components/layout/Sidebar';
-import { supabase } from '../lib/supabase';
+import { canonicalSupabase, supabase } from '../lib/supabase';
 import {
   AbsensiRow,
   loadAbsensiRows,
@@ -42,7 +42,7 @@ export const DashboardPage: React.FC<{ onNavigate: (tab: NavTab) => void; onOpen
     let active = true;
     const loadIlsSnapshot = async () => {
       setIlsSnapshot({ status: 'loading', items: [], rows: [] });
-      const yearResult = await supabase.from('tahun_ajaran').select('id').eq('nama', settings.activeAcademicYear).maybeSingle();
+      const yearResult = await canonicalSupabase.from('tahun_ajaran').select('id').eq('nama', settings.activeAcademicYear).maybeSingle();
       if (yearResult.error) {
         if (active) setIlsSnapshot({ status: 'error', items: [], rows: [] });
         return;
@@ -52,8 +52,8 @@ export const DashboardPage: React.FC<{ onNavigate: (tab: NavTab) => void; onOpen
         return;
       }
       const [itemsResult, progressResult] = await Promise.all([
-        supabase.from('guru_wali_ils_item').select('item_key,level,label,urutan').order('level').order('urutan'),
-        supabase.from('setoran_guru_wali_level')
+        canonicalSupabase.from('guru_wali_ils_item').select('item_key,level,label,urutan').order('level').order('urutan'),
+        canonicalSupabase.from('setoran_guru_wali_level')
           .select('siswa_id,level,checklist')
           .eq('tahun_ajaran_id', yearResult.data.id)
           .eq('semester', settings.activeSemester),
