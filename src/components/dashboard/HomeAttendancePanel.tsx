@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import attendanceRecapKop from '../../../Alamat  Jl. Kuri Lompo, Desa Nisombalia, Kec. Marusu, Kabupaten Maros 0852 _20270101_221522_0000.svg';
+import attendanceRecapKop from '../../../Alamat  Jl. Kuri Lompo, Desa Nisombalia, Kec. Marusu, Kabupaten Maros 0852 _20270101_221249_0000.svg';
 import { Presentation, Printer, X } from 'lucide-react';
 import { supabase, SIMPATIK_TABLES } from '../../lib/supabase';
 import { getClassLevel } from '../../lib/classes';
@@ -360,11 +360,11 @@ export const HomeAttendancePanel: React.FC<{ academicYear: string; semester: str
                 }).join('');
                 const summary = classCounts.map(([status, count]) => `${status}: ${count}`).join(' &nbsp; | &nbsp; ');
                 page.document.write(`<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Rekap Kehadiran Kelas ${selectedClass}</title><style>
-                  @page{size:A4 landscape;margin:0}
+                  @page{size:A4 portrait;margin:0}
                   *{box-sizing:border-box}
                   html,body{margin:0;padding:0;color:#111;font:10pt Arial,Helvetica,sans-serif}
-                  .letterhead{position:fixed;inset:0;width:297mm;height:210mm;z-index:-1}
-                  main{position:relative;width:297mm;min-height:210mm;padding:49mm 13mm 12mm}
+                  .letterhead{position:fixed;inset:0;width:210mm;height:297mm;z-index:-1}
+                  main{position:relative;width:210mm;min-height:297mm;padding:49mm 13mm 12mm}
                   h1{margin:0 0 2mm;text-align:center;font-size:13pt}
                   .period,.summary{text-align:center;margin:1.5mm 0;font-size:9pt}
                   .summary{margin-bottom:4mm}
