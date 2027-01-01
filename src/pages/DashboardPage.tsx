@@ -30,7 +30,7 @@ function demoPrayerLevel(studentId: string): PrayerLevel {
 }
 
 export const DashboardPage: React.FC<{ onNavigate: (tab: NavTab) => void; onOpenMore: () => void; onOpenStudentProfile: (studentId: string) => void }> = ({ onNavigate, onOpenMore, onOpenStudentProfile }) => {
-  const { students: localStudents, attendances: localAttendances, behaviors: localBehaviors, studentJournals: localStudentJournals, settings } = useData();
+  const { students: localStudents, attendances: localAttendances, behaviors: localBehaviors, studentJournals: localStudentJournals, settings, simulationMode } = useData();
   const [supabaseDashboard, setSupabaseDashboard] = useState<{
     students: Student[];
     semesterRows: AbsensiRow[];
@@ -186,6 +186,7 @@ export const DashboardPage: React.FC<{ onNavigate: (tab: NavTab) => void; onOpen
     <div className="min-h-screen w-full bg-white font-sans text-slate-800 antialiased">
       <HomeTopBar activeTab="dashboard" onNavigate={onNavigate} onOpenMore={onOpenMore} onOpenStudentProfile={onOpenStudentProfile} />
       <section aria-label="Konten Beranda" className="relative isolate w-full overflow-hidden bg-white pt-14 lg:pt-[82px]">
+      {simulationMode && <div role="status" className="border-b border-amber-200 bg-amber-50 px-4 py-2 text-center text-xs font-semibold tracking-wide text-amber-800">Mode Simulasi</div>}
       <HomeBanner />
       <section className="bg-white pb-2 pt-3">
         <div className="mx-auto max-w-[1240px] px-4 sm:px-6 md:px-8">
