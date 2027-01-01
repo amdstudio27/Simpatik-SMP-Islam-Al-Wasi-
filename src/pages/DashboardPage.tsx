@@ -16,18 +16,18 @@ import { HomeAttendancePanel } from '../components/dashboard/HomeAttendancePanel
 import { HomeBanner } from '../components/dashboard/HomeBanner';
 import type { BehaviorRecord, Student, StudentJournalEntry } from '../types';
 
-type PrayerLevel = 'Lancar' | 'Cukup Lancar' | 'Perlu Bimbingan';
+type IlsItem = { item_key: string; level: number; label: string; urutan: number };
+type IlsProgress = { siswa_id: number; level: number; checklist: Record<string, boolean> };
+type IlsSnapshot = { status: 'loading' | 'ready' | 'error'; items: IlsItem[]; rows: IlsProgress[] };
 
-const prayerColors: Record<PrayerLevel, string> = {
-  Lancar: '#0B8F4D',
-  'Cukup Lancar': '#E9A23B',
-  'Perlu Bimbingan': '#3985D6',
-};
-
-function demoPrayerLevel(studentId: string): PrayerLevel {
-  const seed = [...studentId].reduce((total, char) => total + char.charCodeAt(0), 0) % 10;
-  return seed < 5 ? 'Lancar' : seed < 8 ? 'Cukup Lancar' : 'Perlu Bimbingan';
-}
+const ilsLevels = [
+  { level: 1, title: 'Bacaan Sholat', period: 'Kelas VII · Semester 1' },
+  { level: 2, title: 'Taharah dan Doa Harian Dasar', period: 'Kelas VII · Semester 2' },
+  { level: 3, title: 'Sholat Sunnah', period: 'Kelas VIII · Semester 1' },
+  { level: 4, title: 'Zikir dan Doa Harian', period: 'Kelas VIII · Semester 2' },
+  { level: 5, title: 'Sholat Jenazah dan Sholat Khusus', period: 'Kelas IX · Semester 1' },
+  { level: 6, title: 'Doa Harian Lanjutan', period: 'Kelas IX · Semester 2' },
+] as const;
 
 export const DashboardPage: React.FC<{ onNavigate: (tab: NavTab) => void; onOpenMore: () => void; onOpenStudentProfile: (studentId: string) => void }> = ({ onNavigate, onOpenMore, onOpenStudentProfile }) => {
   const { students: localStudents, attendances: localAttendances, behaviors: localBehaviors, studentJournals: localStudentJournals, settings, simulationMode } = useData();
@@ -37,6 +37,43 @@ export const DashboardPage: React.FC<{ onNavigate: (tab: NavTab) => void; onOpen
     behaviors: BehaviorRecord[];
     studentJournals: StudentJournalEntry[];
   } | null>(null);
+  const [ilsSnapshot, setIlsSnapshot] = useState<IlsSnapshot>({ status: 'loading', items: [], rows: [] });
+
+  useEffect(() => {
+    let active = true;
+    const loadIlsSnapshot = async () => {
+      setIlsSnapshot({ status: 'loading', items: [], rows: [] });
+      const yearResult = await supabase.from('tahun_ajaran').select('id').eq('nama', settings.activeAcademicYear).maybeSingle();
+      if (yearResult.error) {
+        if (active) setIlsSnapshot({ status: 'error', items: [], rows: [] });
+        return;
+      }
+      if (!yearResult.data) {
+        if (active) setIlsSnapshot({ status: 'ready', items: [], rows: [] });
+        return;
+      }
+      const [itemsResult, progressResult] = await Promise.all([
+        supabase.from('guru_wali_ils_item').select('item_key,level,label,urutan').order('level').order('urutan'),
+        supabase.from('setoran_guru_wali_level')
+          .select('siswa_id,level,checklist')
+          .eq('tahun_ajaran_id', yearResult.data.id)
+          .eq('semester', settings.activeSemester),
+      ]);
+      if (!active) return;
+      if (itemsResult.error || progressResult.error) {
+        console.warn('Dashboard belum dapat membaca data ILS:', itemsResult.error?.message || progressResult.error?.message);
+        setIlsSnapshot({ status: 'error', items: [], rows: [] });
+        return;
+      }
+      setIlsSnapshot({
+        status: 'ready',
+        items: (itemsResult.data || []) as IlsItem[],
+        rows: (progressResult.data || []) as IlsProgress[],
+      });
+    };
+    void loadIlsSnapshot();
+    return () => { active = false; };
+  }, [settings.activeAcademicYear, settings.activeSemester]);
 
   useEffect(() => {
     let active = true;
@@ -128,27 +165,6 @@ export const DashboardPage: React.FC<{ onNavigate: (tab: NavTab) => void; onOpen
       .filter(row => row.academicYear === settings.activeAcademicYear && row.semester === settings.activeSemester);
   }, [supabaseDashboard, localAttendances, settings.activeAcademicYear, settings.activeSemester]);
 
-  const prayerStats = useMemo(() => {
-    const levels: PrayerLevel[] = ['Lancar', 'Cukup Lancar', 'Perlu Bimbingan'];
-    return ['VII', 'VIII', 'IX'].map(level => {
-      const roster = activeStudents.filter(student => getClassLevel(student.className) === level);
-      const counts = levels.reduce((acc, item) => {
-        acc[item] = roster.filter(student => demoPrayerLevel(student.id) === item).length;
-        return acc;
-      }, {} as Record<PrayerLevel, number>);
-      const total = roster.length || 1;
-      return {
-        label: `Kelas ${level}`,
-        total: roster.length,
-        counts,
-        percentages: levels.reduce((acc, item) => {
-          acc[item] = Math.round(counts[item] / total * 100);
-          return acc;
-        }, {} as Record<PrayerLevel, number>),
-      };
-    });
-  }, [students]);
-
   const problemBehaviors = behaviors
     .filter(item => item.category !== 'Perilaku Positif' && (item.points ?? -1) < 0)
     .sort((a, b) => b.date.localeCompare(a.date));
@@ -208,17 +224,31 @@ export const DashboardPage: React.FC<{ onNavigate: (tab: NavTab) => void; onOpen
 
         <div className="grid grid-cols-1 items-stretch gap-4 md:grid-cols-2">
           <section className="overflow-hidden rounded-[24px] border border-[#D5EADB] bg-white shadow-sm">
-            <div className="flex items-start justify-between gap-2 bg-[#F1F7FF] px-5 py-4">
-              <div><h2 className="text-base font-extrabold text-slate-800">Islamic Life Skill Siswa</h2><p className="mt-1 text-xs text-slate-500">Kemampuan membaca bacaan sholat</p></div>
-              <span className="shrink-0 rounded-full bg-amber-100 px-2.5 py-1 text-[10px] font-extrabold text-amber-800">DATA DEMO</span>
+            <div className="bg-[#F1F7FF] px-5 py-4">
+              <h2 className="text-base font-extrabold text-slate-800">Islamic Life Skill Siswa</h2>
+              <p className="mt-1 text-xs text-slate-500">Rekap setoran ILS · {settings.activeAcademicYear} · Semester {settings.activeSemester}</p>
             </div>
-            <div className="space-y-4 p-5">
-              {prayerStats.map(stat => <div key={stat.label}>
-                <div className="mb-2 flex items-center justify-between"><span className="text-xs font-bold text-slate-700">{stat.label}</span><span className="text-[10px] text-slate-400">{stat.total} siswa</span></div>
-                <div className="flex h-3 overflow-hidden rounded-full bg-slate-100">{(['Lancar','Cukup Lancar','Perlu Bimbingan'] as PrayerLevel[]).map(level => <div key={level} style={{ width: `${stat.percentages[level]}%`, backgroundColor: prayerColors[level] }} title={`${level}: ${stat.percentages[level]}%`} />)}</div>
-                <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1">{(['Lancar','Cukup Lancar','Perlu Bimbingan'] as PrayerLevel[]).map(level => <span key={level} className="text-[10px] font-medium text-slate-500">{level}: <b className="text-slate-700">{stat.percentages[level]}%</b></span>)}</div>
-              </div>)}
-              <div className="border-t border-slate-100 pt-3"><p className="text-[10px] leading-5 text-slate-400">Data simulasi berdasarkan daftar siswa aktif saat ini. Bukan hasil penilaian guru dan belum disimpan ke database.</p></div>
+            <div className="space-y-3 p-5">
+              {ilsSnapshot.status === 'loading' ? <p className="rounded-xl bg-slate-50 p-4 text-center text-xs text-slate-500">Memuat data setoran ILS...</p>
+                : ilsSnapshot.status === 'error' ? <p className="rounded-xl bg-rose-50 p-4 text-center text-xs text-rose-700">Data setoran ILS belum dapat dimuat.</p>
+                : ilsLevels.map(level => {
+                  const items = ilsSnapshot.items.filter(item => item.level === level.level);
+                  const rows = ilsSnapshot.rows.filter(row => row.level === level.level);
+                  const completed = rows.reduce((total, row) => total + items.filter(item => row.checklist?.[item.item_key] === true).length, 0);
+                  const possible = rows.length * items.length;
+                  const percentage = possible ? Math.round(completed / possible * 100) : 0;
+                  return <div key={level.level} className="rounded-xl border border-slate-100 p-3">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0"><p className="text-xs font-extrabold text-slate-800">Level {level.level} · {level.title}</p><p className="mt-1 text-[10px] text-slate-400">{level.period}</p></div>
+                      <span className="shrink-0 text-[10px] font-bold text-slate-500">{rows.length} siswa</span>
+                    </div>
+                    {rows.length && items.length ? <>
+                      <div className="mt-3 flex items-center justify-between text-[10px] text-slate-500"><span>{completed} dari {possible} butir tuntas</span><b className="text-[#087F49]">{percentage}%</b></div>
+                      <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-[#0B8F4D]" style={{ width: `${percentage}%` }} /></div>
+                    </> : <p className="mt-2 text-[10px] text-slate-400">Belum ada setoran pada semester ini.</p>}
+                  </div>;
+                })}
+              <p className="border-t border-slate-100 pt-3 text-[10px] leading-5 text-slate-400">Ringkasan dihitung dari checklist setoran Guru Wali yang tersimpan. Data mengikuti hak akses akun.</p>
             </div>
           </section>
 
