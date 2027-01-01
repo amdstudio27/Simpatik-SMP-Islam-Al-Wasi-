@@ -331,7 +331,7 @@ export const HomeAttendancePanel: React.FC<{ academicYear: string; semester: str
                       <td className="break-words px-1.5 py-2 font-semibold text-slate-800 sm:px-2">{pupil.name}</td>
                       <td className="px-0.5 py-2 text-center font-bold text-[#0B8F4D]">{totals?.Hadir || 0}</td>
                       <td className="px-0.5 py-2 text-center font-bold text-[#3985D6]">{totals?.Sakit || 0}</td>
-                      <td className="px-0.5 py-2 text-center font-bold text-[#B7791F]">{totals?.Izin || 0}</td>
+                      <td className="px-0.5 py-2 text-center font-bold text-slate-500">{totals?.Izin || 0}</td>
                       <td className="px-0.5 py-2 text-center font-bold text-[#E05252]">{totals?.Alpa || 0}</td>
                       <td className="px-0.5 py-2 text-center font-extrabold text-slate-800">{rate == null ? '-' : rate + '%'}</td>
                     </tr>;
