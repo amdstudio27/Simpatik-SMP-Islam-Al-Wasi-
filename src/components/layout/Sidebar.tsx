@@ -26,7 +26,6 @@ interface MobileSidebarProps { activeTab: NavTab; onNavigate: (tab: NavTab) => v
 const primaryItems: { tab: NavTab; label: string; icon: React.ElementType }[] = [
   { tab: 'dashboard', label: 'Home', icon: Home },
   { tab: 'school-profile', label: 'Profil Sekolah', icon: GraduationCap },
-  { tab: 'education-calendar', label: 'Kalender Pendidikan', icon: CalendarDays },
   { tab: 'administrasi', label: 'Administrasi', icon: Printer },
 ];
 const academicItems: { tab: NavTab; label: string; icon: React.ElementType }[] = [
