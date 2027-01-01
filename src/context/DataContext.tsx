@@ -448,26 +448,36 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     saveLocal('assessments', assessmentRows);
   };
 
+  const assertMasterDataWritable = () => {
+    if (simulationMode) {
+      throw new Error('Data master hanya dapat diubah saat Mode Simulasi nonaktif.');
+    }
+  };
+
   const refreshTeachersFromSupabase = async () => {
     const list = await loadSupabaseTeachers();
     setTeachers(list);
     saveLocal('teachers', list);
   };
   const addTeacher = async (data: Omit<Teacher, 'id'>) => {
+    assertMasterDataWritable();
     await saveSupabaseTeacher(data);
     await refreshTeachersFromSupabase();
   };
   const updateTeacher = async (id: string, partial: Partial<Teacher>) => {
+    assertMasterDataWritable();
     const existing = teachers.find((teacher) => teacher.id === id);
     if (!existing) throw new Error('Data tenaga pendidik tidak ditemukan di Supabase.');
     await saveSupabaseTeacher({ ...existing, ...partial, id });
     await refreshTeachersFromSupabase();
   };
   const deleteTeacher = async (id: string) => {
+    assertMasterDataWritable();
     await deleteSupabaseTeacher(id);
     await refreshTeachersFromSupabase();
   };
   const saveMasterList = async (key: 'classes' | 'subjects' | 'extracurriculars', values: string[]) => {
+    assertMasterDataWritable();
     if (key === 'classes') {
       setClasses([...SCHOOL_CLASSES]);
       saveLocal('classes', [...SCHOOL_CLASSES]);
@@ -534,6 +544,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const addStudent = async (studentData: Omit<Student, 'id'>) => {
+    assertMasterDataWritable();
     const saved = await saveSupabaseStudent(studentData);
     const list = await refreshStudentsFromSupabase();
     const created = list.find((student) => student.id === String(saved.id));
@@ -541,6 +552,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const updateStudent = async (id: string, partial: Partial<Student>) => {
+    assertMasterDataWritable();
     if (!/^\d+$/.test(id)) throw new Error('ID siswa bukan ID numerik Supabase yang valid.');
     const current = students.find((student) => student.id === id);
     if (!current) throw new Error('Data siswa tidak ditemukan di Supabase.');
@@ -552,6 +564,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const deleteStudent = async (id: string) => {
+    assertMasterDataWritable();
     if (!/^\d+$/.test(id)) throw new Error('ID siswa bukan ID numerik Supabase yang valid.');
     const current = students.find((student) => student.id === id);
     await deleteSupabaseStudent(id);
@@ -569,6 +582,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // Settings: persist first, then update the UI from the confirmed Supabase write.
   const updateSettings = async (partial: Partial<SchoolSetting>) => {
+    assertMasterDataWritable();
     await saveSupabaseSchoolSettingModel(partial);
     setSettings((prev) => {
       const updated = { ...prev, ...partial };
