@@ -193,7 +193,7 @@ export const DashboardPage: React.FC<{ onNavigate: (tab: NavTab) => void; onOpen
     return activeStudents.map(student => {
       const totals = perStudent.get(student.id);
       if (!totals || totals.days < 5) return null;
-      const rate = Math.round(totals.Hadir / totals.days * 100);
+      const rate = totals.Hadir / totals.days * 100;
       return rate <= 79 ? { student, rate, sessions: totals.days } : null;
     }).filter((item): item is { student: typeof activeStudents[number]; rate: number; sessions: number } => item !== null)
       .sort((a, b) => a.rate - b.rate);
@@ -324,7 +324,7 @@ export const DashboardPage: React.FC<{ onNavigate: (tab: NavTab) => void; onOpen
             </div>
             {warningView === 'attendance' ? <div role="tabpanel" aria-label="Peringatan Kehadiran">
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                <div><h3 className="text-sm font-extrabold text-slate-800">Peringatan kehadiran</h3><p className="mt-1 text-[11px] text-slate-500">Mulai 79% · Kritis jika di bawah 70% (berisiko tinggal kelas)</p></div>
+                <div><h3 className="text-sm font-extrabold text-slate-800">Peringatan kehadiran</h3><p className="mt-1 text-[11px] text-slate-500">Mulai 79% · Di bawah 70% dinyatakan tinggal kelas</p></div>
                 <span className="rounded-full bg-amber-100 px-2 py-1 text-[10px] font-bold text-amber-800">{attendanceWarnings.length} siswa</span>
               </div>
               <div className="space-y-3">
@@ -333,7 +333,7 @@ export const DashboardPage: React.FC<{ onNavigate: (tab: NavTab) => void; onOpen
                   const criticalCount = classWarnings.filter(item => item.rate < 70).length;
                   return <div key={className} className="rounded-xl border border-slate-100 p-3">
                     <div className="mb-2 flex items-center justify-between gap-2"><p className="text-xs font-extrabold text-slate-700">{className.startsWith('Kelas') ? className : 'Kelas ' + className}</p><div className="flex items-center gap-2 text-[10px] font-semibold"><span className="text-amber-700">{classWarnings.length} peringatan</span>{criticalCount > 0 && <span className="text-rose-700">{criticalCount} kritis</span>}</div></div>
-                    {classWarnings.length ? <div className="space-y-2">{classWarnings.map(item => <div key={item.student.id} className={`flex items-center justify-between gap-3 rounded-lg p-2 ${item.rate < 70 ? 'bg-rose-50' : 'bg-amber-50/70'}`}><div className="min-w-0"><p className="truncate text-xs font-bold text-slate-800">{item.student.name}</p><p className={`text-[10px] font-semibold ${item.rate < 70 ? 'text-rose-700' : 'text-amber-700'}`}>{item.rate < 70 ? 'Kritis · Berisiko tinggal kelas' : 'Perlu perhatian'} · {item.sessions} hari tercatat</p></div><span className={`shrink-0 text-sm font-black ${item.rate < 70 ? 'text-rose-700' : 'text-amber-700'}`}>{item.rate}%</span></div>)}</div> : <p className="text-[10px] text-slate-400">Tidak ada siswa yang mencapai ambang peringatan.</p>}
+                    {classWarnings.length ? <div className="space-y-2">{classWarnings.map(item => <div key={item.student.id} className={`flex items-center justify-between gap-3 rounded-lg p-2 ${item.rate < 70 ? 'bg-rose-50' : 'bg-amber-50/70'}`}><div className="min-w-0"><p className="truncate text-xs font-bold text-slate-800">{item.student.name}</p><p className={`text-[10px] font-semibold ${item.rate < 70 ? 'text-rose-700' : 'text-amber-700'}`}>{item.rate < 70 ? 'Dinyatakan tinggal kelas' : 'Perlu perhatian'} · {item.sessions} hari tercatat</p></div><span className={`shrink-0 text-sm font-black ${item.rate < 70 ? 'text-rose-700' : 'text-amber-700'}`}>{Math.round(item.rate)}%</span></div>)}</div> : <p className="text-[10px] text-slate-400">Tidak ada siswa yang mencapai ambang peringatan.</p>}
                   </div>;
                 })}
               </div>
