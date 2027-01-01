@@ -7,10 +7,16 @@ import {
 } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import { studentNisnHash } from '../lib/studentLookup';
-import { SCHOOL_CLASSES, getClassLevel } from '../lib/classes';
+import { SCHOOL_CLASSES } from '../lib/classes';
 import { loadSupabaseSimulationMode, saveSupabaseSimulationMode, setSimulationRoutingEnabled, supabase } from '../lib/supabase';
-import { deleteAttendanceBatch, saveAttendanceBatch } from '../lib/attendanceSave';
-import { loadSupabaseStudents, saveSupabaseStudent, deleteSupabaseStudent, loadSupabaseTeachers, saveSupabaseTeacher, deleteSupabaseTeacher, loadSupabaseMasterLists, addSupabaseMasterItem, deleteSupabaseMasterItem, loadSupabaseSchoolSetting, saveSupabaseSchoolSettingModel, loadSupabaseAttendances, loadSupabaseJournals, saveSupabaseJournal, deleteSupabaseJournal, loadSupabaseStudentJournalNotes, saveSupabaseBehavior, deleteSupabaseBehavior, loadSupabaseBehaviors, saveSupabaseCounseling, deleteSupabaseCounseling, loadSupabaseCounselings, saveSupabaseAssessment, deleteSupabaseAssessment, loadSupabaseAssessments } from '../lib/supabaseDataRepository';
+import {
+  AttendanceSession,
+  deleteAttendanceBatch,
+  loadAttendanceDays,
+  loadAttendanceSessions,
+  saveAttendanceBatch,
+} from '../lib/attendanceSave';
+import { loadSupabaseStudents, saveSupabaseStudent, deleteSupabaseStudent, loadSupabaseTeachers, saveSupabaseTeacher, deleteSupabaseTeacher, loadSupabaseMasterLists, addSupabaseMasterItem, deleteSupabaseMasterItem, loadSupabaseSchoolSetting, saveSupabaseSchoolSettingModel, loadSupabaseJournals, saveSupabaseJournal, deleteSupabaseJournal, loadSupabaseStudentJournalNotes, saveSupabaseBehavior, deleteSupabaseBehavior, loadSupabaseBehaviors, saveSupabaseCounseling, deleteSupabaseCounseling, loadSupabaseCounselings, saveSupabaseAssessment, deleteSupabaseAssessment, loadSupabaseAssessments } from '../lib/supabaseDataRepository';
 import { SCHOOL_SUBJECTS } from '../data/subjects';
 import { useAuth } from './AuthContext';
 import {
@@ -45,6 +51,7 @@ interface DataContextType {
   addExtracurricular: (name: string) => Promise<void>;
   deleteExtracurricular: (name: string) => Promise<void>;
   attendances: AttendanceRecord[];
+  attendanceSessions: AttendanceSession[];
   journals: Journal[];
   studentJournals: StudentJournalEntry[];
   behaviors: BehaviorRecord[];
@@ -182,6 +189,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [subjects, setSubjects] = useState<string[]>(() => [...SCHOOL_SUBJECTS]);
   const [extracurriculars, setExtracurriculars] = useState<string[]>(() => loadLocal('extracurriculars', ['Pramuka', 'Tahfidz', 'Hadroh', 'Olahraga']));
   const [attendances, setAttendances] = useState<AttendanceRecord[]>([]);
+  const [attendanceSessions, setAttendanceSessions] = useState<AttendanceSession[]>([]);
   const [journals, setJournals] = useState<Journal[]>([]);
   const [studentJournals, setStudentJournals] = useState<StudentJournalEntry[]>([]);
   const [behaviors, setBehaviors] = useState<BehaviorRecord[]>([]);
@@ -232,9 +240,10 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // All operational records now load from Supabase. Firebase Auth remains separate.
   const refreshOperationalData = async () => {
-    const [attendanceRows, journalRows, studentNotes, behaviorRows, counselingRows, assessmentRows] =
+    const [attendanceRows, sessionRows, journalRows, studentNotes, behaviorRows, counselingRows, assessmentRows] =
       await Promise.all([
-        loadSupabaseAttendances(),
+        loadAttendanceDays(),
+        loadAttendanceSessions(),
         loadSupabaseJournals(),
         loadSupabaseStudentJournalNotes(),
         loadSupabaseBehaviors(),
@@ -242,12 +251,14 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
         loadSupabaseAssessments(),
       ]);
     setAttendances(attendanceRows);
+    setAttendanceSessions(sessionRows);
     setJournals(journalRows);
     setStudentJournals(studentNotes);
     setBehaviors(behaviorRows);
     setCounselings(counselingRows);
     setAssessments(assessmentRows);
     saveLocal('attendances', attendanceRows);
+    saveLocal('attendance_sessions', sessionRows);
     saveLocal('journals', journalRows);
     saveLocal('student_journals', studentNotes);
     saveLocal('behaviors', behaviorRows);
@@ -297,20 +308,19 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return () => { active = false; };
   }, [currentUser?.uid]);
 
+  // Presensi dibaca ulang dari Supabase setelah simpan atau hapus, agar status terbaru langsung tampil.
+  const refreshAttendanceData = async () => {
+    const [attendanceRows, sessionRows] = await Promise.all([loadAttendanceDays(), loadAttendanceSessions()]);
+    setAttendances(attendanceRows);
+    setAttendanceSessions(sessionRows);
+    saveLocal('attendances', attendanceRows);
+    saveLocal('attendance_sessions', sessionRows);
+  };
+
   // Attendance and student journal notes are persisted in Supabase.
   const saveAttendance = async (record: AttendanceRecord, onProgress?: (progress: number) => void) => {
     await saveAttendanceBatch(record, onProgress);
-
-    // Perbarui hanya presensi yang baru disimpan, tanpa memuat ulang semuanya.
-    setAttendances((previous) => {
-      const next = [record, ...previous.filter((item) => !(
-        item.date === record.date &&
-        item.subject === record.subject &&
-        getClassLevel(item.className) === getClassLevel(record.className)
-      ))];
-      saveLocal('attendances', next);
-      return next;
-    });
+    await refreshAttendanceData();
 
     // Catatan siswa dimuat di belakang layar agar guru tidak menunggu.
     void loadSupabaseStudentJournalNotes().then((noteRows) => {
@@ -323,17 +333,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const deleteAttendance = async (record: AttendanceRecord) => {
     await deleteAttendanceBatch(record);
-    setAttendances((previous) => {
-      const next = previous.filter((item) => !(
-        item.date === record.date &&
-        item.subject === record.subject &&
-        getClassLevel(item.className) === getClassLevel(record.className) &&
-        item.academicYear === record.academicYear &&
-        item.semester === record.semester
-      ));
-      saveLocal('attendances', next);
-      return next;
-    });
+    await refreshAttendanceData();
     void loadSupabaseStudentJournalNotes().then((noteRows) => {
       setStudentJournals(noteRows);
       saveLocal('student_journals', noteRows);
@@ -615,6 +615,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
         addClass, deleteClass, addSubject, deleteSubject,
         addExtracurricular, deleteExtracurricular,
         attendances,
+        attendanceSessions,
         journals,
         studentJournals,
         behaviors,
