@@ -320,8 +320,32 @@ export const HomeAttendancePanel: React.FC<{ academicYear: string; semester: str
             <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
               {classCounts.map(([status, count]) => <div key={status} className="rounded-xl border border-slate-100 bg-white p-3 text-center"><p className="text-xs font-bold text-slate-500">{status}</p><p className="mt-1 text-2xl font-black" style={{ color: COLORS[status] }}>{count}</p></div>)}
             </div>
-            <p className="mt-3 text-xs text-slate-500">Persentase dihitung dari status Hadir ÷ seluruh catatan status (Hadir, Izin, Sakit, dan Alpa) pada periode terpilih. Setiap siswa dihitung satu kali per hari.</p>
-            {classDaily.length === 0 && <p className="mt-4 rounded-xl bg-slate-50 p-4 text-center text-sm text-slate-500">Belum ada catatan presensi untuk periode ini.</p>}
+            <p className="mt-4 text-sm font-extrabold text-slate-800">Daftar Kehadiran Siswa</p>
+            <div className="mt-2 overflow-x-auto rounded-xl border border-slate-200">
+              <table className="w-full min-w-[620px] border-collapse text-left text-xs">
+                <thead className="bg-[#EAF6EE] text-[#075B3A]">
+                  <tr><th className="px-3 py-3 font-extrabold">Nama</th><th className="px-3 py-3 text-center font-extrabold">Hadir</th><th className="px-3 py-3 text-center font-extrabold">Sakit</th><th className="px-3 py-3 text-center font-extrabold">Izin</th><th className="px-3 py-3 text-center font-extrabold">Alpa</th><th className="px-3 py-3 text-center font-extrabold">Persentase</th></tr>
+                </thead>
+                <tbody>
+                  {classPupils.map((pupil) => {
+                    const totals = classStudentTotals.get(pupil.id);
+                    const total = totals?.days || 0;
+                    const rate = total ? percent(totals?.Hadir || 0, total) : null;
+                    return <tr key={pupil.id} className="border-t border-slate-100">
+                      <td className="px-3 py-3 font-semibold text-slate-800">{pupil.name}</td>
+                      <td className="px-3 py-3 text-center font-bold text-[#0B8F4D]">{totals?.Hadir || 0}</td>
+                      <td className="px-3 py-3 text-center font-bold text-[#3985D6]">{totals?.Sakit || 0}</td>
+                      <td className="px-3 py-3 text-center font-bold text-[#B7791F]">{totals?.Izin || 0}</td>
+                      <td className="px-3 py-3 text-center font-bold text-[#E05252]">{totals?.Alpa || 0}</td>
+                      <td className="px-3 py-3 text-center font-extrabold text-slate-800">{rate == null ? '-' : rate + '%'}</td>
+                    </tr>;
+                  })}
+                </tbody>
+              </table>
+            </div>
+            <p className="mt-3 text-xs text-slate-500">Persentase per siswa dihitung dari jumlah Hadir ÷ seluruh catatan status siswa pada periode terpilih. Setiap siswa dihitung satu kali per hari.</p>
+            {classPupils.length === 0 && <p className="mt-4 rounded-xl bg-slate-50 p-4 text-center text-sm text-slate-500">Belum ada siswa aktif di kelas ini.</p>}
+            {classPupils.length > 0 && classDaily.length === 0 && <p className="mt-2 text-xs text-slate-500">Belum ada catatan presensi pada periode ini; jumlah status ditampilkan 0 dan persentase '-'.</p>}
             <div className="mt-5 flex justify-end gap-2 border-t border-slate-100 pt-4">
               <button type="button" onClick={() => setSelectedClass(null)} className="rounded-xl border border-slate-200 px-4 py-3 text-sm font-bold text-slate-600">Tutup</button>
               <button type="button" disabled={!classDaily.length} onClick={() => {
@@ -331,9 +355,9 @@ export const HomeAttendancePanel: React.FC<{ academicYear: string; semester: str
                   const totals = classStudentTotals.get(pupil.id);
                   const total = totals?.days || 0;
                   const rate = total ? percent(totals?.Hadir || 0, total) : null;
-                  return `<tr><td>${index + 1}</td><td>${escapeHtml(pupil.name)}</td><td>${escapeHtml(pupil.level)}</td><td>${totals?.Hadir || 0}</td><td>${totals?.Izin || 0}</td><td>${totals?.Sakit || 0}</td><td>${totals?.Alpa || 0}</td><td>${rate == null ? '-' : rate + '%'}</td></tr>`;
+                  return `<tr><td>${escapeHtml(pupil.name)}</td><td>${totals?.Hadir || 0}</td><td>${totals?.Sakit || 0}</td><td>${totals?.Izin || 0}</td><td>${totals?.Alpa || 0}</td><td>${rate == null ? '-' : rate + '%'}</td></tr>`;
                 }).join('');
-                page.document.write(`<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Laporan Kehadiran Kelas ${selectedClass}</title><style>body{font:12px Arial,sans-serif;margin:24px;color:#000}h1,p{text-align:center;margin:5px}h1{font-size:17px}.summary{margin:18px auto;text-align:center;font-size:14px}table{width:100%;border-collapse:collapse;margin-top:14px}th,td{border:1px solid #444;padding:6px;text-align:left}th{text-align:center}</style></head><body><h1>SMP Islam Al-Wasi'</h1><p><b>Laporan Kehadiran Siswa — Kelas ${selectedClass}</b></p><p>${escapeHtml(classPeriodLabel)}</p><div class="summary"><b>Persentase Kehadiran: ${classPercent}%</b><br>Hadir: ${classHadir} dari ${classDaily.length} catatan status</div><table><thead><tr><th>No</th><th>Nama</th><th>Kelas</th><th>Hadir</th><th>Izin</th><th>Sakit</th><th>Alpa</th><th>% Hadir</th></tr></thead><tbody>${rows}</tbody></table><p style="text-align:right;margin-top:18px">Dicetak ${escapeHtml(longDate(localDateString()))}</p></body></html>`);
+                page.document.write(`<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Laporan Kehadiran Kelas ${selectedClass}</title><style>body{font:12px Arial,sans-serif;margin:24px;color:#000}h1,p{text-align:center;margin:5px}h1{font-size:17px}.summary{margin:18px auto;text-align:center;font-size:14px}table{width:100%;border-collapse:collapse;margin-top:14px}th,td{border:1px solid #444;padding:6px;text-align:left}th{text-align:center}</style></head><body><h1>SMP Islam Al-Wasi'</h1><p><b>Laporan Kehadiran Siswa — Kelas ${selectedClass}</b></p><p>${escapeHtml(classPeriodLabel)}</p><div class="summary"><b>Persentase Kehadiran: ${classPercent}%</b><br>Hadir: ${classHadir} dari ${classDaily.length} catatan status</div><table><thead><tr><th>Nama</th><th>Hadir</th><th>Sakit</th><th>Izin</th><th>Alpa</th><th>Persentase</th></tr></thead><tbody>${rows}</tbody></table><p style="text-align:right;margin-top:18px">Dicetak ${escapeHtml(longDate(localDateString()))}</p></body></html>`);
                 page.document.close(); page.focus(); window.setTimeout(() => page.print(), 300);
               }} className="rounded-xl bg-[#076B3A] px-5 py-3 text-sm font-extrabold text-white disabled:opacity-50"><Printer size={16} className="mr-2 inline" />Cetak</button>
             </div>
