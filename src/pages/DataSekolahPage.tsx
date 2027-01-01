@@ -1,13 +1,14 @@
 import React from 'react';
 import {
   BookOpen, GraduationCap, HeartHandshake, MapPin, Phone,
-  School, Sparkles, Users, UserRound, Info, ChevronRight
+  School, Sparkles, Users, UserRound, Info, ChevronRight, ArrowLeft, UserCheck
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useData } from '../context/DataContext';
 import { supabase } from '../lib/supabase';
+import { WaliKelas } from '../components/common/WaliKelas';
 
-type Section = 'profil' | 'guru' | 'siswa' | 'mapel' | 'program' | 'ekskul' | 'tentang';
+type Section = 'profil' | 'guru' | 'siswa' | 'wali' | 'mapel' | 'program' | 'ekskul' | 'tentang';
 type TeacherRecord = {
   nama_lengkap: string;
   nama_panggilan: string | null;
@@ -27,6 +28,7 @@ const sections: { id: Section; label: string; icon: React.ElementType }[] = [
   { id: 'profil', label: 'Profil Sekolah', icon: School },
   { id: 'guru', label: 'Data Guru', icon: UserRound },
   { id: 'siswa', label: 'Data Siswa', icon: Users },
+  { id: 'wali', label: 'Data Wali Kelas', icon: UserCheck },
   { id: 'mapel', label: 'Data Mapel', icon: BookOpen },
   { id: 'program', label: 'Program Sekolah', icon: Sparkles },
   { id: 'ekskul', label: 'Ekstrakurikuler', icon: GraduationCap },
@@ -66,7 +68,7 @@ const value = 'mt-1 text-sm font-semibold leading-6 text-slate-800';
 export const DataSekolahPage: React.FC = () => {
   const { currentUser } = useAuth();
   const { settings } = useData();
-  const [section, setSection] = React.useState<Section>('profil');
+  const [section, setSection] = React.useState<Section | null>(null);
   const [teacher, setTeacher] = React.useState<TeacherRecord | null>(null);
   const [students, setStudents] = React.useState<StudentRecord[]>([]);
   const [subjects, setSubjects] = React.useState<string[]>([]);
@@ -183,18 +185,22 @@ export const DataSekolahPage: React.FC = () => {
   const renderTentang = () => <section className={card}><div className="flex items-center gap-4"><span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#E3F7EC] text-[#087F49]"><Info size={28}/></span><div><p className="text-xs font-bold uppercase tracking-widest text-[#087F49]">SMP Islam Al-Wasi’</p><h2 className="text-2xl font-black text-slate-900">SIMPATIK</h2><p className="text-sm font-semibold text-slate-500">Sistem Informasi Manajemen Pendidikan</p></div></div><p className="mt-5 text-sm leading-7 text-slate-700">SIMPATIK merupakan aplikasi internal SMP Islam Al-Wasi’ untuk mendukung pengelolaan data sekolah, layanan akademik, administrasi, serta pendampingan peserta didik dalam satu sistem.</p></section>;
 
   const content: Record<Section, () => React.ReactNode> = {
-    profil: renderProfil, guru: renderGuru, siswa: renderSiswa, mapel: renderMapel,
+    profil: renderProfil, guru: renderGuru, siswa: renderSiswa, wali: () => <WaliKelas />, mapel: renderMapel,
     program: renderProgram, ekskul: renderEkskul, tentang: renderTentang,
   };
 
   return (
     <div className="mx-auto max-w-5xl space-y-4 pb-8">
-      <nav aria-label="Bagian Data Sekolah" className="flex flex-wrap gap-2">
-        {sections.map(({ id, label: title, icon: Icon }) => <button key={id} type="button" onClick={() => setSection(id)} aria-pressed={section === id} className={`inline-flex items-center gap-2 rounded-xl border px-3 py-2.5 text-xs font-bold transition ${section === id ? 'border-[#087F49] bg-[#E3F7EC] text-[#087F49]' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'}`}><Icon size={15}/>{title}</button>)}
-      </nav>
-      {loading && section !== 'profil' && section !== 'program' && section !== 'tentang' && <p className="text-xs text-slate-500">Memuat data dari Supabase…</p>}
+      {!section ? (
+        <nav aria-label="Bagian Data Sekolah" className="overflow-hidden rounded-2xl border border-[#D5EADB] bg-white">
+          {sections.map(({ id, label: title, icon: Icon }) => <button key={id} type="button" onClick={() => setSection(id)} className="flex w-full items-center gap-3 border-b border-slate-100 px-4 py-4 text-left text-sm font-bold text-slate-700 last:border-b-0"><Icon size={19} className="text-[#087F49]"/><span className="flex-1">{title}</span><ChevronRight size={17} className="text-slate-400"/></button>)}
+        </nav>
+      ) : (
+        <button type="button" onClick={() => setSection(null)} className="inline-flex items-center gap-2 py-2 text-sm font-bold text-[#087F49]"><ArrowLeft size={17}/>Semua data</button>
+      )}
+      {loading && (section === 'guru' || section === 'siswa' || section === 'mapel' || section === 'ekskul') && <p className="text-xs text-slate-500">Memuat data dari Supabase…</p>}
       {errors.length > 0 && <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">Sebagian data tidak dapat dimuat: {errors.join(' · ')}</p>}
-      {content[section]()}
+      {section && content[section]()}
     </div>
   );
 };
