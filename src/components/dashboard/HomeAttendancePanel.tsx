@@ -360,11 +360,11 @@ export const HomeAttendancePanel: React.FC<{ academicYear: string; semester: str
                 }).join('');
                 const summary = classCounts.map(([status, count]) => `${status}: ${count}`).join(' &nbsp; | &nbsp; ');
                 page.document.write(`<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Rekap Kehadiran Kelas ${selectedClass}</title><style>
-                  @page{size:A4 portrait;margin:0}
+                  @page{size:A4 portrait;margin:48mm 13mm 20mm}
                   *{box-sizing:border-box}
                   html,body{margin:0;padding:0;color:#111;font:10pt Arial,Helvetica,sans-serif}
-                  .letterhead{position:fixed;inset:0;width:210mm;height:297mm;z-index:-1}
-                  main{position:relative;width:210mm;min-height:297mm;padding:49mm 13mm 12mm}
+                  .letterhead{position:fixed;top:0;left:0;width:210mm;height:297mm;z-index:-1}
+                  main{position:relative;width:auto;margin:0;padding:0}
                   h1{margin:0 0 2mm;text-align:center;font-size:13pt}
                   .period,.summary{text-align:center;margin:1.5mm 0;font-size:9pt}
                   .summary{margin-bottom:4mm}
@@ -375,7 +375,7 @@ export const HomeAttendancePanel: React.FC<{ academicYear: string; semester: str
                   th{text-align:center;background:rgba(240,246,241,.96)}
                   td:first-child{text-align:left;width:45%}
                   td:not(:first-child){text-align:center}
-                  @media screen{body{background:#e5e7eb}.letterhead{position:absolute}main{margin:12px auto;background:#fff;box-shadow:0 1px 6px #0002}}
+                  @media screen{body{width:210mm;margin:12px auto;background:#e5e7eb}.letterhead{position:absolute}main{width:184mm;margin:48mm auto 20mm;padding:0;background:#fff;box-shadow:0 1px 6px #0002}}
                 </style></head><body><img class="letterhead" src="${attendanceRecapKop}" alt=""><main>
                   <h1>REKAP KEHADIRAN SISWA — KELAS ${escapeHtml(selectedClass)}</h1>
                   <p class="period">${escapeHtml(classPeriodLabel)}</p>
