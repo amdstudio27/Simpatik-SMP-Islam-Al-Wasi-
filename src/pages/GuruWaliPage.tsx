@@ -388,7 +388,7 @@ export const GuruWaliPage: React.FC = () => {
           <div className="min-h-0 flex-1 overflow-y-auto px-4 py-1">
             {filteredAvailable.map(student => (
               <div key={student.id} className="flex items-center gap-3 border-b border-slate-100 px-1 py-3 last:border-b-0">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EFF8F2] text-sm font-extrabold text-[#087F49]">{student.nama.trim().split(/\\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase()}</span>
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EFF8F2] text-sm font-extrabold text-[#087F49]">{student.nama.trim().split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase()}</span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-bold text-slate-800">{student.nama}</span>
                   <span className="mt-1 block truncate text-xs text-slate-500">{student.kelas?.nama || 'Kelas belum ditentukan'} <span className="px-1 text-slate-300">·</span> NIS {student.nis || '—'}</span>
