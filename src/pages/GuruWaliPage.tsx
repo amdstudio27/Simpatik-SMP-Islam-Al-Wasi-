@@ -365,7 +365,7 @@ export const GuruWaliPage: React.FC = () => {
     {showAdd && (
       <div className="fixed inset-0 z-[250] flex items-end justify-center bg-slate-950/45 p-0 backdrop-blur-[2px] sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="add-guru-wali-title">
         <div className="flex max-h-[88dvh] w-full max-w-xl flex-col overflow-hidden rounded-t-[26px] border border-slate-200 bg-white shadow-2xl sm:max-h-[min(82vh,680px)] sm:rounded-[26px]">
-          <div className="relative flex items-center justify-between overflow-hidden border-b border-emerald-900/10 bg-gradient-to-br from-[#064E35] via-[#087F49] to-[#0B6B43] px-5 py-5 text-white">
+          <div className="relative flex shrink-0 items-center justify-between overflow-hidden border-b border-emerald-900/10 bg-gradient-to-br from-[#064E35] via-[#087F49] to-[#0B6B43] px-5 py-5 text-white">
             <div className="pointer-events-none absolute -right-8 -top-12 h-36 w-36 rounded-full border border-white/10 bg-white/[0.04]" />
             <div className="pointer-events-none absolute -right-1 -bottom-16 h-28 w-28 rounded-full border border-white/10" />
             <div className="relative flex min-w-0 items-center gap-3">
@@ -378,7 +378,7 @@ export const GuruWaliPage: React.FC = () => {
             </div>
             <button type="button" onClick={() => { setShowAdd(false); setSearch(''); }} className="relative ml-3 rounded-xl border border-white/15 bg-white/10 p-2 text-white/80 transition hover:bg-white/20 hover:text-white" aria-label="Tutup"><X size={19}/></button>
           </div>
-          <div className="border-b border-slate-100 px-5 py-4">
+          <div className="shrink-0 border-b border-slate-100 px-5 py-4">
             <div className="relative">
               <Search size={17} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"/>
               <input value={search} onChange={event => setSearch(event.target.value)} placeholder="Cari nama atau NIS siswa" autoFocus className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 pl-10 pr-4 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:bg-white focus:ring-4 focus:ring-emerald-50"/>
@@ -408,7 +408,7 @@ export const GuruWaliPage: React.FC = () => {
             </div>}
           </div>
           {error && <p role="alert" className="border-t border-rose-100 bg-rose-50 px-5 py-3 text-xs font-medium text-rose-700">{error}</p>}
-          <div className="flex items-center justify-between border-t border-slate-100 bg-white px-5 py-3">
+          <div className="flex shrink-0 items-center justify-between border-t border-slate-100 bg-white px-5 py-3">
             <p className="text-[11px] text-slate-400">Pilih satu siswa untuk menambahkan penugasan.</p>
             <button type="button" onClick={() => { setShowAdd(false); setSearch(''); }} className="rounded-xl px-3 py-2 text-xs font-bold text-slate-600 transition hover:bg-slate-100">Tutup</button>
           </div>
