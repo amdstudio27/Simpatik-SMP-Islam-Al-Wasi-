@@ -194,7 +194,8 @@ export type AttendancePdfInput = {
 };
 
 const MEETINGS = 28;
-export const ATTENDANCE_FIRST_PAGE_ROWS = 18;
+// Halaman pertama memuat lebih sedikit baris karena kop diturunkan 3 cm.
+export const ATTENDANCE_FIRST_PAGE_ROWS = 14;
 export const ATTENDANCE_NEXT_PAGE_ROWS = 24;
 
 export async function buildAttendancePdf(input: AttendancePdfInput): Promise<Uint8Array> {
@@ -203,7 +204,6 @@ export async function buildAttendancePdf(input: AttendancePdfInput): Promise<Uin
   doc.setTitle(`Absen Harian Siswa Kelas ${input.level}`);
   doc.setCreator('SIMPATIK SMP Islam Al-Wasi’');
   const fonts: Fonts = { regular: await doc.embedFont(lib.StandardFonts.TimesRoman), bold: await doc.embedFont(lib.StandardFonts.TimesRomanBold) };
-  const logo = await embedLogo(doc, input.logo);
 
   const PW = 1008; // 14 inci
   const PH = 612; // 8,5 inci
@@ -215,7 +215,7 @@ export async function buildAttendancePdf(input: AttendancePdfInput): Promise<Uin
   const firstStatus = firstMeeting + MEETINGS; // kolom H
   const ketCol = firstStatus + 4;
   const ROW_H = 17;
-  const HEAD_Y = 178.6;
+  const HEAD_Y = 246.6;
   const HEAD_H = [11.5, 16.5, 18.7];
   const HEAD_TOTAL = HEAD_H[0] + HEAD_H[1] + HEAD_H[2];
 
@@ -233,16 +233,12 @@ export async function buildAttendancePdf(input: AttendancePdfInput): Promise<Uin
 
     let headerTop: number;
     if (isFirst) {
-      drawLogo(page, logo, 182.25, 43.5, 32.25, 35.25);
-      pen.text(input.schoolName, PW / 2, 53, 12, { bold: true, align: 'center' });
-      pen.text(KOP_WILAYAH, PW / 2, 69.5, 13, { bold: true, align: 'center' });
-      pen.text(KOP_ALAMAT, PW / 2, 79, 7, { align: 'center' });
-      pen.text('ABSEN HARIAN SISWA', PW / 2, 105.5, 16, { bold: true, align: 'center' });
-      pen.text(`Mata Pelajaran${input.subject ? ` : ${input.subject}` : ''}`, 125, 148.5, 8, { bold: true });
-      pen.text(`Semester ${input.semester}`, 125, 160, 8, { bold: true });
-      pen.text(`Kelas ${input.level}`, 125, 171.5, 8, { bold: true });
-      pen.text('Tahun Ajaran', 783, 171.5, 8, { bold: true });
-      pen.text(`: ${input.academicYear}`, 891, 171.5, 8, { bold: true });
+      // Kop, logo, dan judul digambar oleh lib/attendanceKop.
+      pen.text(`Mata Pelajaran${input.subject ? ` : ${input.subject}` : ''}`, 125, 216.5, 8, { bold: true });
+      pen.text(`Semester ${input.semester}`, 125, 228, 8, { bold: true });
+      pen.text(`Kelas ${input.level}`, 125, 239.5, 8, { bold: true });
+      pen.text('Tahun Ajaran', 783, 239.5, 8, { bold: true });
+      pen.text(`: ${input.academicYear}`, 891, 239.5, 8, { bold: true });
       headerTop = HEAD_Y;
     } else {
       pen.text('ABSEN HARIAN SISWA — LANJUTAN', PW / 2, 32, 10, { bold: true, align: 'center' });

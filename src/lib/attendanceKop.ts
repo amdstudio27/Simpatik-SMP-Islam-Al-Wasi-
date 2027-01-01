@@ -11,6 +11,7 @@ export function judulDaftarHadir(level: string, subject: string) {
   return `Daftar Hadir Kelas ${angka}${subject ? ` - ${subject}` : ''}`;
 }
 
+// Margin atas kop sekitar 3 cm (85 pt). Posisi tabel diatur di pdfSheets.
 export async function pasangKop(bytes: Uint8Array, judul: string, logo: Uint8Array | null): Promise<Uint8Array> {
   const lib = await import('pdf-lib');
   const doc = await lib.PDFDocument.load(bytes);
@@ -28,24 +29,25 @@ export async function pasangKop(bytes: Uint8Array, judul: string, logo: Uint8Arr
     const gambar = (x: number, y: number, box: number, opacity = 1) => {
       if (!image) return;
       const scale = box / Math.max(image.width, image.height);
-      page.drawImage(image, { x, y, width: image.width * scale, height: image.height * scale, opacity });
+      const w = image.width * scale;
+      const h = image.height * scale;
+      // Gambar dipusatkan di dalam kotak, juga bila logo tidak persegi.
+      page.drawImage(image, { x: x + (box - w) / 2, y: y + (box - h) / 2, width: w, height: h, opacity });
     };
     if (index === 0) {
-      // Tutup kop dan judul lama, lalu gambar yang baru.
-      page.drawRectangle({ x: 0, y: H - 113, width: W, height: 113, color: lib.rgb(1, 1, 1) });
-      gambar(132, H - 78, 60);
-      center(KOP.yayasan, 30, 16, bold);
-      center(KOP.sekolah, 49, 18, bold, lib.rgb(0.09, 0.52, 0.25));
-      center(KOP.alamat, 63, 8.5);
-      center(KOP.kontak, 75, 8.5);
-      page.drawLine({ start: { x: 122, y: H - 83 }, end: { x: 958, y: H - 83 }, thickness: 2.2 });
-      page.drawLine({ start: { x: 122, y: H - 87 }, end: { x: 958, y: H - 87 }, thickness: 0.7 });
+      gambar(124, H - 148, 72);
+      center(KOP.yayasan, 98, 16, bold);
+      center(KOP.sekolah, 117, 18, bold, lib.rgb(0.09, 0.52, 0.25));
+      center(KOP.alamat, 131, 8.5);
+      center(KOP.kontak, 143, 8.5);
+      page.drawLine({ start: { x: 122, y: H - 151 }, end: { x: 958, y: H - 151 }, thickness: 2.2 });
+      page.drawLine({ start: { x: 122, y: H - 155 }, end: { x: 958, y: H - 155 }, thickness: 0.7 });
       // Judul panjang dikecilkan agar tetap muat.
       const teks = judul.toUpperCase().replace(/[^\x20-\x7E]/g, '');
-      center(teks, 108, Math.min(15, (700 / bold.widthOfTextAtSize(teks, 15)) * 15), bold);
+      center(teks, 177, Math.min(15, (700 / bold.widthOfTextAtSize(teks, 15)) * 15), bold);
     }
-    // Tanda air transparan di tengah kertas.
-    gambar((W - 300) / 2, (H - 300) / 2, 300, 0.09);
+    // Tanda air besar dan transparan, tepat di tengah kertas.
+    gambar((W - 440) / 2, (H - 440) / 2, 440, 0.08);
   });
   return doc.save();
 }
