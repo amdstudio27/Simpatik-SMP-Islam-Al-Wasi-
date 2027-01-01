@@ -287,11 +287,14 @@ export const AttendancePage: React.FC<{ onDirtyChange?: (dirty: boolean) => void
       {activeTab === 'buat' ? (
         /* TAB 1: INPUT PRESENSI */
         <div className="rounded-2xl bg-white border border-slate-200 shadow-xs overflow-hidden">
+          {/* Setel Semua Hadir hanya untuk presensi baru. Presensi yang sudah tersimpan tidak boleh ditimpa secara massal. */}
+          {!existingRecord && (
           <div className="flex justify-end border-b border-slate-200 bg-slate-50/50 p-3">
             <button type="button" onClick={handleSetAllPresent} disabled={!hasCompleteSelection || allClassStudents.length === 0} className="px-3 py-1.5 text-xs font-semibold text-[#076B3A] bg-[#E3F7EC] border border-[#B7E8CD] rounded-lg transition-colors disabled:opacity-50">
               ✓ Setel Semua Hadir
             </button>
           </div>
+          )}
 
           {savedSuccess && (
             <div className="m-4 p-3 rounded-xl bg-[#E3F7EC] border border-[#B7E8CD] text-[#076B3A] text-xs font-semibold flex items-center gap-2">
