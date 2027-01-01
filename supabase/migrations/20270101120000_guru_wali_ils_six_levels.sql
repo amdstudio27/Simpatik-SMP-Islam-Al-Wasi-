@@ -227,6 +227,17 @@ create trigger simulasi_setoran_guru_wali_level_guard
 
 -- Guru/wali kelas boleh menambahkan siswa ke daftar bimbingannya sendiri.
 -- Primary key guru_wali_siswa(siswa_id) tetap mencegah penugasan ganda.
+create policy "guru wali baca penugasan untuk daftar siswa tersedia"
+  on public.guru_wali_siswa for select to authenticated
+  using (
+    (select private.peran_saya()) in ('guru','wali_kelas')
+    and exists (
+      select 1 from public.tenaga_pendidik teacher
+      where teacher.id = (select auth.uid())
+        and teacher.status = 'aktif'
+    )
+  );
+
 create policy "guru wali tambah penugasan siswa sendiri"
   on public.guru_wali_siswa for insert to authenticated
   with check (
