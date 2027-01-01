@@ -274,7 +274,7 @@ export const HomeAttendancePanel: React.FC<{ academicYear: string; semester: str
             </button>)}
           </div>
           <div className="space-y-2">
-            {classSummaries.map((summary) => <button key={summary.level} type="button" aria-label={`Buka laporan kehadiran Kelas ${summary.level}`} onClick={() => { setSelectedClass(summary.level); setClassPeriod('hari'); setClassDate(localDateString()); }} className="w-full rounded-2xl border border-[#DCEDE2] bg-[#FBFEFC] px-4 py-3 text-left transition hover:border-[#9BCDB0] hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B8F4D]">
+            {classSummaries.map((summary) => <button key={summary.level} type="button" aria-label={`Buka laporan kehadiran Kelas ${summary.level}`} onClick={() => { setSelectedClass(summary.level); setClassPeriod('hari'); setClassDate(localDateString()); setClassLoading(true); }} className="w-full rounded-2xl border border-[#DCEDE2] bg-[#FBFEFC] px-4 py-3 text-left transition hover:border-[#9BCDB0] hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B8F4D]">
               <div className="flex items-center justify-between gap-3">
                 <h3 className="text-sm font-extrabold text-[#075B3A]">Kelas {summary.level}</h3>
                 <span className="text-[11px] font-semibold text-slate-400">{summary.total} siswa</span>
@@ -301,7 +301,7 @@ export const HomeAttendancePanel: React.FC<{ academicYear: string; semester: str
           </div>
           <div className="mt-5 grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
             <label className="block text-xs font-bold text-slate-600">Periode
-              <select aria-label="Periode laporan kelas" value={classPeriod} onChange={(event) => setClassPeriod(event.target.value as typeof classPeriod)} className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm font-semibold text-slate-800">
+              <select aria-label="Periode laporan kelas" value={classPeriod} onChange={(event) => { const value = event.target.value as typeof classPeriod; setClassPeriod(value); if (value !== 'tanggal') setClassDate(localDateString()); }} className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm font-semibold text-slate-800">
                 <option value="hari">Hari ini</option><option value="pekan">Pekan ini</option><option value="bulan">Bulan ini</option><option value="semester">Semester ini</option><option value="tanggal">Pilih tanggal</option>
               </select>
             </label>
