@@ -342,6 +342,7 @@ export const HomeAttendancePanel: React.FC<{ academicYear: string; semester: str
             <p className="mt-3 text-xs text-slate-500">Persentase per siswa dihitung dari jumlah Hadir ÷ seluruh catatan status siswa pada periode terpilih. Setiap siswa dihitung satu kali per hari.</p>
             {classPupils.length === 0 && <p className="mt-4 rounded-xl bg-slate-50 p-4 text-center text-sm text-slate-500">Belum ada siswa aktif di kelas ini.</p>}
             {classPupils.length > 0 && classDaily.length === 0 && <p className="mt-2 text-xs text-slate-500">Belum ada catatan presensi pada periode ini; jumlah status ditampilkan 0 dan persentase '-'.</p>}
+          </>}
             </div>
           <div className="flex shrink-0 justify-end gap-2 border-t border-slate-100 bg-white px-4 py-3 sm:px-6">
               <button type="button" onClick={() => setSelectedClass(null)} className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-600 transition hover:bg-slate-50">Tutup</button>
@@ -388,7 +389,6 @@ export const HomeAttendancePanel: React.FC<{ academicYear: string; semester: str
                 window.setTimeout(() => page.print(), 500);
               }} className="rounded-xl bg-[#087F49] px-5 py-2.5 text-sm font-extrabold text-white shadow-sm transition hover:bg-[#06683B] disabled:cursor-not-allowed disabled:opacity-50"><Printer size={16} className="mr-2 inline" />Cetak</button>
             </div>
-          </>}
         </div>
       </div>}
       {selectedStatus && !loading && !error && <div className="fixed inset-0 z-[250] flex items-center justify-center overflow-y-auto bg-slate-950/60 p-4" role="dialog" aria-modal="true" aria-label={`Daftar siswa aktif berstatus ${selectedStatus}`}>
