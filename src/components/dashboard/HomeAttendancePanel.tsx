@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import attendanceRecapKop from '../../../Alamat  Jl. Kuri Lompo, Desa Nisombalia, Kec. Marusu, Kabupaten Maros 0852 _20270101_221522_0000.svg';
 import { Presentation, Printer, X } from 'lucide-react';
 import { supabase, SIMPATIK_TABLES } from '../../lib/supabase';
 import { getClassLevel } from '../../lib/classes';
@@ -351,14 +352,40 @@ export const HomeAttendancePanel: React.FC<{ academicYear: string; semester: str
               <button type="button" disabled={!classDaily.length} onClick={() => {
                 const page = window.open('', '_blank');
                 if (!page) { setClassError('Jendela cetak diblokir. Izinkan pop-up lalu coba lagi.'); return; }
-                const rows = classPupils.map((pupil, index) => {
+                const rows = classPupils.map((pupil) => {
                   const totals = classStudentTotals.get(pupil.id);
                   const total = totals?.days || 0;
                   const rate = total ? percent(totals?.Hadir || 0, total) : null;
                   return `<tr><td>${escapeHtml(pupil.name)}</td><td>${totals?.Hadir || 0}</td><td>${totals?.Sakit || 0}</td><td>${totals?.Izin || 0}</td><td>${totals?.Alpa || 0}</td><td>${rate == null ? '-' : rate + '%'}</td></tr>`;
                 }).join('');
-                page.document.write(`<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Laporan Kehadiran Kelas ${selectedClass}</title><style>body{font:12px Arial,sans-serif;margin:24px;color:#000}h1,p{text-align:center;margin:5px}h1{font-size:17px}.summary{margin:18px auto;text-align:center;font-size:14px}table{width:100%;border-collapse:collapse;margin-top:14px}th,td{border:1px solid #444;padding:6px;text-align:left}th{text-align:center}</style></head><body><h1>SMP Islam Al-Wasi'</h1><p><b>Laporan Kehadiran Siswa — Kelas ${selectedClass}</b></p><p>${escapeHtml(classPeriodLabel)}</p><div class="summary"><b>Persentase Kehadiran: ${classPercent}%</b><br>Hadir: ${classHadir} dari ${classDaily.length} catatan status</div><table><thead><tr><th>Nama</th><th>Hadir</th><th>Sakit</th><th>Izin</th><th>Alpa</th><th>Persentase</th></tr></thead><tbody>${rows}</tbody></table><p style="text-align:right;margin-top:18px">Dicetak ${escapeHtml(longDate(localDateString()))}</p></body></html>`);
-                page.document.close(); page.focus(); window.setTimeout(() => page.print(), 300);
+                const summary = classCounts.map(([status, count]) => `${status}: ${count}`).join(' &nbsp; | &nbsp; ');
+                page.document.write(`<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Rekap Kehadiran Kelas ${selectedClass}</title><style>
+                  @page{size:A4 landscape;margin:0}
+                  *{box-sizing:border-box}
+                  html,body{margin:0;padding:0;color:#111;font:10pt Arial,Helvetica,sans-serif}
+                  .letterhead{position:fixed;inset:0;width:297mm;height:210mm;z-index:-1}
+                  main{position:relative;width:297mm;min-height:210mm;padding:49mm 13mm 12mm}
+                  h1{margin:0 0 2mm;text-align:center;font-size:13pt}
+                  .period,.summary{text-align:center;margin:1.5mm 0;font-size:9pt}
+                  .summary{margin-bottom:4mm}
+                  table{width:100%;border-collapse:collapse;table-layout:fixed;background:transparent}
+                  thead{display:table-header-group}
+                  tr{break-inside:avoid;page-break-inside:avoid}
+                  th,td{border:.25mm solid #222;padding:1.4mm 1.6mm;font-size:9pt}
+                  th{text-align:center;background:rgba(240,246,241,.96)}
+                  td:first-child{text-align:left;width:45%}
+                  td:not(:first-child){text-align:center}
+                  @media screen{body{background:#e5e7eb}.letterhead{position:absolute}main{margin:12px auto;background:#fff;box-shadow:0 1px 6px #0002}}
+                </style></head><body><img class="letterhead" src="${attendanceRecapKop}" alt=""><main>
+                  <h1>REKAP KEHADIRAN SISWA — KELAS ${escapeHtml(selectedClass)}</h1>
+                  <p class="period">${escapeHtml(classPeriodLabel)}</p>
+                  <p class="summary">${summary} &nbsp; | &nbsp; Persentase Hadir: ${classPercent}%</p>
+                  <table><thead><tr><th>Nama</th><th>Hadir</th><th>Sakit</th><th>Izin</th><th>Alpa</th><th>Persentase</th></tr></thead><tbody>${rows}</tbody></table>
+                  <p style="text-align:right;margin-top:5mm;font-size:9pt">Dicetak ${escapeHtml(longDate(localDateString()))}</p>
+                </main></body></html>`);
+                page.document.close();
+                page.focus();
+                window.setTimeout(() => page.print(), 500);
               }} className="rounded-xl bg-[#076B3A] px-5 py-3 text-sm font-extrabold text-white disabled:opacity-50"><Printer size={16} className="mr-2 inline" />Cetak</button>
             </div>
           </>}
