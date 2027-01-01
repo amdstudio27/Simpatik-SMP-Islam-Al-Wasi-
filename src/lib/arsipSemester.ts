@@ -32,7 +32,7 @@ export async function unduhArsipSemester(history: Row, tahun: string) {
   const inRange = (q: any) => q.gte('tanggal', day(history.mulai)).lte('tanggal', day(history.selesai));
 
   const [siswa, kelas, mapel, riwayat] = await Promise.all([
-    all('siswa'), all('kelas'), all('mata_pelajaran').catch(() => all('mapel')).catch(() => []),
+    all('siswa'), all('kelas'), all('mapel'),
     all('riwayat_kelas_siswa', q => q.eq('tahun_ajaran_id', yid)),
   ]);
   const absensi = await all('absensi', q => q.eq('tahun_ajaran', tahun).eq('semester', semester));
