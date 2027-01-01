@@ -85,7 +85,7 @@ export const GuruWaliPage: React.FC = () => {
     setError('');
 
     const [assignmentResult, yearResult, itemResult] = await Promise.all([
-      supabase.from('guru_wali_siswa').select('siswa_id').order('siswa_id'),
+      supabase.from('guru_wali_siswa').select('siswa_id,guru_id').order('siswa_id'),
       supabase.from('tahun_ajaran').select('id,nama').eq('aktif', true).order('mulai', { ascending: false }).limit(1).maybeSingle(),
       supabase.from('guru_wali_ils_item').select('item_key,level,label,urutan').order('level').order('urutan'),
     ]);
@@ -103,12 +103,15 @@ export const GuruWaliPage: React.FC = () => {
     }
 
     const assignedIds = (assignmentResult.data || []).map(row => Number(row.siswa_id));
+    const myAssignedIds = (assignmentResult.data || [])
+      .filter(row => row.guru_id === currentUser.uid)
+      .map(row => Number(row.siswa_id));
     const [studentResult, progressResult] = await Promise.all([
       supabase.from('siswa').select('id,nama,nis,nisn,kelas:kelas(nama)').eq('is_aktif', true).order('nama'),
-      assignedIds.length
+      myAssignedIds.length
         ? supabase.from('setoran_guru_wali_level')
           .select('siswa_id,level,tahun_ajaran_id,semester,checklist,updated_at,tahun_ajaran(nama)')
-          .in('siswa_id', assignedIds)
+          .in('siswa_id', myAssignedIds)
         : Promise.resolve({ data: [], error: null }),
     ]);
 
@@ -120,7 +123,8 @@ export const GuruWaliPage: React.FC = () => {
     }
 
     const assignedSet = new Set(assignedIds);
-    setStudents(((studentResult.data || []) as unknown as Student[]).filter(student => assignedSet.has(student.id)));
+    const myAssignedSet = new Set(myAssignedIds);
+    setStudents(((studentResult.data || []) as unknown as Student[]).filter(student => myAssignedSet.has(student.id)));
     setAvailableStudents(((studentResult.data || []) as unknown as Student[]).filter(student => !assignedSet.has(student.id)));
     setItems((itemResult.data || []) as IlsItem[]);
     setYearId(Number(yearResult.data.id));
