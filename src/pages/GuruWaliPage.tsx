@@ -22,7 +22,6 @@ type ProgressRow = {
   semester: 'Ganjil' | 'Genap';
   checklist: Checklist;
   updated_at: string;
-  tahun_ajaran?: { nama: string } | null;
 };
 
 const LEVELS = [
@@ -110,7 +109,7 @@ export const GuruWaliPage: React.FC = () => {
       supabase.from('siswa').select('id,nama,nis,nisn,kelas:kelas(nama)').eq('is_aktif', true).order('nama'),
       myAssignedIds.length
         ? supabase.from('setoran_guru_wali_level')
-          .select('siswa_id,level,tahun_ajaran_id,semester,checklist,updated_at,tahun_ajaran(nama)')
+          .select('siswa_id,level,tahun_ajaran_id,semester,checklist,updated_at')
           .in('siswa_id', myAssignedIds)
         : Promise.resolve({ data: [], error: null }),
     ]);
@@ -179,7 +178,6 @@ export const GuruWaliPage: React.FC = () => {
       semester,
       checklist: nextChecklist,
       updated_at: new Date().toISOString(),
-      tahun_ajaran: { nama: yearName },
     };
     setProgress(old => ({
       ...old,
