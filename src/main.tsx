@@ -6,6 +6,7 @@ import { SimpatikSelect } from './components/common/SimpatikSelect';
 import './index.css';
 import './attendance-fields.css';
 import './premium.css';
+import './lib/classReportPage';
 
 createRoot(document.getElementById('root')!).render(
   <DialogProvider>

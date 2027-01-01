@@ -1,0 +1,19 @@
+[role="dialog"][aria-label^="Laporan kehadiran Kelas"] {
+  position: fixed;
+  inset: 0;
+  z-index: 240;
+  padding: 0;
+  background: #fff;
+  backdrop-filter: none;
+}
+[role="dialog"][aria-label^="Laporan kehadiran Kelas"] > div {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
