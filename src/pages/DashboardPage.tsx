@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { UserRoundPlus, GraduationCap, HeartHandshake, FileText, Globe2 } from 'lucide-react';
 import { useData } from '../context/DataContext';
 import { NavTab } from '../components/layout/Sidebar';
-import { getClassLevel } from '../lib/classes';
 import { supabase } from '../lib/supabase';
 import {
   AbsensiRow,
