@@ -76,7 +76,7 @@ function ThemeSettingsPage() {
 
 function AppContent() {
   const { currentUser, loading, updateTeacherIdentity } = useAuth();
-  const { simulationReady, simulationError } = useData();
+  const { simulationReady, simulationError, simulationMode } = useData();
   const [identityForm, setIdentityForm] = useState({ fullName: currentUser?.fullName || currentUser?.displayName || '', nickname: currentUser?.nickname || '', position: currentUser?.position || '' });
   const [identitySaving, setIdentitySaving] = useState(false);
   const [identityError, setIdentityError] = useState('');
@@ -229,7 +229,7 @@ function AppContent() {
         <DesktopSidebar activeTab={activeTab} onNavigate={setActiveTab} />
         <div className="min-w-0 flex-1">
           {activeTab !== 'dashboard' && <HomeTopBar activeTab={activeTab} onNavigate={setActiveTab} onOpenMore={() => setMobileSidebarOpen(open => !open)} onOpenStudentProfile={openStudentProfile} />}
-          {simulationError && <div role="alert" className="mx-4 mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-medium text-amber-900 md:mx-6"><span>{simulationError}</span><button type="button" onClick={() => setActiveTab('simulation')} className="shrink-0 rounded-lg bg-amber-100 px-3 py-2 font-bold text-amber-900 hover:bg-amber-200">Buka Mode Simulasi</button></div>}
+          {simulationMode && <div role="status" className="border-b border-amber-200 bg-amber-50 px-4 py-2 text-center text-xs font-semibold tracking-wide text-amber-800 md:px-6">Mode Simulasi</div>}
           <main className="min-h-screen w-full p-0">
             <div className={activeTab === 'dashboard' ? 'w-full' : 'mx-auto w-full max-w-7xl px-4 pt-5 pb-24 md:px-6 md:py-6'}>
               {activeTab !== 'dashboard' && activeTab !== 'subjects' && activeTab !== 'academic' && activeTab !== 'website' && <PageBanner activeTab={activeTab} title={activeTab === 'more' ? 'Data Siswa' : activeTab === 'administrasi' ? administrasiBanner.title : activeTab === 'exams' && examSection === 'gform' ? 'Ujian G-Form' : undefined} description={activeTab === 'administrasi' ? administrasiBanner.description : activeTab === 'exams' && examSection === 'gform' ? 'Pengelolaan ujian berbasis Google Forms' : undefined} onBack={handleBannerBack} onIconClick={activeTab === 'attendance' ? () => setAttendanceBannerAction(value => value + 1) : undefined} />}
