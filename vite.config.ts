@@ -19,7 +19,7 @@ export default defineConfig(() => {
           importScripts: ['./push-events.js'],
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
           globPatterns: ['**/*.{js,css,html,ico,png,svg,webmanifest,woff,woff2}'],
-          navigateFallbackDenylist: [/\\/students?(?:\\/|$)/],
+          navigateFallbackDenylist: [/\/students?(?:\/|$)/],
         },
         devOptions: {
           enabled: true,
