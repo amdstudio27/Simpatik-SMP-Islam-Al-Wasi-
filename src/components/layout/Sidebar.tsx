@@ -37,7 +37,7 @@ const academicItems: { tab: NavTab; label: string; icon: React.ElementType }[] =
 ];
 const settingsItems: { tab: NavTab; label: string; icon: React.ElementType }[] = [
   { tab: 'account', label: 'Akun', icon: UserRound },
-  { tab: 'school-profile', label: 'Profil', icon: GraduationCap },
+  { tab: 'more', label: 'Master Data', icon: Database },
   { tab: 'theme', label: 'Tema', icon: SunMoon },
   { tab: 'simulation', label: 'Mode Simulasi', icon: Database },
 ];
@@ -103,7 +103,6 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({ activeTab, onNav
       </div>
       <nav aria-label="Navigasi utama" className="min-h-0 flex-1 space-y-0.5 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {primaryItems.map(({ tab, label, icon: Icon }) => <button key={tab} type="button" onClick={() => onNavigate(tab)} className={itemClass(tab)}><Icon size={16} strokeWidth={1.9}/>{label}</button>)}
-        <button type="button" onClick={() => onNavigate('more')} className={itemClass('more')}><Database size={16}/>Master Data</button>
         <GroupToggle label="Akademik" icon={BookOpen} open={academicOpen} active={isAcademicTab(activeTab)} onClick={() => setAcademicOpen(v => !v)} />
         {academicOpen && <div className={nested}>{academicItems.map(({ tab, label, icon: Icon }) => <button key={tab} type="button" onClick={() => onNavigate(tab)} className={itemClass(tab)}><Icon size={16} strokeWidth={1.9}/>{label}</button>)}</div>}
         <button type="button" onClick={() => onNavigate('complaints')} className={itemClass('complaints')}><ClipboardCheck size={16}/>Laporan Pengaduan</button>
@@ -143,7 +142,6 @@ export const MobileSidebar: React.FC<MobileSidebarProps> = ({ activeTab, onNavig
         </div>
         <nav aria-label="Navigasi utama" className="min-h-0 flex-1 space-y-1 overflow-y-auto">
           {primaryItems.filter(({ tab }) => tab !== 'ils' || currentUser?.role === 'super_admin').map(({ tab, label, icon: Icon }) => <button key={tab} type="button" onClick={() => navigate(tab)} className={itemClass(tab)}><Icon size={19} strokeWidth={1.9}/>{label}</button>)}
-          <button type="button" onClick={() => navigate('more')} className={itemClass('more')}><Database size={19}/>Master Data</button>
           <GroupToggle label="Akademik" icon={BookOpen} open={academicOpen} active={isAcademicTab(activeTab)} onClick={() => setAcademicOpen(v => !v)} mobile />
           {academicOpen && <div className={nested}>{academicItems.map(({ tab, label, icon: Icon }) => <button key={tab} type="button" onClick={() => navigate(tab)} className={itemClass(tab)}><Icon size={19} strokeWidth={1.9}/>{label}</button>)}</div>}
           <button type="button" onClick={() => navigate('complaints')} className={itemClass('complaints')}><ClipboardCheck size={19}/>Laporan Pengaduan</button>
