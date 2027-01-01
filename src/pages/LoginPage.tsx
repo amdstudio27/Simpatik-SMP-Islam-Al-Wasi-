@@ -26,6 +26,7 @@ export function LoginPage() {
         <img src={`${import.meta.env.BASE_URL}logo-alwasi.png`} alt="Logo SMP Islam Al-Wasi’" className="lp-logo" />
         <h1>SIMPATIK</h1>
         <p>SMP Islam Al-Wasi’</p>
+        <p className="lp-long">Sistem Informasi Manajemen Pembelajaran &amp; Asesmen<br />Terpadu-Interaktif-Kolaboratif</p>
       </header>
       <section className="lp-sheet">
         <h2>Selamat datang, Guru Hebat</h2>
