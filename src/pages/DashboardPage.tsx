@@ -42,6 +42,7 @@ export const DashboardPage: React.FC<{ onNavigate: (tab: NavTab) => void; onOpen
   const [ilsSnapshot, setIlsSnapshot] = useState<IlsSnapshot>({ status: 'loading', items: [], rows: [], students: [] });
   const [ilsView, setIlsView] = useState<'summary' | 'classes' | 'students'>('summary');
   const [selectedIlsClass, setSelectedIlsClass] = useState<number | null>(null);
+  const [warningView, setWarningView] = useState<'attendance' | 'ils'>('attendance');
 
   useEffect(() => {
     let active = true;
@@ -237,19 +238,6 @@ export const DashboardPage: React.FC<{ onNavigate: (tab: NavTab) => void; onOpen
     .sort((a, b) => a.percentage - b.percentage || a.name.localeCompare(b.name, 'id'));
   const selectedIlsReport = ilsClassReports.find(report => report.classLevel === selectedIlsClass);
 
-  const frequentCases = useMemo(() => {
-    const counts = new Map<string, { studentName: string; className: string; count: number; latest: string }>();
-    problemBehaviors.forEach(item => {
-      const previous = counts.get(item.studentId);
-      counts.set(item.studentId, {
-        studentName: item.studentName,
-        className: item.className,
-        count: (previous?.count || 0) + 1,
-        latest: !previous || item.date > previous.latest ? item.date : previous.latest,
-      });
-    });
-    return Array.from(counts.values()).sort((a, b) => b.count - a.count || b.latest.localeCompare(a.latest));
-  }, [behaviors]);
 
   return (
     <div className="min-h-screen w-full bg-white font-sans text-slate-800 antialiased">
@@ -325,36 +313,43 @@ export const DashboardPage: React.FC<{ onNavigate: (tab: NavTab) => void; onOpen
         </div>
 
         <section className="overflow-hidden rounded-[24px] border border-amber-200 bg-white shadow-sm">
-          <div className="flex items-center gap-3 bg-amber-50 px-5 py-4"><span className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-100 text-amber-700">!</span><div><h2 className="text-base font-extrabold text-amber-900">Peringatan &amp; Perhatian</h2><p className="text-xs text-amber-800/75">Pantauan kehadiran dan catatan kasus siswa</p></div></div>
-          <div className="grid gap-4 p-5 md:grid-cols-2">
-            <div>
-              <div className="mb-3 flex items-center justify-between gap-2"><h3 className="text-sm font-extrabold text-slate-800">Peringatan ketertinggalan Islamic Life Skill</h3><span className="rounded-full bg-amber-100 px-2 py-1 text-[10px] font-bold text-amber-800">{ilsWarnings.length} siswa</span></div>
-              <div className="max-h-72 space-y-3 overflow-y-auto pr-1">
-                {ilsClassReports.map(report => {
-                  const classWarnings = ilsWarnings.filter(student => student.classLevel === report.classLevel);
-                  return <div key={report.classLevel} className="rounded-xl border border-slate-100 p-3">
-                    <div className="mb-2 flex items-center justify-between"><p className="text-xs font-extrabold text-slate-700">Kelas {report.classLevel === 7 ? 'VII' : report.classLevel === 8 ? 'VIII' : 'IX'}</p><span className="text-[10px] font-semibold text-slate-500">{classWarnings.length} siswa</span></div>
-                    {classWarnings.length ? <div className="space-y-2">{classWarnings.map(student => <div key={student.id} className="flex items-center justify-between gap-3 rounded-lg bg-amber-50/70 p-2"><div className="min-w-0"><p className="truncate text-xs font-bold text-slate-800">{student.name}</p><p className="text-[10px] text-slate-500">Target Level {student.targetLevel} · {student.currentLevel ? 'Progres sampai Level ' + student.currentLevel : 'Belum ada setoran'}</p></div><span className="shrink-0 text-sm font-black text-amber-700">{Math.round(student.percentage)}%</span></div>)}</div> : <p className="text-[10px] text-slate-400">Tidak ada peringatan ILS.</p>}
-                  </div>;
-                })}
-              </div>
+          <div className="bg-amber-50 px-5 py-4">
+            <h2 className="text-base font-extrabold text-amber-900">Peringatan</h2>
+            <p className="text-xs text-amber-800/75">Pantauan kehadiran dan pencapaian Islamic Life Skill siswa</p>
+          </div>
+          <div className="p-5">
+            <div role="tablist" aria-label="Jenis peringatan" className="mb-4 grid grid-cols-2 gap-2 rounded-xl bg-slate-100 p-1">
+              <button type="button" role="tab" aria-selected={warningView === 'attendance'} onClick={() => setWarningView('attendance')} className={`rounded-lg px-3 py-2.5 text-sm font-bold transition ${warningView === 'attendance' ? 'bg-white text-amber-800 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}>Kehadiran <span className="ml-1 text-xs">({attendanceWarnings.length})</span></button>
+              <button type="button" role="tab" aria-selected={warningView === 'ils'} onClick={() => setWarningView('ils')} className={`rounded-lg px-3 py-2.5 text-sm font-bold transition ${warningView === 'ils' ? 'bg-white text-amber-800 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}>ILS <span className="ml-1 text-xs">({ilsWarnings.length})</span></button>
             </div>
-            <div>
-              <div className="mb-3 flex items-center justify-between gap-2"><h3 className="text-sm font-extrabold text-slate-800">Peringatan kehadiran (≤79%)</h3><span className="rounded-full bg-amber-100 px-2 py-1 text-[10px] font-bold text-amber-800">{attendanceWarnings.length} siswa</span></div>
-              <div className="max-h-72 space-y-3 overflow-y-auto pr-1">
+            {warningView === 'attendance' ? <div role="tabpanel" aria-label="Peringatan Kehadiran">
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <div><h3 className="text-sm font-extrabold text-slate-800">Peringatan kehadiran</h3><p className="mt-1 text-[11px] text-slate-500">Mulai 79% · Kritis jika di bawah 70% (berisiko tinggal kelas)</p></div>
+                <span className="rounded-full bg-amber-100 px-2 py-1 text-[10px] font-bold text-amber-800">{attendanceWarnings.length} siswa</span>
+              </div>
+              <div className="space-y-3">
                 {Array.from(new Set(activeStudents.map(student => student.className || 'Kelas belum ditentukan'))).sort((a, b) => a.localeCompare(b, 'id')).map(className => {
                   const classWarnings = attendanceWarnings.filter(item => (item.student.className || 'Kelas belum ditentukan') === className);
+                  const criticalCount = classWarnings.filter(item => item.rate < 70).length;
                   return <div key={className} className="rounded-xl border border-slate-100 p-3">
-                    <div className="mb-2 flex items-center justify-between"><p className="text-xs font-extrabold text-slate-700">{className.startsWith('Kelas') ? className : 'Kelas ' + className}</p><span className="text-[10px] font-semibold text-slate-500">{classWarnings.length} siswa</span></div>
-                    {classWarnings.length ? <div className="space-y-2">{classWarnings.map(item => <div key={item.student.id} className="flex items-center justify-between gap-3 rounded-lg bg-amber-50/70 p-2"><div className="min-w-0"><p className="truncate text-xs font-bold text-slate-800">{item.student.name}</p><p className="text-[10px] text-slate-500">{item.sessions} hari tercatat</p></div><span className="shrink-0 text-sm font-black text-rose-600">{item.rate}%</span></div>)}</div> : <p className="text-[10px] text-slate-400">Tidak ada peringatan kehadiran.</p>}
+                    <div className="mb-2 flex items-center justify-between gap-2"><p className="text-xs font-extrabold text-slate-700">{className.startsWith('Kelas') ? className : 'Kelas ' + className}</p><div className="flex items-center gap-2 text-[10px] font-semibold"><span className="text-amber-700">{classWarnings.length} peringatan</span>{criticalCount > 0 && <span className="text-rose-700">{criticalCount} kritis</span>}</div></div>
+                    {classWarnings.length ? <div className="space-y-2">{classWarnings.map(item => <div key={item.student.id} className={`flex items-center justify-between gap-3 rounded-lg p-2 ${item.rate < 70 ? 'bg-rose-50' : 'bg-amber-50/70'}`}><div className="min-w-0"><p className="truncate text-xs font-bold text-slate-800">{item.student.name}</p><p className={`text-[10px] font-semibold ${item.rate < 70 ? 'text-rose-700' : 'text-amber-700'}`}>{item.rate < 70 ? 'Kritis · Berisiko tinggal kelas' : 'Perlu perhatian'} · {item.sessions} hari tercatat</p></div><span className={`shrink-0 text-sm font-black ${item.rate < 70 ? 'text-rose-700' : 'text-amber-700'}`}>{item.rate}%</span></div>)}</div> : <p className="text-[10px] text-slate-400">Tidak ada siswa yang mencapai ambang peringatan.</p>}
                   </div>;
                 })}
               </div>
-              <p className="mt-2 text-[10px] text-slate-400">Dihitung dari status harian final, bukan per mapel, setelah minimal 5 hari tercatat.</p>
-            </div>
-            <div><div className="mb-3 flex items-center justify-between gap-2"><h3 className="text-sm font-extrabold text-slate-800">Siswa dengan kasus terbanyak</h3><span className="rounded-full bg-rose-100 px-2 py-1 text-[10px] font-bold text-rose-700">{frequentCases.length} siswa</span></div>
-              {frequentCases.length ? <div className="space-y-2">{frequentCases.slice(0, 6).map(item => <div key={item.studentName+item.className} className="flex items-center justify-between gap-3 rounded-xl border border-rose-100 p-3"><div className="min-w-0"><p className="truncate text-xs font-bold text-slate-800">{item.studentName}</p><p className="text-[10px] text-slate-500">{item.className} · Terakhir {item.latest}</p></div><span className="shrink-0 rounded-full bg-rose-50 px-2.5 py-1 text-xs font-extrabold text-rose-700">{item.count} kasus</span></div>)}</div> : <p className="rounded-xl bg-slate-50 p-4 text-xs text-slate-500">Belum ada catatan pelanggaran siswa.</p>}
-            </div>
+              <p className="mt-3 text-[10px] text-slate-400">Persentase dihitung dari status kehadiran harian final, bukan per mata pelajaran. Peringatan ditampilkan setelah minimal 5 hari tercatat.</p>
+            </div> : <div role="tabpanel" aria-label="Peringatan ILS">
+              <div className="mb-3 flex items-center justify-between gap-2"><div><h3 className="text-sm font-extrabold text-slate-800">Peringatan ketertinggalan ILS</h3><p className="mt-1 text-[11px] text-slate-500">Siswa yang belum mencapai seluruh target ILS semester ini</p></div><span className="rounded-full bg-amber-100 px-2 py-1 text-[10px] font-bold text-amber-800">{ilsWarnings.length} siswa</span></div>
+              {ilsSnapshot.status === 'loading' ? <p className="rounded-xl bg-slate-50 p-4 text-center text-xs text-slate-500">Memuat data ILS...</p>
+                : ilsSnapshot.status === 'error' ? <p className="rounded-xl bg-rose-50 p-4 text-center text-xs text-rose-700">Data peringatan ILS belum dapat dimuat.</p>
+                  : ilsClassReports.length ? <div className="space-y-3">{ilsClassReports.map(report => {
+                    const classWarnings = ilsWarnings.filter(student => student.classLevel === report.classLevel);
+                    return <div key={report.classLevel} className="rounded-xl border border-slate-100 p-3">
+                      <div className="mb-2 flex items-center justify-between"><p className="text-xs font-extrabold text-slate-700">Kelas {report.classLevel === 7 ? 'VII' : report.classLevel === 8 ? 'VIII' : 'IX'}</p><span className="text-[10px] font-semibold text-slate-500">{classWarnings.length} siswa</span></div>
+                      {classWarnings.length ? <div className="space-y-2">{classWarnings.map(student => <div key={student.id} className="flex items-center justify-between gap-3 rounded-lg bg-amber-50/70 p-2"><div className="min-w-0"><p className="truncate text-xs font-bold text-slate-800">{student.name}</p><p className="text-[10px] text-slate-500">Target Level {student.targetLevel} · {student.currentLevel ? 'Progres sampai Level ' + student.currentLevel : 'Belum ada setoran'}</p></div><span className="shrink-0 text-sm font-black text-amber-700">{Math.round(student.percentage)}%</span></div>)}</div> : <p className="text-[10px] text-slate-400">Tidak ada peringatan ILS.</p>}
+                    </div>;
+                  })}</div> : <p className="rounded-xl bg-slate-50 p-4 text-center text-xs text-slate-500">Data siswa ILS belum tersedia.</p>}
+            </div>}
           </div>
         </section>
       </main>
