@@ -564,7 +564,6 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     await saveSupabaseSimulationMode(currentUser.uid, enabled);
     setSimulationRoutingEnabled(enabled);
     setSimulationMode(enabled);
-    await refreshOperationalData();
     window.location.reload();
   };
 

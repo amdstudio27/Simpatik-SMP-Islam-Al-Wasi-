@@ -14,6 +14,7 @@ const pageDetails: Record<NavTab, { title: string; description: string; icon: Re
   catatan: { title: 'Catatan Bersama', description: 'Agenda, rapat, keputusan, dan tindak lanjut bersama', icon: ClipboardPenLine },
   qa: { title: 'Tanya Jawab', description: 'Panduan penggunaan SIMPATIK', icon: BookOpen },
   theme: { title: 'Tema', description: 'Pilih tampilan terang atau gelap', icon: Sparkles },
+  simulation: { title: 'Mode Simulasi', description: 'Ruang latihan bersama tanpa mengubah data produksi', icon: Database },
   dashboard: { title: 'Beranda', description: 'Pusat informasi dan aktivitas sekolah', icon: Home },
   administrasi: { title: 'Administrasi', description: 'Pencetakan dokumen dan kartu peserta didik', icon: Printer },
   announcements: { title: 'Pengumuman', description: 'Informasi resmi untuk guru, pegawai, dan siswa', icon: Megaphone },
