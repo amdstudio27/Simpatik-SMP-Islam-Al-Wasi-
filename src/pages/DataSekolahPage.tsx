@@ -48,15 +48,15 @@ const missions = [
 
 const programs = [
   ['Agama lebih mendalam', 'Fondasi ilmu dan akidah.'],
-  ['Tahsin Al-Qur’an', 'Membaca Al-Qur’an dengan benar.'],
-  ['Tahfiz Al-Qur’an', 'Menghafal Al-Qur’an secara bertahap.'],
-  ['Penguatan bacaan salat', 'Membaca dengan fasih dan memahami bacaan.'],
-  ['Pembiasaan ibadah', 'Membangun kebiasaan ibadah harian.'],
-  ['Lingkungan ramah anak', 'Lingkungan belajar yang aman dan nyaman.'],
-  ['Pendampingan guru wali', 'Pendampingan perkembangan peserta didik.'],
-  ['Pembelajaran digital', 'Penguatan literasi dan pembelajaran digital.'],
-  ['Pendidikan karakter', 'Pembentukan karakter dan akhlak.'],
-  ['Pengembangan prestasi', 'Pengembangan potensi dan prestasi peserta didik.'],
+  ['Tahsin Al-Qur’an', 'Membaca dengan benar.'],
+  ['Tahfiz Al-Qur’an', 'Menghafal bertahap.'],
+  ['Penguatan bacaan salat', 'Fasih dan paham.'],
+  ['Pembiasaan ibadah', 'Jadi kebiasaan harian.'],
+  ['Lingkungan ramah anak', 'Aman dan nyaman.'],
+  ['Pendampingan guru wali', 'Didampingi secara dekat.'],
+  ['Pembelajaran digital', 'SIMPATIK for Students.'],
+  ['Pendidikan karakter', 'Senyum, salam, sapa, sopan, santun.'],
+  ['Pengembangan prestasi', 'Sesuai minat dan bakat.'],
 ];
 
 const card = 'rounded-2xl border border-[#D5EADB] bg-white p-4 shadow-sm';
