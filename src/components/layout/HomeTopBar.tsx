@@ -33,7 +33,6 @@ const serviceResults: SearchResult[] = [
   { id: 'counseling', title: 'Bimbingan Konseling', detail: 'Layanan konseling dan pendampingan siswa', category: 'Layanan', tab: 'more', icon: Users },
   { id: 'homeroom', title: 'Guru Wali', detail: 'Layanan guru wali kelas', category: 'Layanan', tab: 'homeroom', icon: Users },
   { id: 'schedule', title: 'Jadwal', detail: 'Jadwal kegiatan dan pembelajaran', category: 'Layanan', tab: 'schedule', icon: ClipboardList },
-  { id: 'reports', title: 'Laporan', detail: 'Laporan kegiatan sekolah', category: 'Layanan', tab: 'reports', icon: ClipboardList },
   { id: 'announcements', title: 'Pengumuman', detail: 'Informasi dan pengumuman sekolah', category: 'Informasi', tab: 'announcements', icon: Megaphone },
   { id: 'more', title: 'Portal Layanan', detail: 'Akses layanan tambahan SIMPATIK', category: 'Layanan', tab: 'more', icon: Layers },
 ];
