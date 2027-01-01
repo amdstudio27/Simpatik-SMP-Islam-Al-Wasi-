@@ -1,4 +1,4 @@
-import { supabase, SIMPATIK_TABLES } from './supabase';
+import { supabase, SIMPATIK_TABLES, isSimulationRoutingEnabled } from './supabase';
 import type { Student, Teacher, UserRole, AttendanceRecord, Journal, BehaviorRecord, CounselingRecord, Assessment, SchoolSetting, StudentJournalEntry } from '../types';
 
 type DbRow = Record<string, any>;
@@ -539,7 +539,7 @@ export async function deleteSupabaseMasterItem(kind: 'subjects' | 'extracurricul
 /** Load attendance rows and regroup them into the existing per-class UI model. */
 export async function loadSupabaseAttendances(): Promise<AttendanceRecord[]> {
   const { data, error } = await supabase.from(SIMPATIK_TABLES.attendance)
-    .select('id,siswa_id,mapel_id,tanggal,status,pencatat_id,nama_pencatat,tahun_ajaran,semester,updated_at,siswa(nama,kelas(nama)),mapel(nama),catatan_jurnal_siswa:simulasi_catatan_jurnal_siswa(siswa_id,catatan)')
+    .select(`id,siswa_id,mapel_id,tanggal,status,pencatat_id,nama_pencatat,tahun_ajaran,semester,updated_at,siswa(nama,kelas(nama)),mapel(nama),${isSimulationRoutingEnabled() ? 'catatan_jurnal_siswa:simulasi_catatan_jurnal_siswa' : 'catatan_jurnal_siswa'}(siswa_id,catatan)`)
     .order('tanggal', { ascending: false });
   if (error) throw error;
   const groups = new Map<string, AttendanceRecord>();
@@ -632,7 +632,7 @@ export async function loadSupabaseCounselings(): Promise<CounselingRecord[]> {
 
 export async function loadSupabaseAssessments(): Promise<Assessment[]> {
   const { data, error } = await supabase.from(SIMPATIK_TABLES.assessments)
-    .select('id,tahun_ajaran_id,semester,kelas_id,rombel_id,mapel_id,jenis_penilaian,guru_id,tanggal,kkm,kelas(nama),rombel(nama),mapel(nama),tahun_ajaran(nama),penilaian_siswa:simulasi_penilaian_siswa(id,siswa_id,skor,catatan)')
+    .select(`id,tahun_ajaran_id,semester,kelas_id,rombel_id,mapel_id,jenis_penilaian,guru_id,tanggal,kkm,kelas(nama),rombel(nama),mapel(nama),tahun_ajaran(nama),${isSimulationRoutingEnabled() ? 'penilaian_siswa:simulasi_penilaian_siswa' : 'penilaian_siswa'}(id,siswa_id,skor,catatan)`)
     .order('tanggal', { ascending: false });
   if (error) throw error;
   return (data || []).map((row: DbRow): Assessment => {
