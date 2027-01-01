@@ -18,3 +18,5 @@
 .sk-foot button.main{border:0;color:#fff;background:#076b3a}
 input[type=date][data-sk]{cursor:pointer}
 html.dark .sk{background:#111c2e}html.dark .sk .sk-head select{background:#1e293b;color:#e2e8f0}html.dark .sk-foot button:not(.main){border-color:#334155}
+
+html.dark .sk{color:#e2e8f0}html.dark .sk-week{color:#94a3b8}html.dark .sk-day.sun{color:#fda4af}
