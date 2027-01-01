@@ -294,13 +294,13 @@ export const HomeAttendancePanel: React.FC<{ academicYear: string; semester: str
           </div>
         </>}
       </div>
-      {selectedClass && <div className="fixed inset-0 z-[260] flex items-center justify-center overflow-y-auto bg-slate-950/60 p-4" role="dialog" aria-modal="true" aria-label={`Laporan kehadiran Kelas ${selectedClass}`}>
-        <div className="my-auto w-full max-w-2xl rounded-3xl bg-white p-5 shadow-2xl sm:p-6">
+      {selectedClass && <div className="fixed inset-0 z-[260] overflow-y-auto bg-slate-950/60 p-2 sm:p-4" role="dialog" aria-modal="true" aria-label={`Laporan kehadiran Kelas ${selectedClass}`}>
+        <div className="mx-auto my-2 w-full max-w-3xl rounded-2xl bg-white p-3 shadow-2xl sm:my-4 sm:rounded-3xl sm:p-5">
           <div className="flex items-start justify-between gap-3">
             <div><p className="text-xs font-bold uppercase tracking-widest text-[#0B8F4D]">Laporan Kehadiran Siswa</p><h2 className="mt-1 text-xl font-black text-slate-900">Kelas {selectedClass}</h2><p className="mt-1 text-sm text-slate-500">{classPeriodLabel}</p></div>
             <button type="button" onClick={() => setSelectedClass(null)} aria-label="Tutup laporan kelas" className="rounded-full bg-slate-100 p-2 text-slate-700"><X size={20} /></button>
           </div>
-          <div className="mt-5 grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
+          <div className="mt-3 grid gap-2 sm:grid-cols-[1fr_auto] sm:items-end">
             <label className="block text-xs font-bold text-slate-600">Periode
               <select aria-label="Periode laporan kelas" value={classPeriod} onChange={(event) => { const value = event.target.value as typeof classPeriod; setClassPeriod(value); if (value !== 'tanggal') setClassDate(localDateString()); }} className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm font-semibold text-slate-800">
                 <option value="hari">Hari ini</option><option value="pekan">Pekan ini</option><option value="bulan">Bulan ini</option><option value="semester">Semester ini</option><option value="tanggal">Pilih tanggal</option>
@@ -313,19 +313,11 @@ export const HomeAttendancePanel: React.FC<{ academicYear: string; semester: str
           {classError ? <p className="mt-4 rounded-xl bg-rose-50 p-4 text-sm text-rose-700">Gagal memuat laporan: {classError}</p>
           : classLoading ? <p className="mt-6 p-6 text-center text-sm text-slate-500">Memuat laporan kelas...</p>
           : <>
-            <div className="mt-5 rounded-2xl border border-[#DCEDE2] bg-[#F4FBF6] p-5 text-center">
-              <p className="text-xs font-bold uppercase tracking-widest text-[#47765A]">Persentase Kehadiran</p>
-              <p className="mt-2 text-5xl font-black text-[#087B43]">{classDaily.length ? `${classPercent}%` : '—'}</p>
-              <p className="mt-2 text-xs text-slate-500">{classHadir} status Hadir dari {classDaily.length} catatan kehadiran siswa</p>
-            </div>
-            <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-              {classCounts.map(([status, count]) => <div key={status} className="rounded-xl border border-slate-100 bg-white p-3 text-center"><p className="text-xs font-bold text-slate-500">{status}</p><p className="mt-1 text-2xl font-black" style={{ color: COLORS[status] }}>{count}</p></div>)}
-            </div>
             <p className="mt-4 text-sm font-extrabold text-slate-800">Daftar Kehadiran Siswa</p>
-            <div className="mt-2 overflow-x-auto rounded-xl border border-slate-200">
-              <table className="w-full min-w-[620px] border-collapse text-left text-xs">
+            <div className="mt-2 w-full rounded-xl border border-slate-200">
+              <table className="w-full table-fixed border-collapse text-left text-[10px] sm:text-xs">
                 <thead className="bg-[#EAF6EE] text-[#075B3A]">
-                  <tr><th className="px-3 py-3 font-extrabold">Nama</th><th className="px-3 py-3 text-center font-extrabold">Hadir</th><th className="px-3 py-3 text-center font-extrabold">Sakit</th><th className="px-3 py-3 text-center font-extrabold">Izin</th><th className="px-3 py-3 text-center font-extrabold">Alpa</th><th className="px-3 py-3 text-center font-extrabold">Persentase</th></tr>
+                  <tr><th className="w-[40%] break-words px-1.5 py-2 text-left font-extrabold sm:px-2">Nama</th><th className="w-[12%] break-words px-0.5 py-2 text-center font-extrabold">Hadir</th><th className="w-[12%] break-words px-0.5 py-2 text-center font-extrabold">Sakit</th><th className="w-[12%] break-words px-0.5 py-2 text-center font-extrabold">Izin</th><th className="w-[12%] break-words px-0.5 py-2 text-center font-extrabold">Alpa</th><th className="w-[12%] break-words px-0.5 py-2 text-center font-extrabold">Persentase</th></tr>
                 </thead>
                 <tbody>
                   {classPupils.map((pupil) => {
@@ -333,12 +325,12 @@ export const HomeAttendancePanel: React.FC<{ academicYear: string; semester: str
                     const total = totals?.days || 0;
                     const rate = total ? percent(totals?.Hadir || 0, total) : null;
                     return <tr key={pupil.id} className="border-t border-slate-100">
-                      <td className="px-3 py-3 font-semibold text-slate-800">{pupil.name}</td>
-                      <td className="px-3 py-3 text-center font-bold text-[#0B8F4D]">{totals?.Hadir || 0}</td>
-                      <td className="px-3 py-3 text-center font-bold text-[#3985D6]">{totals?.Sakit || 0}</td>
-                      <td className="px-3 py-3 text-center font-bold text-[#B7791F]">{totals?.Izin || 0}</td>
-                      <td className="px-3 py-3 text-center font-bold text-[#E05252]">{totals?.Alpa || 0}</td>
-                      <td className="px-3 py-3 text-center font-extrabold text-slate-800">{rate == null ? '-' : rate + '%'}</td>
+                      <td className="break-words px-1.5 py-2 font-semibold text-slate-800 sm:px-2">{pupil.name}</td>
+                      <td className="px-0.5 py-2 text-center font-bold text-[#0B8F4D]">{totals?.Hadir || 0}</td>
+                      <td className="px-0.5 py-2 text-center font-bold text-[#3985D6]">{totals?.Sakit || 0}</td>
+                      <td className="px-0.5 py-2 text-center font-bold text-[#B7791F]">{totals?.Izin || 0}</td>
+                      <td className="px-0.5 py-2 text-center font-bold text-[#E05252]">{totals?.Alpa || 0}</td>
+                      <td className="px-0.5 py-2 text-center font-extrabold text-slate-800">{rate == null ? '-' : rate + '%'}</td>
                     </tr>;
                   })}
                 </tbody>
@@ -360,11 +352,11 @@ export const HomeAttendancePanel: React.FC<{ academicYear: string; semester: str
                 }).join('');
                 const summary = classCounts.map(([status, count]) => `${status}: ${count}`).join(' &nbsp; | &nbsp; ');
                 page.document.write(`<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Rekap Kehadiran Kelas ${selectedClass}</title><style>
-                  @page{size:A4 portrait;margin:48mm 13mm 20mm}
+                  @page{size:A4 portrait;margin:0}
                   *{box-sizing:border-box}
                   html,body{margin:0;padding:0;color:#111;font:10pt Arial,Helvetica,sans-serif}
-                  .letterhead{position:fixed;top:0;left:0;width:210mm;height:297mm;z-index:-1}
-                  main{position:relative;width:auto;margin:0;padding:0}
+                  .letterhead{position:fixed;inset:0;width:210mm;height:297mm;z-index:-1}
+                  main{position:relative;width:210mm;min-height:297mm;padding:49mm 13mm 12mm}
                   h1{margin:0 0 2mm;text-align:center;font-size:13pt}
                   .period,.summary{text-align:center;margin:1.5mm 0;font-size:9pt}
                   .summary{margin-bottom:4mm}
@@ -375,7 +367,7 @@ export const HomeAttendancePanel: React.FC<{ academicYear: string; semester: str
                   th{text-align:center;background:rgba(240,246,241,.96)}
                   td:first-child{text-align:left;width:45%}
                   td:not(:first-child){text-align:center}
-                  @media screen{body{width:210mm;margin:12px auto;background:#e5e7eb}.letterhead{position:absolute}main{width:184mm;margin:48mm auto 20mm;padding:0;background:#fff;box-shadow:0 1px 6px #0002}}
+                  @media screen{body{background:#e5e7eb}.letterhead{position:absolute}main{margin:12px auto;background:#fff;box-shadow:0 1px 6px #0002}}
                 </style></head><body><img class="letterhead" src="${attendanceRecapKop}" alt=""><main>
                   <h1>REKAP KEHADIRAN SISWA — KELAS ${escapeHtml(selectedClass)}</h1>
                   <p class="period">${escapeHtml(classPeriodLabel)}</p>
