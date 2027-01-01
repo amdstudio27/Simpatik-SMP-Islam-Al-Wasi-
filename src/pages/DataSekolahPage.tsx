@@ -1,7 +1,7 @@
 import React from 'react';
 import {
-  BookOpen, Building2, GraduationCap, HeartHandshake, MapPin, Phone,
-  School, Sparkles, Target, Users, UserRound, Info, ChevronRight
+  BookOpen, GraduationCap, HeartHandshake, MapPin, Phone,
+  School, Sparkles, Users, UserRound, Info, ChevronRight
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useData } from '../context/DataContext';
@@ -117,7 +117,6 @@ export const DataSekolahPage: React.FC = () => {
   }, [students]);
 
   const address = 'Jl. Pattene, Dusun Kuri Lompo, Desa Nisombalia, Kec. Marusu, Kab. Maros, Sulawesi Selatan';
-  const coordinates = '-5.0164960,119.4774137';
   const mapsUrl = 'https://www.google.com/maps/search/?api=1&query=-5.0164960%2C119.4774137';
 
   const renderProfil = () => (

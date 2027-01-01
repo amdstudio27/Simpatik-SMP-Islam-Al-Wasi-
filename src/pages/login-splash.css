@@ -1,0 +1,37 @@
+/* Login dan splash: hijau tua, aksen emas, motif bintang delapan. */
+.lp, main[class*="from-[#F4FBF6]"] {
+  background-color: #04331f !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' fill='none' stroke='%23d9b45a' stroke-opacity='.13'%3E%3Cpath d='M18 18h28v28H18zM32 12l20 20-20 20-20-20z'/%3E%3C/svg%3E"), radial-gradient(circle at 50% 18%, #0b7a48 0%, #04331f 68%) !important;
+  background-size: 64px 64px, 100% 100% !important;
+}
+
+/* Splash */
+main[class*="from-[#F4FBF6]"] > [aria-hidden] { display: none; }
+main[class*="from-[#F4FBF6]"] section > div:first-child { background: #fff; border-radius: 50%; padding: 18px; box-shadow: 0 0 0 5px #04331f, 0 0 0 6px #d9b45a, 0 24px 60px rgba(0,0,0,.4); margin-bottom: 36px; }
+main[class*="from-[#F4FBF6]"] section h1 { color: #fff !important; }
+main[class*="from-[#F4FBF6]"] section p { color: #f1ddab !important; }
+main[class*="from-[#F4FBF6]"] section > div:nth-of-type(2) { background: rgba(255,255,255,.14); height: 3px; }
+main[class*="from-[#F4FBF6]"] section > div:nth-of-type(2) > div { background: #d9b45a; animation: lp-load 1.4s ease-in-out infinite; }
+@keyframes lp-load { from { transform: translateX(-100%) } to { transform: translateX(200%) } }
+
+/* Login */
+.lp { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
+.lp-hero { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: calc(env(safe-area-inset-top, 0px) + 28px) 24px 28px; color: #fff; }
+.lp-logo { width: 112px; height: 112px; border-radius: 50%; background: #fff; padding: 12px; object-fit: contain; box-shadow: 0 0 0 5px #04331f, 0 0 0 6px #d9b45a, 0 18px 44px rgba(0,0,0,.4); }
+.lp-hero h1 { margin-top: 22px; font-size: 28px; font-weight: 800; }
+.lp-hero p { margin-top: 4px; color: #f1ddab; font-size: 14px; font-weight: 600; }
+.lp-sheet { background: #fff; border-radius: 32px 32px 0 0; padding: 28px 24px calc(env(safe-area-inset-bottom, 0px) + 22px); box-shadow: 0 -12px 40px rgba(0,0,0,.25); width: 100%; max-width: 460px; margin: 0 auto; color: #10261c; }
+.lp-sheet h2 { font-size: 20px; font-weight: 800; margin-bottom: 18px; }
+.lp-field { display: block; margin-bottom: 14px; font-size: 13px; font-weight: 700; }
+.lp-box { display: flex; align-items: center; gap: 10px; margin-top: 6px; padding: 0 14px; height: 52px; border-radius: 14px; background: #f4f8f6; border: 1.5px solid #dce8e1; color: #5b7267; }
+.lp-box:focus-within { border-color: #087f49; background: #fff; box-shadow: 0 0 0 4px rgba(8,127,73,.12); }
+.lp-box input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent; font-size: 16px; font-weight: 500; color: #10261c; }
+.lp-btn { width: 100%; height: 52px; margin-top: 6px; border-radius: 14px; background: linear-gradient(135deg, #0b8f52, #05603a); color: #fff; font-size: 15px; font-weight: 800; box-shadow: 0 10px 24px rgba(8,127,73,.32); }
+.lp-btn:active { transform: translateY(1px); }
+.lp-btn:disabled { opacity: .6; }
+.lp-note { margin-top: 14px; text-align: center; font-size: 11px; color: #6b8076; }
+@media (min-width: 1024px) {
+  .lp { flex-direction: row; align-items: center; padding: 40px 8vw; gap: 6vw; }
+  .lp-sheet { border-radius: 28px; padding: 36px; }
+}
+@media (prefers-reduced-motion: reduce) { main[class*="from-[#F4FBF6]"] section div { animation: none !important; } }
