@@ -81,6 +81,7 @@ export const HomeAttendancePanel: React.FC<{ academicYear: string; semester: str
   const [data, setData] = useState<{ key: string; pupils: Pupil[]; rows: AbsensiRow[] } | null>(null);
   const [error, setError] = useState('');
   const [showPresentation, setShowPresentation] = useState(false);
+  const [selectedStatus, setSelectedStatus] = useState<AttendanceStatus | null>(null);
 
   const semesterMonths = useMemo(() => {
     const startYear = Number(academicYear.slice(0, 4)) || new Date().getFullYear();
@@ -137,9 +138,15 @@ export const HomeAttendancePanel: React.FC<{ academicYear: string; semester: str
   // Ringkasan Home memakai data siswa dan presensi dari sumber yang sama.
   const allPupils = data?.pupils || [];
   const allRows = (data?.rows || []).filter((row) => period === 'semester' || dates.includes(row.date));
-  const allDaily = Array.from(resolveDailyStatuses(allRows).values());
+  const activePupilIds = new Set(allPupils.map((pupil) => pupil.id));
+  const allDaily = Array.from(resolveDailyStatuses(allRows).values()).filter((row) => activePupilIds.has(row.studentId));
   const allStatusOfDay = new Map(allDaily.filter((row) => row.date === anchor).map((row) => [row.studentId, row.status]));
   const homeTotals = STATUSES.map((status) => [status, allDaily.filter((row) => row.status === status).length] as const);
+  const selectedStatusPupils = selectedStatus
+    ? allPupils.map((pupil) => ({ ...pupil, days: allDaily.filter((row) => row.studentId === pupil.id && row.status === selectedStatus).length }))
+      .filter((pupil) => pupil.days > 0)
+      .sort((a, b) => a.level.localeCompare(b.level, 'id') || a.name.localeCompare(b.name, 'id'))
+    : [];
   const classSummaries = LEVELS.map((classLevel) => {
     const roster = allPupils.filter((pupil) => pupil.level === classLevel);
     const counts = STATUSES.map((status) => [status, period === 'hari'
@@ -214,10 +221,10 @@ export const HomeAttendancePanel: React.FC<{ academicYear: string; semester: str
         : loading ? <p className="p-6 text-center text-xs text-slate-500">Memuat presensi...</p>
         : <>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
-            {homeTotals.map(([status, count]) => <div key={status} className="min-h-[92px] rounded-2xl border border-slate-100 bg-white px-3 py-3 shadow-sm">
+            {homeTotals.map(([status, count]) => <button key={status} type="button" aria-haspopup="dialog" aria-label={`Lihat siswa aktif dengan status ${status}: ${count}`} onClick={() => setSelectedStatus(status)} className="min-h-[92px] rounded-2xl border border-slate-100 bg-white px-3 py-3 text-left shadow-sm transition hover:border-[#B8DCC5] hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B8F4D]">
               <p className="text-xs font-bold text-slate-500">{status}</p>
               <p className="mt-1 text-3xl font-black" style={{ color: COLORS[status] }}>{count}</p>
-            </div>)}
+            </button>)}
           </div>
           <div className="space-y-2">
             {classSummaries.map((summary) => <article key={summary.level} className="rounded-2xl border border-[#DCEDE2] bg-[#FBFEFC] px-4 py-3">
@@ -238,6 +245,26 @@ export const HomeAttendancePanel: React.FC<{ academicYear: string; semester: str
           </div>
         </>}
       </div>
+      {selectedStatus && !loading && !error && <div className="fixed inset-0 z-[250] flex items-center justify-center overflow-y-auto bg-slate-950/60 p-4" role="dialog" aria-modal="true" aria-label={`Daftar siswa aktif berstatus ${selectedStatus}`}>
+        <div className="w-full max-w-lg rounded-3xl bg-white p-5 shadow-2xl sm:p-6">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-widest text-[#0B8F4D]">Laporan Kehadiran Siswa</p>
+              <h2 className="mt-1 text-xl font-black text-slate-900">Siswa Aktif — {selectedStatus}</h2>
+              <p className="mt-1 text-sm text-slate-500">{periodLabel}</p>
+              <p className="mt-1 text-xs font-semibold text-slate-400">{selectedStatusPupils.length} siswa</p>
+            </div>
+            <button type="button" onClick={() => setSelectedStatus(null)} aria-label="Tutup daftar siswa" className="rounded-full bg-slate-100 p-2 text-slate-700"><X size={20} /></button>
+          </div>
+          {selectedStatusPupils.length ? <ul className="mt-5 max-h-[60vh] space-y-2 overflow-y-auto">
+            {selectedStatusPupils.map((pupil) => <li key={pupil.id} className="flex items-center justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50 px-3 py-3">
+              <div className="min-w-0"><p className="truncate text-sm font-bold text-slate-800">{pupil.name}</p><p className="mt-0.5 text-xs text-slate-500">Kelas {pupil.level}</p></div>
+              {period !== 'hari' && <span className="shrink-0 text-xs font-semibold text-slate-500">{pupil.days} hari</span>}
+            </li>)}
+          </ul> : <p className="mt-5 rounded-xl bg-slate-50 p-5 text-center text-sm text-slate-500">Tidak ada siswa aktif dengan status {selectedStatus} pada periode ini.</p>}
+          <div className="mt-5 text-right"><button type="button" onClick={() => setSelectedStatus(null)} className="rounded-xl bg-[#076B3A] px-5 py-2.5 text-sm font-bold text-white">Tutup</button></div>
+        </div>
+      </div>}
       {showPresentation && !loading && !error && <div className="fixed inset-0 z-[250] flex items-center justify-center overflow-y-auto bg-slate-950 p-4 sm:p-8" role="dialog" aria-modal="true" aria-label="Presentasi laporan kehadiran siswa">
         <div className="w-full max-w-5xl space-y-6 rounded-3xl bg-white p-5 shadow-2xl sm:p-8">
           <div className="flex items-start justify-between gap-3">
