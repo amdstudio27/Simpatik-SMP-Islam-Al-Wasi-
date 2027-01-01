@@ -72,7 +72,7 @@ export async function saveAttendanceBatch(record: AttendanceRecord, onProgress?:
 
   const attendanceIds = new Map<string, number>();
   const rowsToInsert: Record<string, unknown>[] = [];
-  const updates: Promise<void>[] = [];
+  const updates: PromiseLike<void>[] = [];
 
   for (const studentId of studentIds) {
     const payload = {
