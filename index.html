@@ -18,9 +18,22 @@
     <link rel="apple-touch-icon" href="./IMG_20261120_092150.png" />
     <link rel="icon" type="image/png" href="./IMG_20261120_092150.png" />
     <link rel="shortcut icon" type="image/png" href="./IMG_20261120_092150.png" />
+    <style>
+      /* Layar awal sebelum aplikasi dimuat: sama dengan splash di login-splash.css */
+      .boot { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; font-family: system-ui, sans-serif; background-color: #04331f; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' fill='none' stroke='%23d9b45a' stroke-opacity='.13'%3E%3Cpath d='M18 18h28v28H18zM32 12l20 20-20 20-20-20z'/%3E%3C/svg%3E"), radial-gradient(circle at 50% 18%, #0b7a48 0%, #04331f 68%); background-size: 64px 64px, 100% 100%; }
+      .boot img { box-sizing: border-box; width: 144px; height: 144px; object-fit: contain; background: #fff; border-radius: 50%; padding: 18px; box-shadow: 0 0 0 5px #04331f, 0 0 0 6px #d9b45a, 0 24px 60px rgba(0,0,0,.4); }
+      .boot h1 { margin: 36px 0 6px; color: #fff; font-size: 30px; letter-spacing: .08em; }
+      .boot p { margin: 0; color: #f1ddab; font-size: 13px; }
+    </style>
   </head>
-  <body class="bg-[#F8FAF9] text-slate-800 antialiased selection:bg-[#25D366] selection:text-white">
-    <div id="root"></div>
+  <body class="bg-[#F8FAF9] text-slate-800 antialiased selection:bg-[#25D366] selection:text-white" style="margin:0">
+    <div id="root">
+      <div class="boot">
+        <img src="./logo-alwasi.png" alt="Logo SMP Islam Al-Wasi'" />
+        <h1>SIMPATIK</h1>
+        <p>Menyiapkan ruang kerja Anda…</p>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
