@@ -365,15 +365,18 @@ export const GuruWaliPage: React.FC = () => {
     {showAdd && (
       <div className="fixed inset-0 z-[250] flex items-end justify-center bg-slate-950/45 p-0 backdrop-blur-[2px] sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="add-guru-wali-title">
         <div className="flex max-h-[88dvh] w-full max-w-xl flex-col overflow-hidden rounded-t-[26px] border border-slate-200 bg-white shadow-2xl sm:max-h-[min(82vh,680px)] sm:rounded-[26px]">
-          <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
-            <div className="flex min-w-0 items-center gap-3">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-50 text-[#087F49]"><Users size={20}/></span>
+          <div className="relative flex items-center justify-between overflow-hidden border-b border-emerald-900/10 bg-gradient-to-br from-[#064E35] via-[#087F49] to-[#0B6B43] px-5 py-5 text-white">
+            <div className="pointer-events-none absolute -right-8 -top-12 h-36 w-36 rounded-full border border-white/10 bg-white/[0.04]" />
+            <div className="pointer-events-none absolute -right-1 -bottom-16 h-28 w-28 rounded-full border border-white/10" />
+            <div className="relative flex min-w-0 items-center gap-3">
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-white/20 bg-white/10 text-white shadow-lg shadow-emerald-950/20"><Users size={21}/></span>
               <div className="min-w-0">
-                <h3 id="add-guru-wali-title" className="text-base font-extrabold text-slate-900">Tambah Siswa</h3>
-                <p className="mt-0.5 text-xs text-slate-500">Pilih siswa untuk pendampingan ILS Anda.</p>
+                <p className="mb-1 text-[9px] font-bold uppercase tracking-[0.2em] text-emerald-100/80">PENDAMPINGAN ILS</p>
+                <h3 id="add-guru-wali-title" className="text-base font-extrabold tracking-tight text-white">Tambah Siswa</h3>
+                <p className="mt-1 text-xs leading-relaxed text-emerald-50/80">Pilih siswa untuk pendampingan ILS Anda.</p>
               </div>
             </div>
-            <button type="button" onClick={() => { setShowAdd(false); setSearch(''); }} className="ml-3 rounded-xl p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700" aria-label="Tutup"><X size={19}/></button>
+            <button type="button" onClick={() => { setShowAdd(false); setSearch(''); }} className="relative ml-3 rounded-xl border border-white/15 bg-white/10 p-2 text-white/80 transition hover:bg-white/20 hover:text-white" aria-label="Tutup"><X size={19}/></button>
           </div>
           <div className="border-b border-slate-100 px-5 py-4">
             <div className="relative">
