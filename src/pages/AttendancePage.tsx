@@ -151,7 +151,8 @@ export const AttendancePage: React.FC<{ onDirtyChange?: (dirty: boolean) => void
       records: recordsToSave,
       notes: notesToSave,
       recordedBy: currentUser?.uid || 'user',
-      recordedByName: currentUser?.displayName || 'Guru',
+      // Nama akun yang mengabsen: nama tampilan akun, lalu email jika nama kosong.
+      recordedByName: currentUser?.displayName || currentUser?.email || 'Akun tidak diketahui',
       updatedAt: new Date().toISOString(),
     };
 
@@ -544,7 +545,7 @@ export const AttendancePage: React.FC<{ onDirtyChange?: (dirty: boolean) => void
               <p className="mt-1 text-xs text-slate-500">Presensi yang sudah disimpan akan muncul di sini.</p>
             </div>
           ) : (
-            <div className="divide-y divide-slate-100">
+            <div className="space-y-3 p-3">
               {attendanceHistory.map((record) => {
                 const totals = Object.values(record.records || {}).reduce(
                   (result, status) => {
@@ -557,7 +558,7 @@ export const AttendancePage: React.FC<{ onDirtyChange?: (dirty: boolean) => void
                   day: 'numeric', month: 'long', year: 'numeric',
                 }).format(new Date(`${record.date}T00:00:00`));
                 return (
-                  <article key={record.id} className="relative space-y-3 px-4 py-4">
+                  <article key={record.id} className="relative space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
                         <h4 className="text-sm font-bold text-slate-900">Kelas {record.className}</h4>
@@ -582,7 +583,7 @@ export const AttendancePage: React.FC<{ onDirtyChange?: (dirty: boolean) => void
                       <span className="rounded-lg bg-amber-50 px-2.5 py-1.5 text-xs font-semibold text-amber-700">Izin {totals.Izin || 0}</span>
                       <span className="rounded-lg bg-rose-50 px-2.5 py-1.5 text-xs font-semibold text-rose-700">Alpa {totals.Alpa || 0}</span>
                     </div>
-                    <p className="text-[11px] text-slate-400">Dicatat oleh {record.recordedByName || 'Guru'} · Diperbarui {new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(record.updatedAt))}</p>
+                    <p className="text-[11px] text-slate-400">Diabsen oleh {record.recordedByName || 'Akun tidak diketahui'} · Diperbarui {new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(record.updatedAt))}</p>
                   </article>
                 );
               })}
