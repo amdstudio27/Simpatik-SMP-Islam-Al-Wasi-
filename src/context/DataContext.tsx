@@ -8,7 +8,7 @@ import {
 import { db } from '../firebase/config';
 import { studentNisnHash } from '../lib/studentLookup';
 import { SCHOOL_CLASSES, getClassLevel } from '../lib/classes';
-import { supabase } from '../lib/supabase';
+import { loadSupabaseSimulationMode, saveSupabaseSimulationMode, setSimulationRoutingEnabled, supabase } from '../lib/supabase';
 import { deleteAttendanceBatch, saveAttendanceBatch } from '../lib/attendanceSave';
 import { loadSupabaseStudents, saveSupabaseStudent, deleteSupabaseStudent, loadSupabaseTeachers, saveSupabaseTeacher, deleteSupabaseTeacher, loadSupabaseMasterLists, addSupabaseMasterItem, deleteSupabaseMasterItem, loadSupabaseSchoolSetting, saveSupabaseSchoolSettingModel, loadSupabaseAttendances, loadSupabaseJournals, saveSupabaseJournal, deleteSupabaseJournal, loadSupabaseStudentJournalNotes, saveSupabaseBehavior, deleteSupabaseBehavior, loadSupabaseBehaviors, saveSupabaseCounseling, deleteSupabaseCounseling, loadSupabaseCounselings, saveSupabaseAssessment, deleteSupabaseAssessment, loadSupabaseAssessments } from '../lib/supabaseDataRepository';
 import { SCHOOL_SUBJECTS } from '../data/subjects';
@@ -52,6 +52,10 @@ interface DataContextType {
   assessments: Assessment[];
   settings: SchoolSetting;
   isSyncing: boolean;
+  simulationMode: boolean;
+  simulationReady: boolean;
+  simulationError: string | null;
+  setSimulationMode: (enabled: boolean) => Promise<void>;
   saveAttendance: (record: AttendanceRecord, onProgress?: (progress: number) => void) => Promise<void>;
   deleteAttendance: (record: AttendanceRecord) => Promise<void>;
   addJournal: (journal: Omit<Journal, 'id' | 'createdAt'>) => Promise<void>;
@@ -187,6 +191,9 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     loadLocal('settings', initialSchoolSetting)
   );
   const [isSyncing, setIsSyncing] = useState(false);
+  const [simulationMode, setSimulationMode] = useState(false);
+  const [simulationReadyForUid, setSimulationReadyForUid] = useState<string | null>(null);
+  const [simulationError, setSimulationError] = useState<string | null>(null);
 
   // Pengaturan sekolah dibaca dan disimpan melalui Supabase.
   useEffect(() => {
@@ -250,16 +257,43 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   useEffect(() => {
     if (!currentUser) {
+      setSimulationRoutingEnabled(false);
+      setSimulationMode(false);
+      setSimulationReadyForUid(null);
+      setSimulationError(null);
       setIsSyncing(false);
       return;
     }
+
     let active = true;
+    setSimulationReadyForUid(null);
+    setSimulationError(null);
+    setSimulationRoutingEnabled(false);
     setIsSyncing(true);
-    void refreshOperationalData().catch((error) => {
-      if (active) console.error('Gagal memuat data operasional dari Supabase:', error);
-    }).finally(() => {
-      if (active) setIsSyncing(false);
-    });
+
+    void (async () => {
+      try {
+        const enabled = await loadSupabaseSimulationMode(currentUser.uid);
+        if (!active) return;
+        setSimulationRoutingEnabled(enabled);
+        setSimulationMode(enabled);
+        await refreshOperationalData();
+        if (active) setSimulationReadyForUid(currentUser.uid);
+      } catch (error) {
+        if (!active) return;
+        setSimulationRoutingEnabled(false);
+        setSimulationMode(false);
+        setSimulationError(
+          error instanceof Error
+            ? `Mode Simulasi gagal dimuat: ${error.message}`
+            : 'Mode Simulasi gagal dimuat. Akses data dihentikan untuk mencegah salah penyimpanan.',
+        );
+        setSimulationReadyForUid(currentUser.uid);
+      } finally {
+        if (active) setIsSyncing(false);
+      }
+    })();
+
     return () => { active = false; };
   }, [currentUser?.uid]);
 
@@ -525,6 +559,15 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     await syncExamDirectorySafely(null, id, current?.nisn);
   };
 
+  const changeSimulationMode = async (enabled: boolean) => {
+    if (!currentUser?.uid) throw new Error('Akun belum aktif.');
+    await saveSupabaseSimulationMode(currentUser.uid, enabled);
+    setSimulationRoutingEnabled(enabled);
+    setSimulationMode(enabled);
+    await refreshOperationalData();
+    window.location.reload();
+  };
+
   // Settings: persist first, then update the UI from the confirmed Supabase write.
   const updateSettings = async (partial: Partial<SchoolSetting>) => {
     await saveSupabaseSchoolSettingModel(partial);
@@ -566,6 +609,10 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
         assessments,
         settings,
         isSyncing,
+        simulationMode,
+        simulationReady: !currentUser || simulationReadyForUid === currentUser.uid,
+        simulationError,
+        setSimulationMode: changeSimulationMode,
         saveAttendance,
         deleteAttendance,
         addJournal,

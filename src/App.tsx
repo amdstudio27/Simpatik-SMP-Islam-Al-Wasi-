@@ -4,7 +4,7 @@ import {
   ClipboardCheck, FileText, X
 } from 'lucide-react';
 import { AuthProvider, useAuth } from './context/AuthContext';
-import { DataProvider } from './context/DataContext';
+import { DataProvider, useData } from './context/DataContext';
 import { HomeTopBar } from './components/layout/HomeTopBar';
 import { PageBanner } from './components/layout/PageBanner';
 import { NavTab, DesktopSidebar, MobileSidebar } from './components/layout/Sidebar';
@@ -39,6 +39,7 @@ import { WebsiteManagementPage } from './pages/WebsiteManagementPage';
 import { QAPage } from './pages/QAPage';
 import { IlsAdminPage } from './pages/IlsAdminPage';
 import { PengaduanPage } from './pages/PengaduanPage';
+import { SimulationModePage } from './pages/SimulationModePage';
 
 function ComingSoonPage({ title, description }: { title: string; description: string }) {
   return (
@@ -75,6 +76,7 @@ function ThemeSettingsPage() {
 
 function AppContent() {
   const { currentUser, loading, updateTeacherIdentity } = useAuth();
+  const { simulationReady, simulationError } = useData();
   const [identityForm, setIdentityForm] = useState({ fullName: currentUser?.fullName || currentUser?.displayName || '', nickname: currentUser?.nickname || '', position: currentUser?.position || '' });
   const [identitySaving, setIdentitySaving] = useState(false);
   const [identityError, setIdentityError] = useState('');
@@ -105,7 +107,7 @@ function AppContent() {
     { tab: 'schedule', label: 'Jadwal', icon: CalendarDays },
   ];
 
-  if (loading || !splashElapsed) {
+  if (loading || !splashElapsed || (currentUser && !simulationReady) || simulationError) {
     return (
       <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-gradient-to-br from-[#F4FBF6] via-white to-[#E7F7EE] px-6">
         <div aria-hidden="true" className="pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full bg-emerald-100/70 blur-3xl" />
@@ -120,7 +122,7 @@ function AppContent() {
           <div className="mt-8 h-1.5 w-36 overflow-hidden rounded-full bg-emerald-100">
             <div className="h-full w-1/2 animate-pulse rounded-full bg-gradient-to-r from-[#087F49] to-[#35B98A]" />
           </div>
-          <p className="mt-3 text-xs font-semibold text-[#087F49]">Menyiapkan ruang kerja Anda…</p>
+          <p className="mt-3 text-xs font-semibold text-[#087F49]">{simulationError || 'Menyiapkan ruang kerja Anda…'}</p>
         </section>
       </main>
     );
@@ -172,6 +174,7 @@ function AppContent() {
       case 'catatan': return <CatatanBersamaPage />;
       case 'qa': return <QAPage />;
       case 'theme': return <ThemeSettingsPage />;
+      case 'simulation': return <SimulationModePage />;
       case 'account': return <AccountPage />;
       case 'exams': return <ExamHubPage section={examSection} onSectionChange={handleExamSectionChange} />;
       case 'google-form-exams': return <GoogleFormExamPage />;

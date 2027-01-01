@@ -10,7 +10,7 @@ import {
 export type NavTab =
   | 'dashboard' | 'attendance' | 'journal'
   | 'assessment' | 'exams' | 'grades' | 'master' | 'reports'
-  | 'settings' | 'account' | 'classes' | 'subjects' | 'ils' | 'homeroom' | 'academic' | 'schedule' | 'more' | 'announcements' | 'administrasi' | 'google-form-exams' | 'spmb' | 'school-profile' | 'school-programs' | 'education-calendar' | 'complaints' | 'catatan' | 'qa' | 'theme' | 'website';
+  | 'settings' | 'account' | 'classes' | 'subjects' | 'ils' | 'homeroom' | 'academic' | 'schedule' | 'more' | 'announcements' | 'administrasi' | 'google-form-exams' | 'spmb' | 'school-profile' | 'school-programs' | 'education-calendar' | 'complaints' | 'catatan' | 'qa' | 'theme' | 'simulation' | 'website';
 
 interface SidebarProps {
   activeTab: NavTab;
@@ -40,6 +40,7 @@ const settingsItems: { tab: NavTab; label: string; icon: React.ElementType }[] =
   { tab: 'account', label: 'Akun', icon: UserRound },
   { tab: 'school-profile', label: 'Profil', icon: GraduationCap },
   { tab: 'theme', label: 'Tema', icon: SunMoon },
+  { tab: 'simulation', label: 'Mode Simulasi', icon: Database },
 ];
 const isIn = (tab: NavTab, items: { tab: NavTab }[]) => items.some(item => item.tab === tab);
 const isAcademicTab = (tab: NavTab) => isIn(tab, academicItems);

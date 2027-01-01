@@ -3,7 +3,7 @@ import { createClient } from '@supabase/supabase-js';
 const SUPABASE_URL = 'https://kionzmyjgcjxbzuxacfp.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_PwXclKB1-hZ6i03NEjBRmQ_JhCPSEbt';
 
-export const supabase = createClient(
+const rawSupabase = createClient(
   SUPABASE_URL,
   SUPABASE_PUBLISHABLE_KEY,
   {
@@ -14,6 +14,71 @@ export const supabase = createClient(
     },
   },
 );
+
+const SIMULATION_TABLES: Record<string, string> = {
+  absensi: 'simulasi_absensi',
+  catatan_jurnal_siswa: 'simulasi_catatan_jurnal_siswa',
+  jurnal_guru: 'simulasi_jurnal_guru',
+  catatan_perilaku: 'simulasi_catatan_perilaku',
+  konseling: 'simulasi_konseling',
+  penilaian: 'simulasi_penilaian',
+  penilaian_siswa: 'simulasi_penilaian_siswa',
+  jadwal_pelajaran: 'simulasi_jadwal_pelajaran',
+  nilai: 'simulasi_nilai',
+  capaian_kompetensi: 'simulasi_capaian_kompetensi',
+  capaian_siswa: 'simulasi_capaian_siswa',
+  catatan_wali_kelas: 'simulasi_catatan_wali_kelas',
+  simpatik_capaian_mapel: 'simulasi_simpatik_capaian_mapel',
+  simpatik_nilai_rapor: 'simulasi_simpatik_nilai_rapor',
+  simpatik_catatan_siswa: 'simulasi_simpatik_catatan_siswa',
+  prestasi_siswa: 'simulasi_prestasi_siswa',
+  penilaian_ekstrakurikuler: 'simulasi_penilaian_ekstrakurikuler',
+  setoran_guru_wali: 'simulasi_setoran_guru_wali',
+  evaluasi: 'simulasi_evaluasi',
+  evaluasi_pertanyaan: 'simulasi_evaluasi_pertanyaan',
+  evaluasi_jawaban: 'simulasi_evaluasi_jawaban',
+  catatan_bersama: 'simulasi_catatan_bersama',
+};
+
+let simulationRoutingEnabled = false;
+
+/** Route transactional table access to the shared sandbox without changing master-data reads. */
+export function setSimulationRoutingEnabled(enabled: boolean): void {
+  simulationRoutingEnabled = enabled;
+}
+
+export const supabase = new Proxy(rawSupabase, {
+  get(target, property) {
+    if (property === 'from') {
+      return (relation: string) => target.from(
+        simulationRoutingEnabled ? SIMULATION_TABLES[relation] || relation : relation,
+      );
+    }
+    const value = Reflect.get(target, property, target);
+    return typeof value === 'function' ? value.bind(target) : value;
+  },
+}) as typeof rawSupabase;
+
+export async function loadSupabaseSimulationMode(userId: string): Promise<boolean> {
+  const { data, error } = await rawSupabase
+    .from('simulasi_mode_pengguna')
+    .select('aktif')
+    .eq('user_id', userId)
+    .maybeSingle();
+  if (error) throw error;
+  return data?.aktif === true;
+}
+
+export async function saveSupabaseSimulationMode(userId: string, enabled: boolean): Promise<void> {
+  const { error } = await rawSupabase
+    .from('simulasi_mode_pengguna')
+    .upsert(
+      { user_id: userId, aktif: enabled, updated_at: new Date().toISOString() },
+      { onConflict: 'user_id' },
+    );
+  if (error) throw error;
+}
+
 
 // Student-facing public reads must not inherit a staff login session.
 export const publicSupabase = createClient(
