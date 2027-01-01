@@ -15,6 +15,9 @@ const rawSupabase = createClient(
   },
 );
 
+/** Canonical client: same authenticated session and RLS, without simulation table routing. */
+export const canonicalSupabase = rawSupabase;
+
 const SIMULATION_TABLES: Record<string, string> = {
   absensi: 'simulasi_absensi',
   catatan_jurnal_siswa: 'simulasi_catatan_jurnal_siswa',
