@@ -1,6 +1,6 @@
 import React from 'react';
 import {
-  ArrowLeft, CheckCircle2, ChevronRight, GraduationCap, LockKeyhole, Plus, Users, X, Trash2, UserRoundMinus,
+  ArrowLeft, CheckCircle2, ChevronRight, GraduationCap, LockKeyhole, Plus, Users, X, UserRoundMinus,
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
