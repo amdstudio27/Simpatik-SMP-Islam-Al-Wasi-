@@ -3,16 +3,17 @@ import { Download } from 'lucide-react';
 import { useData } from '../../context/DataContext';
 import { getClassLevel } from '../../lib/classes';
 import {
-  ATTENDANCE_FIRST_PAGE_ROWS, ATTENDANCE_NEXT_PAGE_ROWS, KOP_ALAMAT, KOP_WILAYAH,
+  ATTENDANCE_FIRST_PAGE_ROWS, ATTENDANCE_NEXT_PAGE_ROWS,
   buildAttendancePdf, downloadPdf, loadLogoPng,
 } from '../../lib/pdfSheets';
+import { KOP, judulDaftarHadir, pasangKop } from '../../lib/attendanceKop';
 
 /**
- * Absen Harian Siswa per kelas (kertas Legal landscape, 14 x 8,5 inci).
+ * Daftar Hadir per kelas (kertas Legal landscape, 14 x 8,5 inci).
  * Daftar siswa, wali kelas, kepala sekolah, semester dan tahun ajaran diambil dari data Supabase
  * melalui DataContext, sehingga otomatis mengikuti perubahan data (mis. wali kelas diganti di Data Guru).
  * Pratinjau di layar memakai HTML; hasil akhirnya adalah berkas PDF landscape yang dibuat langsung
- * di aplikasi (lib/pdfSheets), sehingga orientasi kertas dan logo selalu benar di HP maupun komputer.
+ * di aplikasi (lib/pdfSheets + lib/attendanceKop).
  */
 
 // Wajib memakai BASE_URL: di GitHub Pages aplikasi berjalan di sub-alamat, bukan di akar domain.
@@ -36,6 +37,7 @@ const PREVIEW_CSS = `
 }
 .absen-sheet-head { position: relative; height: 178.6pt; }
 .absen-sheet-head .abs { position: absolute; }
+.absen-sheet-mark { position: absolute; left: 354pt; top: 156pt; width: 300pt; height: 300pt; object-fit: contain; opacity: .09; pointer-events: none; }
 .absen-sheet-table-wrap { margin-left: 122pt; width: 836pt; }
 .absen-sheet-table { table-layout: fixed; width: 836pt; border-collapse: collapse; }
 .absen-sheet-table th, .absen-sheet-table td {
@@ -111,6 +113,7 @@ export const AttendanceSheetPrint: React.FC<{ selectedClass: string }> = ({ sele
 
   const schoolName = (settings.schoolName || DEFAULT_SCHOOL_NAME).toLocaleUpperCase('id-ID');
   const year = new Date().getFullYear();
+  const judul = judulDaftarHadir(String(level || ''), subject);
 
   const handleDownload = async () => {
     setBusy(true);
@@ -128,11 +131,11 @@ export const AttendanceSheetPrint: React.FC<{ selectedClass: string }> = ({ sele
         principalName: String(settings.principal ?? ''),
         subjectTeacherName: subjectTeacher?.name ?? '',
         year,
-        logo,
+        logo: null,
       });
-      downloadPdf(bytes, `Absen_Kelas_${level || 'X'}.pdf`);
+      downloadPdf(await pasangKop(bytes, judul, logo), `${judul.replace(/[\\/:*?"<>|]/g, '-')}.pdf`);
     } catch (err) {
-      console.error('Gagal membuat PDF absen:', err);
+      console.error('Gagal membuat PDF daftar hadir:', err);
       setError('PDF gagal dibuat. Muat ulang halaman lalu coba lagi.');
     } finally {
       setBusy(false);
@@ -170,7 +173,7 @@ export const AttendanceSheetPrint: React.FC<{ selectedClass: string }> = ({ sele
           disabled={busy}
           className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#076B3A] px-4 py-2 text-xs font-bold text-white shadow-xs transition-colors hover:bg-[#065A31] disabled:opacity-50"
         >
-          <Download size={15} /> {busy ? 'Membuat PDF…' : `Unduh PDF Absen Kelas ${level}`}
+          <Download size={15} /> {busy ? 'Membuat PDF…' : `Unduh ${judul}`}
         </button>
       </div>
       {error && <p role="alert" className="rounded-xl bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700">{error}</p>}
@@ -182,16 +185,19 @@ export const AttendanceSheetPrint: React.FC<{ selectedClass: string }> = ({ sele
             const isLast = pageIndex === pages.length - 1;
             return (
               <section className="absen-sheet-page" key={pageIndex}>
+                <img className="absen-sheet-mark" src={LOGO_SRC} alt="" />
                 {isFirst ? (
                   <div className="absen-sheet-head">
-                    <img className="abs" src={LOGO_SRC} alt="" style={{ left: 243, top: 58, width: 43, height: 47, objectFit: 'contain' }} />
-                    <div className="abs" style={{ left: 0, width: '1008pt', top: 56, textAlign: 'center' }}>
-                      <div style={{ fontSize: '12pt', fontWeight: 'bold' }}>{schoolName}</div>
-                      <div style={{ fontSize: '13pt', fontWeight: 'bold', marginTop: 2 }}>{KOP_WILAYAH}</div>
-                      <div style={{ fontSize: '7pt', marginTop: 1 }}>{KOP_ALAMAT}</div>
+                    <img className="abs" src={LOGO_SRC} alt="" style={{ left: '132pt', top: '18pt', width: '60pt', height: '60pt', objectFit: 'contain' }} />
+                    <div className="abs" style={{ left: 0, width: '1008pt', top: '14pt', textAlign: 'center', fontFamily: 'Arial, Helvetica, sans-serif' }}>
+                      <div style={{ fontSize: '16pt', fontWeight: 'bold' }}>{KOP.yayasan}</div>
+                      <div style={{ fontSize: '18pt', fontWeight: 'bold', color: '#17853f' }}>{KOP.sekolah}</div>
+                      <div style={{ fontSize: '8.5pt' }}>{KOP.alamat}</div>
+                      <div style={{ fontSize: '8.5pt' }}>{KOP.kontak}</div>
                     </div>
-                    <div className="abs" style={{ left: 0, width: '1008pt', top: 122, textAlign: 'center', fontSize: '16pt', fontWeight: 'bold' }}>
-                      ABSEN HARIAN SISWA
+                    <div className="abs" style={{ left: '122pt', width: '836pt', top: '82pt', height: '4pt', borderTop: '2.2pt solid #000', borderBottom: '0.7pt solid #000' }} />
+                    <div className="abs" style={{ left: 0, width: '1008pt', top: '95pt', textAlign: 'center', fontSize: '15pt', fontWeight: 'bold' }}>
+                      {judul.toUpperCase()}
                     </div>
                     <div className="abs" style={{ left: '125pt', top: '140pt', fontSize: '8pt', fontWeight: 'bold', lineHeight: '11.5pt' }}>
                       <div>Mata Pelajaran{subject ? ` : ${subject}` : ''}</div>
