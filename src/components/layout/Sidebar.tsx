@@ -34,7 +34,6 @@ const academicItems: { tab: NavTab; label: string; icon: React.ElementType }[] =
   { tab: 'journal', label: 'Jurnal', icon: NotebookPen },
   { tab: 'exams', label: 'Ujian', icon: FileText },
   { tab: 'schedule', label: 'Jadwal', icon: CalendarDays },
-  { tab: 'reports', label: 'Laporan Akademik', icon: FileText },
 ];
 const settingsItems: { tab: NavTab; label: string; icon: React.ElementType }[] = [
   { tab: 'account', label: 'Akun', icon: UserRound },
