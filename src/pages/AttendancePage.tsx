@@ -10,7 +10,7 @@ import { useDialog } from '../components/common/DialogProvider';
 export const AttendancePage: React.FC<{ onDirtyChange?: (dirty: boolean) => void; recapRequest?: number }> = ({ onDirtyChange, recapRequest = 0 }) => {
   const { askConfirm } = useDialog();
   const { currentUser, canInputAttendance } = useAuth();
-  const { students, classes, subjects, attendances, saveAttendance, deleteAttendance, settings } = useData();
+  const { students, classes, subjects, attendances, attendanceSessions, saveAttendance, deleteAttendance, settings } = useData();
 
   const [selectedClass, setSelectedClass] = useState<string>('');
   // Tanggal lokal perangkat, bukan UTC (toISOString salah hari sebelum 08.00 WITA).
@@ -45,13 +45,13 @@ export const AttendancePage: React.FC<{ onDirtyChange?: (dirty: boolean) => void
   React.useEffect(() => { setShowTahfiz(false); }, [selectedClass]);
 
   const hasCompleteSelection = Boolean(selectedClass && selectedDate && selectedSubject);
+  // Presensi satu kelas pada satu tanggal dipakai bersama semua mapel, jadi mapel tidak ikut dicari.
   const existingRecord = hasCompleteSelection
     ? editingRecordId
       ? attendances.find((record) => record.id === editingRecordId)
       : attendances.find((record) =>
           getClassLevel(record.className) === getClassLevel(selectedClass) &&
           record.date === selectedDate &&
-          record.subject === selectedSubject &&
           record.academicYear === settings.activeAcademicYear &&
           record.semester === settings.activeSemester
         )
@@ -127,7 +127,7 @@ export const AttendancePage: React.FC<{ onDirtyChange?: (dirty: boolean) => void
 
   const handleSave = async () => {
     if (!hasCompleteSelection || !canInputAttendance || (editingRecordId ? !Object.keys(existingRecord?.records || {}).length : allClassStudents.length === 0)) return;
-    const recordId = existingRecord?.id || `att-${selectedDate}-${selectedClass.toLowerCase()}-${encodeURIComponent(selectedSubject)}`;
+    const recordId = existingRecord?.id || `att-${selectedDate}-${selectedClass.toLowerCase()}`;
     const recordsToSave = editingRecordId && existingRecord
       ? Object.fromEntries(Object.entries(currentStatuses).filter(([studentId]) => Object.prototype.hasOwnProperty.call(existingRecord.records, studentId)))
       : currentStatuses;
@@ -151,8 +151,8 @@ export const AttendancePage: React.FC<{ onDirtyChange?: (dirty: boolean) => void
       records: recordsToSave,
       notes: notesToSave,
       recordedBy: currentUser?.uid || 'user',
-      // Nama akun yang mengabsen: nama tampilan akun, lalu email jika nama kosong.
-      recordedByName: currentUser?.displayName || currentUser?.email || 'Akun tidak diketahui',
+      // Nama lengkap guru dari profil; bila belum diisi, nama akun atau email.
+      recordedByName: currentUser?.fullName || currentUser?.displayName || currentUser?.email || 'Akun tidak diketahui',
       updatedAt: new Date().toISOString(),
     };
 
@@ -204,7 +204,7 @@ export const AttendancePage: React.FC<{ onDirtyChange?: (dirty: boolean) => void
   };
 
   const handleDeleteHistory = async (record: AttendanceRecord) => {
-    const confirmed = await askConfirm(`Hapus presensi Kelas ${record.className}, ${record.subject || 'tanpa mapel'}, tanggal ${record.date}? Hanya presensi ini yang dihapus.`, { danger: true });
+    const confirmed = await askConfirm(`Hapus presensi Kelas ${record.className} tanggal ${record.date}? Semua mapel pada hari itu ikut terhapus.`, { danger: true });
     if (!confirmed) return;
     setHistoryError('');
     setOpenHistoryMenuId(null);
@@ -557,12 +557,19 @@ export const AttendancePage: React.FC<{ onDirtyChange?: (dirty: boolean) => void
                 const dateLabel = new Intl.DateTimeFormat('id-ID', {
                   day: 'numeric', month: 'long', year: 'numeric',
                 }).format(new Date(`${record.date}T00:00:00`));
+                // Jejak sesi pada kelas dan tanggal yang sama: mapel dan guru yang mengabsen, dari yang pertama.
+                const sessions = attendanceSessions
+                  .filter((session) =>
+                    session.date === record.date &&
+                    getClassLevel(session.className) === getClassLevel(record.className) &&
+                    session.academicYear === record.academicYear &&
+                    session.semester === record.semester
+                  );
                 return (
                   <article key={record.id} className="relative space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
                         <h4 className="text-sm font-bold text-slate-900">Kelas {record.className}</h4>
-                        <p className="mt-0.5 text-xs text-slate-600">{record.subject || 'Mata pelajaran tidak dicantumkan'}</p>
                         <p className="mt-0.5 text-[11px] text-slate-400">{dateLabel}</p>
                       </div>
                       <div className="relative shrink-0">
@@ -583,7 +590,17 @@ export const AttendancePage: React.FC<{ onDirtyChange?: (dirty: boolean) => void
                       <span className="rounded-lg bg-amber-50 px-2.5 py-1.5 text-xs font-semibold text-amber-700">Izin {totals.Izin || 0}</span>
                       <span className="rounded-lg bg-rose-50 px-2.5 py-1.5 text-xs font-semibold text-rose-700">Alpa {totals.Alpa || 0}</span>
                     </div>
-                    <p className="text-[11px] text-slate-400">Diabsen oleh {record.recordedByName || 'Akun tidak diketahui'} · Diperbarui {new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(record.updatedAt))}</p>
+                    <div className="space-y-1 border-t border-slate-100 pt-2">
+                      {sessions.length === 0 ? (
+                        <p className="text-[11px] text-slate-400">Belum ada jejak sesi untuk tanggal ini.</p>
+                      ) : sessions.map((session) => (
+                        <p key={session.id} className="text-[11px] text-slate-600">
+                          <span className="font-semibold text-slate-800">{session.subject || 'Mata pelajaran tidak dicantumkan'}</span>
+                          {' · '}{session.teacherName || 'Guru tidak diketahui'}
+                          {' · '}{new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit' }).format(new Date(session.savedAt))}
+                        </p>
+                      ))}
+                    </div>
                   </article>
                 );
               })}
