@@ -82,6 +82,12 @@ export const HomeAttendancePanel: React.FC<{ academicYear: string; semester: str
   const [error, setError] = useState('');
   const [showPresentation, setShowPresentation] = useState(false);
   const [selectedStatus, setSelectedStatus] = useState<AttendanceStatus | null>(null);
+  const [selectedClass, setSelectedClass] = useState<string | null>(null);
+  const [classPeriod, setClassPeriod] = useState<'hari' | 'pekan' | 'bulan' | 'semester' | 'tanggal'>('hari');
+  const [classDate, setClassDate] = useState(localDateString());
+  const [classRows, setClassRows] = useState<AbsensiRow[]>([]);
+  const [classLoading, setClassLoading] = useState(false);
+  const [classError, setClassError] = useState('');
 
   const semesterMonths = useMemo(() => {
     const startYear = Number(academicYear.slice(0, 4)) || new Date().getFullYear();
@@ -117,6 +123,36 @@ export const HomeAttendancePanel: React.FC<{ academicYear: string; semester: str
     return () => { active = false; };
   }, [queryKey]);
 
+  useEffect(() => {
+    if (!selectedClass) return;
+    let active = true;
+    setClassLoading(true);
+    setClassError('');
+    let filter: Filter;
+    if (classPeriod === 'semester') {
+      filter = { academicYear, semester };
+    } else {
+      let from = classDate;
+      let to = classDate;
+      if (classPeriod === 'pekan') {
+        from = weekStart(classDate);
+        const end = toDate(from);
+        end.setDate(end.getDate() + 6);
+        to = localDateString(end);
+      } else if (classPeriod === 'bulan') {
+        const datesInMonth = monthDates(classDate.slice(0, 7));
+        from = datesInMonth[0];
+        to = datesInMonth[datesInMonth.length - 1];
+      }
+      filter = { from, to };
+    }
+    loadRows(filter)
+      .then((rows) => { if (active) setClassRows(rows); })
+      .catch((reason: Error) => { if (active) setClassError(reason.message); })
+      .finally(() => { if (active) setClassLoading(false); });
+    return () => { active = false; };
+  }, [selectedClass, classPeriod, classDate, academicYear, semester, reload]);
+
   const loading = !error && data?.key !== queryKey;
   const pupils = (data?.pupils || []).filter((pupil) => level === 'Semua' || pupil.level === level);
   const ids = new Set(pupils.map((pupil) => pupil.id));
@@ -142,6 +178,17 @@ export const HomeAttendancePanel: React.FC<{ academicYear: string; semester: str
   const allDaily = Array.from(resolveDailyStatuses(allRows).values()).filter((row) => activePupilIds.has(row.studentId));
   const allStatusOfDay = new Map(allDaily.filter((row) => row.date === anchor).map((row) => [row.studentId, row.status]));
   const homeTotals = STATUSES.map((status) => [status, allDaily.filter((row) => row.status === status).length] as const);
+  const classPupils = allPupils.filter((pupil) => pupil.level === selectedClass);
+  const classPupilIds = new Set(classPupils.map((pupil) => pupil.id));
+  const classDaily = Array.from(resolveDailyStatuses(classRows).values()).filter((row) => classPupilIds.has(row.studentId));
+  const classCounts = STATUSES.map((status) => [status, classDaily.filter((row) => row.status === status).length] as const);
+  const classHadir = classDaily.filter((row) => row.status === 'Hadir').length;
+  const classPercent = percent(classHadir, classDaily.length);
+  const classStudentTotals = summarizeStudentDays(classDaily);
+  const classPeriodLabel = classPeriod === 'semester' ? `Semester ${semester} ${academicYear}`
+    : classPeriod === 'hari' || classPeriod === 'tanggal' ? longDate(classDate)
+    : classPeriod === 'bulan' ? monthLabel(classDate.slice(0, 7))
+    : `${longDate(weekStart(classDate))} s.d. ${longDate(localDateString(new Date(toDate(weekStart(classDate)).getTime() + 6 * 86400000)))}`;
   const selectedStatusPupils = selectedStatus
     ? allPupils.map((pupil) => ({ ...pupil, days: allDaily.filter((row) => row.studentId === pupil.id && row.status === selectedStatus).length }))
       .filter((pupil) => pupil.days > 0)
@@ -227,7 +274,7 @@ export const HomeAttendancePanel: React.FC<{ academicYear: string; semester: str
             </button>)}
           </div>
           <div className="space-y-2">
-            {classSummaries.map((summary) => <article key={summary.level} className="rounded-2xl border border-[#DCEDE2] bg-[#FBFEFC] px-4 py-3">
+            {classSummaries.map((summary) => <button key={summary.level} type="button" aria-label={`Buka laporan kehadiran Kelas ${summary.level}`} onClick={() => { setSelectedClass(summary.level); setClassPeriod('hari'); setClassDate(localDateString()); }} className="w-full rounded-2xl border border-[#DCEDE2] bg-[#FBFEFC] px-4 py-3 text-left transition hover:border-[#9BCDB0] hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B8F4D]">
               <div className="flex items-center justify-between gap-3">
                 <h3 className="text-sm font-extrabold text-[#075B3A]">Kelas {summary.level}</h3>
                 <span className="text-[11px] font-semibold text-slate-400">{summary.total} siswa</span>
@@ -236,7 +283,8 @@ export const HomeAttendancePanel: React.FC<{ academicYear: string; semester: str
                 {summary.counts.map(([status, count]) => <span key={status} className="text-xs font-semibold" style={{ color: COLORS[status] }}>{status}: {count}</span>)}
               </div>
               <p className="mt-1 text-[10px] text-slate-400">{period === 'hari' ? 'Sudah diabsen: ' + summary.recorded + ' dari ' + summary.total + ' siswa' : summary.recorded + ' catatan status pada periode ini'}</p>
-            </article>)}
+              <p className="mt-2 text-[11px] font-bold text-[#076B3A]">Lihat persentase kehadiran →</p>
+            </button>)}
           </div>
 
           <div className="grid grid-cols-2 gap-2 border-t border-slate-100 pt-4">
@@ -245,6 +293,53 @@ export const HomeAttendancePanel: React.FC<{ academicYear: string; semester: str
           </div>
         </>}
       </div>
+      {selectedClass && <div className="fixed inset-0 z-[260] flex items-center justify-center overflow-y-auto bg-slate-950/60 p-4" role="dialog" aria-modal="true" aria-label={`Laporan kehadiran Kelas ${selectedClass}`}>
+        <div className="my-auto w-full max-w-2xl rounded-3xl bg-white p-5 shadow-2xl sm:p-6">
+          <div className="flex items-start justify-between gap-3">
+            <div><p className="text-xs font-bold uppercase tracking-widest text-[#0B8F4D]">Laporan Kehadiran Siswa</p><h2 className="mt-1 text-xl font-black text-slate-900">Kelas {selectedClass}</h2><p className="mt-1 text-sm text-slate-500">{classPeriodLabel}</p></div>
+            <button type="button" onClick={() => setSelectedClass(null)} aria-label="Tutup laporan kelas" className="rounded-full bg-slate-100 p-2 text-slate-700"><X size={20} /></button>
+          </div>
+          <div className="mt-5 grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
+            <label className="block text-xs font-bold text-slate-600">Periode
+              <select aria-label="Periode laporan kelas" value={classPeriod} onChange={(event) => setClassPeriod(event.target.value as typeof classPeriod)} className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm font-semibold text-slate-800">
+                <option value="hari">Hari ini</option><option value="pekan">Pekan ini</option><option value="bulan">Bulan ini</option><option value="semester">Semester ini</option><option value="tanggal">Pilih tanggal</option>
+              </select>
+            </label>
+            {classPeriod === 'tanggal' && <label className="block text-xs font-bold text-slate-600">Tanggal
+              <input type="date" aria-label="Pilih tanggal laporan" value={classDate} onChange={(event) => setClassDate(event.target.value || localDateString())} className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-3 text-sm font-semibold text-slate-800" />
+            </label>}
+          </div>
+          {classError ? <p className="mt-4 rounded-xl bg-rose-50 p-4 text-sm text-rose-700">Gagal memuat laporan: {classError}</p>
+          : classLoading ? <p className="mt-6 p-6 text-center text-sm text-slate-500">Memuat laporan kelas...</p>
+          : <>
+            <div className="mt-5 rounded-2xl border border-[#DCEDE2] bg-[#F4FBF6] p-5 text-center">
+              <p className="text-xs font-bold uppercase tracking-widest text-[#47765A]">Persentase Kehadiran</p>
+              <p className="mt-2 text-5xl font-black text-[#087B43]">{classDaily.length ? `${classPercent}%` : '—'}</p>
+              <p className="mt-2 text-xs text-slate-500">{classHadir} status Hadir dari {classDaily.length} catatan kehadiran siswa</p>
+            </div>
+            <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {classCounts.map(([status, count]) => <div key={status} className="rounded-xl border border-slate-100 bg-white p-3 text-center"><p className="text-xs font-bold text-slate-500">{status}</p><p className="mt-1 text-2xl font-black" style={{ color: COLORS[status] }}>{count}</p></div>)}
+            </div>
+            <p className="mt-3 text-xs text-slate-500">Persentase dihitung dari status Hadir ÷ seluruh catatan status (Hadir, Izin, Sakit, dan Alpa) pada periode terpilih. Setiap siswa dihitung satu kali per hari.</p>
+            {classDaily.length === 0 && <p className="mt-4 rounded-xl bg-slate-50 p-4 text-center text-sm text-slate-500">Belum ada catatan presensi untuk periode ini.</p>}
+            <div className="mt-5 flex justify-end gap-2 border-t border-slate-100 pt-4">
+              <button type="button" onClick={() => setSelectedClass(null)} className="rounded-xl border border-slate-200 px-4 py-3 text-sm font-bold text-slate-600">Tutup</button>
+              <button type="button" disabled={!classDaily.length} onClick={() => {
+                const page = window.open('', '_blank');
+                if (!page) { setClassError('Jendela cetak diblokir. Izinkan pop-up lalu coba lagi.'); return; }
+                const rows = classPupils.map((pupil, index) => {
+                  const totals = classStudentTotals.get(pupil.id);
+                  const total = totals?.days || 0;
+                  const rate = total ? percent(totals?.Hadir || 0, total) : null;
+                  return `<tr><td>${index + 1}</td><td>${escapeHtml(pupil.name)}</td><td>${escapeHtml(pupil.level)}</td><td>${totals?.Hadir || 0}</td><td>${totals?.Izin || 0}</td><td>${totals?.Sakit || 0}</td><td>${totals?.Alpa || 0}</td><td>${rate == null ? '-' : rate + '%'}</td></tr>`;
+                }).join('');
+                page.document.write(`<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Laporan Kehadiran Kelas ${selectedClass}</title><style>body{font:12px Arial,sans-serif;margin:24px;color:#000}h1,p{text-align:center;margin:5px}h1{font-size:17px}.summary{margin:18px auto;text-align:center;font-size:14px}table{width:100%;border-collapse:collapse;margin-top:14px}th,td{border:1px solid #444;padding:6px;text-align:left}th{text-align:center}</style></head><body><h1>SMP Islam Al-Wasi'</h1><p><b>Laporan Kehadiran Siswa — Kelas ${selectedClass}</b></p><p>${escapeHtml(classPeriodLabel)}</p><div class="summary"><b>Persentase Kehadiran: ${classPercent}%</b><br>Hadir: ${classHadir} dari ${classDaily.length} catatan status</div><table><thead><tr><th>No</th><th>Nama</th><th>Kelas</th><th>Hadir</th><th>Izin</th><th>Sakit</th><th>Alpa</th><th>% Hadir</th></tr></thead><tbody>${rows}</tbody></table><p style="text-align:right;margin-top:18px">Dicetak ${escapeHtml(longDate(localDateString()))}</p></body></html>`);
+                page.document.close(); page.focus(); window.setTimeout(() => page.print(), 300);
+              }} className="rounded-xl bg-[#076B3A] px-5 py-3 text-sm font-extrabold text-white disabled:opacity-50"><Printer size={16} className="mr-2 inline" />Cetak</button>
+            </div>
+          </>}
+        </div>
+      </div>}
       {selectedStatus && !loading && !error && <div className="fixed inset-0 z-[250] flex items-center justify-center overflow-y-auto bg-slate-950/60 p-4" role="dialog" aria-modal="true" aria-label={`Daftar siswa aktif berstatus ${selectedStatus}`}>
         <div className="w-full max-w-lg rounded-3xl bg-white p-5 shadow-2xl sm:p-6">
           <div className="flex items-start justify-between gap-3">
