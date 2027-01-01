@@ -34,6 +34,7 @@ const SIMULATION_TABLES: Record<string, string> = {
   prestasi_siswa: 'simulasi_prestasi_siswa',
   penilaian_ekstrakurikuler: 'simulasi_penilaian_ekstrakurikuler',
   setoran_guru_wali: 'simulasi_setoran_guru_wali',
+  setoran_guru_wali_level: 'simulasi_setoran_guru_wali_level',
   evaluasi: 'simulasi_evaluasi',
   evaluasi_pertanyaan: 'simulasi_evaluasi_pertanyaan',
   evaluasi_jawaban: 'simulasi_evaluasi_jawaban',
