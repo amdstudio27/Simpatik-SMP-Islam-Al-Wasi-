@@ -121,14 +121,14 @@ export const AttendanceRecap: React.FC<AttendanceRecapProps> = ({ classLabel, st
           <h3 className="text-sm font-bold text-slate-900">Kelas {classLabel} · Rekap {periodLabel}</h3>
           <p className="mt-1 text-[11px] text-slate-500">{settings.activeAcademicYear} · Semester {settings.activeSemester}</p>
         </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
+        <div className="w-full overflow-hidden">
+          <table className="w-full table-fixed text-left text-[11px]">
             <thead className="border-b border-slate-200 bg-slate-50 font-semibold text-slate-600">
               <tr>
-                <th className="px-3 py-2.5 text-center">No</th>
-                <th className="px-3 py-2.5">Nama Siswa</th>
-                {STATUS_HEADERS.map((status) => <th key={status} className="px-3 py-2.5 text-center">{status}</th>)}
-                <th className="px-3 py-2.5 text-center">Kehadiran (%)</th>
+                <th className="w-8 px-1 py-2 text-center">No</th>
+                <th className="px-2 py-2">Nama Siswa</th>
+                {STATUS_HEADERS.map((status) => <th key={status} className="w-11 px-1 py-2 text-center">{status}</th>)}
+                <th className="w-14 px-1 py-2 text-center">%</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -138,10 +138,10 @@ export const AttendanceRecap: React.FC<AttendanceRecapProps> = ({ classLabel, st
                 const attendanceRate = totalRecords ? (totals.Hadir / totalRecords) * 100 : 0;
                 return (
                   <tr key={student.id}>
-                    <td className="px-3 py-2 text-center text-slate-400">{index + 1}</td>
-                    <td className="px-3 py-2 font-medium text-slate-800">{student.name}</td>
-                    {STATUS_HEADERS.map((status) => <td key={status} className="px-3 py-2 text-center">{totals[status]}</td>)}
-                    <td className="px-3 py-2 text-center font-semibold">{attendanceRate.toFixed(1).replace('.', ',')}%</td>
+                    <td className="px-1 py-2 text-center text-slate-400">{index + 1}</td>
+                    <td className="break-words px-2 py-2 font-medium leading-4 text-slate-800">{student.name}</td>
+                    {STATUS_HEADERS.map((status) => <td key={status} className="px-1 py-2 text-center">{totals[status]}</td>)}
+                    <td className="px-1 py-2 text-center font-semibold">{attendanceRate.toFixed(0)}</td>
                   </tr>
                 );
               })}
