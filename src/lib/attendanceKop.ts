@@ -1,4 +1,5 @@
-// Kop surat dan tanda air untuk Daftar Hadir (landscape), mengikuti acuan Rekap Nilai.
+// Daftar Hadir (landscape) memakai desain public/Kop sekolah 1.svg sebagai latar.
+// KOP tetap diekspor karena dipakai pratinjau dan Rekap Presensi.
 export const KOP = {
   yayasan: "YAYASAN AL-WASI'",
   sekolah: "SMP ISLAM AL-WASI'",
@@ -6,48 +7,71 @@ export const KOP = {
   kontak: '0852 4154 5110   email : pusat-data@smpialwasi-maros.sch.id   web : portal.smpialwasi-maros.sch.id',
 };
 
+const KOP_SVG = `${import.meta.env.BASE_URL}Kop%20sekolah%201.svg`;
+
 export function judulDaftarHadir(level: string, subject: string) {
   const angka = ({ VII: '7', VIII: '8', IX: '9' } as Record<string, string>)[level] || level;
   return `Daftar Hadir Kelas ${angka}${subject ? ` - ${subject}` : ''}`;
 }
 
-// Margin atas kop sekitar 3 cm (85 pt). Posisi tabel diatur di pdfSheets.
-export async function pasangKop(bytes: Uint8Array, judul: string, logo: Uint8Array | null): Promise<Uint8Array> {
-  const lib = await import('pdf-lib');
-  const doc = await lib.PDFDocument.load(bytes);
-  doc.setTitle(judul);
-  const regular = await doc.embedFont(lib.StandardFonts.Helvetica);
-  const bold = await doc.embedFont(lib.StandardFonts.HelveticaBold);
-  const image = logo ? await doc.embedPng(logo) : null;
-  const black = lib.rgb(0, 0, 0);
+// SVG diubah menjadi gambar di browser, karena PDF tidak dapat memuat SVG secara langsung.
+async function muatKop(): Promise<{ bytes: Uint8Array; ratio: number }> {
+  const response = await fetch(KOP_SVG);
+  if (!response.ok) throw new Error('File Kop sekolah 1.svg tidak dapat dimuat.');
+  const url = URL.createObjectURL(new Blob([await response.text()], { type: 'image/svg+xml' }));
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    const ratio = img.naturalHeight / img.naturalWidth;
+    const canvas = document.createElement('canvas');
+    canvas.width = 3000;
+    canvas.height = Math.round(3000 * ratio);
+    const context = canvas.getContext('2d');
+    if (!context || !canvas.height) throw new Error('Ukuran kop tidak terbaca.');
+    context.fillStyle = '#ffffff';
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(img, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.92));
+    if (!blob) throw new Error('Kop gagal diproses.');
+    return { bytes: new Uint8Array(await blob.arrayBuffer()), ratio };
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
 
-  doc.getPages().forEach((page, index) => {
-    const W = page.getWidth();
-    const H = page.getHeight();
-    const center = (text: string, y: number, size: number, font = regular, color = black) =>
-      page.drawText(text, { x: (W - font.widthOfTextAtSize(text, size)) / 2, y: H - y, size, font, color });
-    const gambar = (x: number, y: number, box: number, opacity = 1) => {
-      if (!image) return;
-      const scale = box / Math.max(image.width, image.height);
-      const w = image.width * scale;
-      const h = image.height * scale;
-      // Gambar dipusatkan di dalam kotak, juga bila logo tidak persegi.
-      page.drawImage(image, { x: x + (box - w) / 2, y: y + (box - h) / 2, width: w, height: h, opacity });
-    };
+export async function pasangKop(bytes: Uint8Array, judul: string, _logo: Uint8Array | null): Promise<Uint8Array> {
+  const lib = await import('pdf-lib');
+  const source = await lib.PDFDocument.load(bytes);
+  const doc = await lib.PDFDocument.create();
+  doc.setTitle(judul);
+  const bold = await doc.embedFont(lib.StandardFonts.HelveticaBold);
+  const kop = await muatKop();
+  const image = await doc.embedJpg(kop.bytes);
+  const isi = await doc.embedPdf(bytes, source.getPageIndices());
+
+  isi.forEach((halaman, index) => {
+    const W = halaman.width;
+    const H = halaman.height;
+    const page = doc.addPage([W, H]);
     if (index === 0) {
-      gambar(124, H - 148, 72);
-      center(KOP.yayasan, 98, 16, bold);
-      center(KOP.sekolah, 117, 18, bold, lib.rgb(0.09, 0.52, 0.25));
-      center(KOP.alamat, 131, 8.5);
-      center(KOP.kontak, 143, 8.5);
-      page.drawLine({ start: { x: 122, y: H - 151 }, end: { x: 958, y: H - 151 }, thickness: 2.2 });
-      page.drawLine({ start: { x: 122, y: H - 155 }, end: { x: 958, y: H - 155 }, thickness: 0.7 });
-      // Judul panjang dikecilkan agar tetap muat.
-      const teks = judul.toUpperCase().replace(/[^\x20-\x7E]/g, '');
-      center(teks, 177, Math.min(15, (700 / bold.widthOfTextAtSize(teks, 15)) * 15), bold);
+      // Latar digambar dulu, lalu isi daftar hadir ditulis di atasnya.
+      if (kop.ratio >= 0.45) {
+        // Desain satu halaman penuh.
+        const w = Math.min(W, H / kop.ratio);
+        page.drawImage(image, { x: (W - w) / 2, y: H - w * kop.ratio, width: w, height: w * kop.ratio });
+      } else {
+        // Desain berupa pita kop saja.
+        const w = Math.min(836, 80 / kop.ratio);
+        page.drawImage(image, { x: (W - w) / 2, y: H - 76 - w * kop.ratio, width: w, height: w * kop.ratio });
+      }
     }
-    // Tanda air besar dan transparan, tepat di tengah kertas.
-    gambar((W - 440) / 2, (H - 440) / 2, 440, 0.08);
+    page.drawPage(halaman);
+    if (index === 0) {
+      const teks = judul.toUpperCase().replace(/[^\x20-\x7E]/g, '');
+      const size = Math.min(15, (700 / bold.widthOfTextAtSize(teks, 15)) * 15);
+      page.drawText(teks, { x: (W - bold.widthOfTextAtSize(teks, size)) / 2, y: H - 177, size, font: bold });
+    }
   });
   return doc.save();
 }
