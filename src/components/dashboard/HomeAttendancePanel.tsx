@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import attendanceRecapKop from '../../../Alamat  Jl. Kuri Lompo, Desa Nisombalia, Kec. Marusu, Kabupaten Maros 0852 _20270101_221249_0000.svg';
-import { ChevronDown, Presentation, Printer, X } from 'lucide-react';
+import { CalendarDays, ChevronDown, Presentation, Printer, X } from 'lucide-react';
 import { supabase, SIMPATIK_TABLES } from '../../lib/supabase';
 import { getClassLevel } from '../../lib/classes';
 import {
@@ -248,6 +249,8 @@ export const HomeAttendancePanel: React.FC<{ academicYear: string; semester: str
   };
 
   const chip = (selected: boolean) => `rounded-lg px-3 py-1.5 text-xs font-bold ${selected ? 'bg-[#076B3A] text-white' : 'bg-slate-100 text-slate-600'}`;
+  const periodField = 'w-full min-h-[52px] appearance-none rounded-2xl border border-[#CFE6D8] bg-gradient-to-br from-white to-[#F1FAF4] py-3 pl-14 pr-11 text-sm font-extrabold text-[#075B3A] shadow-[0_6px_18px_rgba(7,107,58,0.10)] outline-none focus:border-[#0B8F4D] focus:ring-4 focus:ring-emerald-50';
+  const periodIcon = <span className="pointer-events-none absolute left-2.5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-xl bg-gradient-to-br from-[#12965A] to-[#05502C] text-white"><CalendarDays size={18} /></span>;
 
   return (
     <section className="overflow-hidden rounded-[24px] border border-[#D5EADB] bg-white shadow-sm">
@@ -294,7 +297,8 @@ export const HomeAttendancePanel: React.FC<{ academicYear: string; semester: str
           </div>
         </>}
       </div>
-      {selectedClass && <div className="fixed inset-x-0 top-14 bottom-[76px] z-[45] flex items-center justify-center overflow-hidden bg-slate-950/45 px-3 py-3 backdrop-blur-[2px] lg:top-[82px] md:bottom-0" role="dialog" aria-modal="true" aria-label={`Laporan kehadiran Kelas ${selectedClass}`}>
+      {/* Portal ke body: di dalam section Home (isolate) halaman ini tertutup top bar dan menu bawah. */}
+      {selectedClass && createPortal(<div className="fixed inset-0 z-[240] flex items-center justify-center overflow-hidden bg-white" role="dialog" aria-modal="true" aria-label={`Laporan kehadiran Kelas ${selectedClass}`}>
         <div className="flex max-h-full w-full max-w-4xl flex-col overflow-hidden rounded-[26px] border border-white/70 bg-white shadow-[0_24px_80px_rgba(2,44,28,0.24)]">
           <div className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-100 bg-gradient-to-r from-[#F4FBF6] to-white px-4 py-4 sm:px-6">
             <div className="min-w-0"><p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#087F49]">Laporan Kehadiran Siswa</p><h2 className="mt-1 text-xl font-black tracking-tight text-slate-900">Kelas {selectedClass}</h2><p className="mt-1 truncate text-xs font-medium text-slate-500">{classPeriodLabel}</p></div>
@@ -304,13 +308,17 @@ export const HomeAttendancePanel: React.FC<{ academicYear: string; semester: str
           <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
             <label className="block text-[11px] font-extrabold uppercase tracking-[0.12em] text-slate-500">Periode laporan
               <span className="relative mt-2 block">
-              <select aria-label="Periode laporan kelas" value={classPeriod} onChange={(event) => { const value = event.target.value as typeof classPeriod; setClassPeriod(value); if (value !== 'tanggal') setClassDate(localDateString()); }} className="w-full appearance-none rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3 pr-10 text-sm font-bold text-slate-800 outline-none transition focus:border-[#0B8F4D] focus:bg-white focus:ring-4 focus:ring-emerald-50">
+              {periodIcon}
+              <select aria-label="Periode laporan kelas" data-judul="Periode Laporan" value={classPeriod} onChange={(event) => { const value = event.target.value as typeof classPeriod; setClassPeriod(value); if (value !== 'tanggal') setClassDate(localDateString()); }} className={periodField}>
                 <option value="hari">Hari ini</option><option value="pekan">Pekan ini</option><option value="bulan">Bulan ini</option><option value="semester">Semester ini</option><option value="tanggal">Pilih tanggal</option>
-              </select><ChevronDown size={17} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400" />
+              </select><ChevronDown size={18} className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-[#087F49]" />
               </span>
             </label>
-            {classPeriod === 'tanggal' && <label className="block text-xs font-bold text-slate-600">Tanggal
-              <input type="date" aria-label="Pilih tanggal laporan" value={classDate} onChange={(event) => setClassDate(event.target.value || localDateString())} className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-3 text-sm font-semibold text-slate-800" />
+            {classPeriod === 'tanggal' && <label className="block text-[11px] font-extrabold uppercase tracking-[0.12em] text-slate-500">Tanggal
+              <span className="relative mt-2 block">
+                {periodIcon}
+                <input type="date" aria-label="Pilih tanggal laporan" value={classDate} onChange={(event) => setClassDate(event.target.value || localDateString())} className={periodField} />
+              </span>
             </label>}
           </div>
           {classError ? <p className="mt-4 rounded-xl bg-rose-50 p-4 text-sm text-rose-700">Gagal memuat laporan: {classError}</p>
@@ -339,9 +347,7 @@ export const HomeAttendancePanel: React.FC<{ academicYear: string; semester: str
                 </tbody>
               </table>
             </div>
-            <p className="mt-3 text-xs text-slate-500">Persentase per siswa dihitung dari jumlah Hadir ÷ seluruh catatan status siswa pada periode terpilih. Setiap siswa dihitung satu kali per hari.</p>
             {classPupils.length === 0 && <p className="mt-4 rounded-xl bg-slate-50 p-4 text-center text-sm text-slate-500">Belum ada siswa aktif di kelas ini.</p>}
-            {classPupils.length > 0 && classDaily.length === 0 && <p className="mt-2 text-xs text-slate-500">Belum ada catatan presensi pada periode ini; jumlah status ditampilkan 0 dan persentase '-'.</p>}
           </>}
             </div>
           <div className="flex shrink-0 justify-end gap-2 border-t border-slate-100 bg-white px-4 py-3 sm:px-6">
@@ -390,7 +396,7 @@ export const HomeAttendancePanel: React.FC<{ academicYear: string; semester: str
               }} className="rounded-xl bg-[#087F49] px-5 py-2.5 text-sm font-extrabold text-white shadow-sm transition hover:bg-[#06683B] disabled:cursor-not-allowed disabled:opacity-50"><Printer size={16} className="mr-2 inline" />Cetak</button>
             </div>
         </div>
-      </div>}
+      </div>, document.body)}
       {selectedStatus && !loading && !error && <div className="fixed inset-0 z-[250] flex items-center justify-center overflow-y-auto bg-slate-950/60 p-4" role="dialog" aria-modal="true" aria-label={`Daftar siswa aktif berstatus ${selectedStatus}`}>
         <div className="w-full max-w-lg rounded-3xl bg-white p-5 shadow-2xl sm:p-6">
           <div className="flex items-start justify-between gap-3">

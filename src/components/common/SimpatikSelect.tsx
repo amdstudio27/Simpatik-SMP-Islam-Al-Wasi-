@@ -10,7 +10,8 @@ export function SimpatikSelect() {
 
   useEffect(() => {
     const mark = () => document.querySelectorAll('select').forEach((el) => {
-      const match = !el.multiple && TARGET.test(el.options[0]?.textContent || '');
+      // data-judul: select lain yang juga memakai pop up premium.
+      const match = !el.multiple && (Boolean(el.dataset.judul) || TARGET.test(el.options[0]?.textContent || ''));
       if (match) el.dataset.sp = '1';
       else delete el.dataset.sp;
     });
@@ -44,7 +45,7 @@ export function SimpatikSelect() {
   if (!select) return null;
 
   const all = Array.from(select.options);
-  const title = (all[0]?.textContent || 'Pilih').replace(/^\W+|\W+$/g, '');
+  const title = select.dataset.judul || (all[0]?.textContent || 'Pilih').replace(/^\W+|\W+$/g, '');
   const isClass = /kelas/i.test(title);
   const list = all.filter((o) => !o.disabled && (o.textContent || '').toLowerCase().includes(query.toLowerCase()));
 
