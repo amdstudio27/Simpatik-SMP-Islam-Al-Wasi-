@@ -53,8 +53,8 @@ export function cetakDenganKop(page: Window, {
     .lembar{position:relative;width:210mm;height:296.8mm;overflow:hidden;break-after:page;page-break-after:always;background:#fff}
     .lembar:last-child{break-after:auto;page-break-after:auto}
     .lembar>img{position:absolute;top:0;left:0;width:210mm;height:297mm}
-    .isi{position:absolute;top:${bodyTopMm}mm;left:13mm;right:13mm;bottom:${bodyBottomMm}mm}
-    .halaman{position:absolute;left:13mm;right:13mm;bottom:9mm;margin:0;text-align:center;font-size:8pt;color:#334155}
+    .isi{position:absolute;top:${bodyTopMm}mm;left:13mm;right:12mm;bottom:${bodyBottomMm}mm}
+    .halaman{position:absolute;left:13mm;right:12mm;bottom:9mm;margin:0;text-align:center;font-size:8pt;color:#334155}
     h1{margin:0 0 2mm;text-align:center;font-size:13pt}
     .isi>p{margin:1.5mm 0;text-align:center}
     table{width:100%;margin-top:3mm;border-collapse:collapse;table-layout:fixed}
