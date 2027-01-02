@@ -1,7 +1,11 @@
+/* Detail kelas tampil seperti halaman lain: di bawah top bar, menu bawah tetap terlihat. */
 [role="dialog"][aria-label^="Laporan kehadiran Kelas"] {
   position: fixed;
-  inset: 0;
-  z-index: 240;
+  top: 56px;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 45; /* di bawah top bar (50) dan menu bawah (100) */
   padding: 0;
   background: #fff;
   backdrop-filter: none;
@@ -14,8 +18,15 @@
   border: 0;
   border-radius: 0;
   box-shadow: none;
-  padding-top: env(safe-area-inset-top, 0px);
-  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+/* HP: sisakan ruang untuk menu bawah yang melayang. */
+@media (max-width: 767px) {
+  [role="dialog"][aria-label^="Laporan kehadiran Kelas"] > div {
+    padding-bottom: calc(max(env(safe-area-inset-bottom, 0px), 8px) + 82px);
+  }
+}
+@media (min-width: 1024px) {
+  [role="dialog"][aria-label^="Laporan kehadiran Kelas"] { top: 82px; }
 }
 
 /* Blok <style> di halaman Home tidak boleh ikut tampil sebagai teks (lihat MobileSummary). */
