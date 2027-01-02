@@ -264,12 +264,13 @@ export const HomeAttendancePanel: React.FC<{ academicYear: string; semester: str
     const kelasJudul = `${kelas}${LEVEL_WORDS[kelas] ? ` (${LEVEL_WORDS[kelas]})` : ''}`;
     const hitung = (status: AttendanceStatus) => classCounts.find(([item]) => item === status)?.[1] ?? 0;
     const homeroom = teachers.find((t) => t.status === 'Aktif' && t.role === 'wali_kelas' && getClassLevel(t.assignedClass) === kelas);
-    const tahun = new Date().getFullYear();
+    // Tanggal cetak: hari ini, ditulis di atas tanda tangan Kepala Sekolah.
+    const tanggalCetak = toDate(localDateString()).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
     const rekapKalimat = `Rekap kehadiran siswa kelas ${escapeHtml(kelas)}, Hadir ${hitung('Hadir')}, Izin ${hitung('Izin')}, Sakit ${hitung('Sakit')} dan Alpa ${hitung('Alpa')}.`;
     const penutup = `<div style="margin-top:4mm;font-size:9pt">${rekapKalimat}</div>`
       + `<div style="display:flex;justify-content:space-between;margin-top:10mm;text-align:center;font-size:9pt;page-break-inside:avoid">`
       + `<div style="width:60mm"><div>Wali Kelas ${escapeHtml(kelas)}</div><div style="margin-top:16mm;font-weight:bold;text-decoration:underline">${escapeHtml(homeroom?.name ?? '')}</div></div>`
-      + `<div style="width:60mm"><div>Maros, ........................ ${tahun}</div><div>Mengetahui,</div><div>Kepala Sekolah</div><div style="margin-top:16mm;font-weight:bold;text-decoration:underline">${escapeHtml(settings.principal ?? '')}</div></div>`
+      + `<div style="width:60mm"><div>Maros, ${escapeHtml(tanggalCetak)}</div><div>Mengetahui,</div><div>Kepala Sekolah</div><div style="margin-top:16mm;font-weight:bold;text-decoration:underline">${escapeHtml(settings.principal ?? '')}</div></div>`
       + `</div>`;
     cetakDenganKop(page, {
       title: `Rekap Kehadiran Kelas ${kelas}`,
