@@ -11,6 +11,7 @@ import {
   studentStatusFromDb,
   summarizeStudentDays,
 } from '../../lib/attendanceSummary';
+import { useData } from '../../context/DataContext';
 import type { AttendanceStatus } from '../../types';
 
 /** Panel Home: hanya melihat dan mencetak presensi. Tidak ada jalur untuk mengisi. */
@@ -21,6 +22,8 @@ const STATUSES: AttendanceStatus[] = ['Hadir', 'Izin', 'Sakit', 'Alpa'];
 const COLORS: Record<AttendanceStatus, string> = { Hadir: '#0B8F4D', Izin: '#64748B', Sakit: '#3985D6', Alpa: '#E05252' };
 const LEVELS = ['VII', 'VIII', 'IX'];
 const PERIODS: [Period, string][] = [['hari', 'Harian'], ['pekan', 'Pekan'], ['bulan', 'Bulan'], ['pilih', 'Pilih bulan'], ['semester', 'Semester']];
+// Nama tingkat dalam huruf, dipakai pada judul cetak (contoh: "KELAS IX (SEMBILAN)").
+const LEVEL_WORDS: Record<string, string> = { VII: 'TUJUH', VIII: 'DELAPAN', IX: 'SEMBILAN' };
 
 const toDate = (value: string) => new Date(value + 'T00:00:00');
 const longDate = (value: string) => toDate(value).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
@@ -73,6 +76,7 @@ async function loadRows(filter: Filter): Promise<AbsensiRow[]> {
 }
 
 export const HomeAttendancePanel: React.FC<{ academicYear: string; semester: string }> = ({ academicYear, semester }) => {
+  const { teachers, settings } = useData();
   const [period, setPeriod] = useState<Period>('hari');
   const [anchor, setAnchor] = useState(localDateString());
   const [level, setLevel] = useState('Semua');
@@ -256,20 +260,36 @@ export const HomeAttendancePanel: React.FC<{ academicYear: string; semester: str
   const printClass = () => {
     const page = window.open('', '_blank');
     if (!page) { setClassError('Jendela cetak diblokir. Izinkan pop-up lalu coba lagi.'); return; }
-    const summary = classCounts.map(([status, count]) => `${status}: ${count}`).join(' &nbsp; | &nbsp; ');
+    const kelas = selectedClass || '';
+    const kelasJudul = `${kelas}${LEVEL_WORDS[kelas] ? ` (${LEVEL_WORDS[kelas]})` : ''}`;
+    const hitung = (status: AttendanceStatus) => classCounts.find(([item]) => item === status)?.[1] ?? 0;
+    const homeroom = teachers.find((t) => t.status === 'Aktif' && t.role === 'wali_kelas' && getClassLevel(t.assignedClass) === kelas);
+    const tahun = new Date().getFullYear();
+    const rekapKalimat = `Rekap kehadiran siswa kelas ${escapeHtml(kelas)}, Hadir ${hitung('Hadir')}, Izin ${hitung('Izin')}, Sakit ${hitung('Sakit')} dan Alpa ${hitung('Alpa')}.`;
+    const penutup = `<div style="margin-top:4mm;font-size:9pt">${rekapKalimat}</div>`
+      + `<div style="display:flex;justify-content:space-between;margin-top:10mm;text-align:center;font-size:9pt;page-break-inside:avoid">`
+      + `<div style="width:60mm"><div>Wali Kelas ${escapeHtml(kelas)}</div><div style="margin-top:16mm;font-weight:bold;text-decoration:underline">${escapeHtml(homeroom?.name ?? '')}</div></div>`
+      + `<div style="width:60mm"><div>Maros, ........................ ${tahun}</div><div>Mengetahui,</div><div>Kepala Sekolah</div><div style="margin-top:16mm;font-weight:bold;text-decoration:underline">${escapeHtml(settings.principal ?? '')}</div></div>`
+      + `</div>`;
     cetakDenganKop(page, {
-      title: `Rekap Kehadiran Kelas ${selectedClass}`,
-      heading: `<h1>REKAP KEHADIRAN SISWA — KELAS ${escapeHtml(selectedClass)}</h1><p>${escapeHtml(classPeriodLabel)}</p><p>${summary} &nbsp; | &nbsp; Persentase Hadir: ${classPercent}%</p>`,
-      head: ['Nama', 'Hadir', 'Sakit', 'Izin', 'Alpa', 'Persentase'],
-      widths: ['45%', '10%', '10%', '10%', '10%', '15%'],
-      leftColumn: 1,
-      rows: classPupils.map((pupil) => {
+      title: `Rekap Kehadiran Kelas ${kelas}`,
+      heading: `<h1>REKAP KEHADIRAN SISWA KELAS ${escapeHtml(kelasJudul)}</h1><p>Semester ${escapeHtml(semester)}, Tahun Ajaran ${escapeHtml(academicYear)}</p>`,
+      head: ['No', 'Nama', 'Hadir', 'Sakit', 'Izin', 'Alpa', 'Persentase'],
+      widths: ['7%', '41%', '10%', '10%', '10%', '10%', '12%'],
+      leftColumn: 2,
+      rows: classPupils.map((pupil, index) => {
         const totals = classStudentTotals.get(pupil.id);
         const total = totals?.days || 0;
         const rate = total ? percent(totals?.Hadir || 0, total) : null;
-        return `<tr><td>${escapeHtml(pupil.name)}</td><td>${totals?.Hadir || 0}</td><td>${totals?.Sakit || 0}</td><td>${totals?.Izin || 0}</td><td>${totals?.Alpa || 0}</td><td>${rate == null ? '-' : rate + '%'}</td></tr>`;
+        return `<tr><td>${index + 1}</td><td>${escapeHtml(pupil.name)}</td><td>${totals?.Hadir || 0}</td><td>${totals?.Sakit || 0}</td><td>${totals?.Izin || 0}</td><td>${totals?.Alpa || 0}</td><td>${rate == null ? '-' : rate + '%'}</td></tr>`;
       }),
-      footer: `Dicetak ${escapeHtml(longDate(localDateString()))}`,
+      footer: '',
+      bodyTopMm: 42,
+      bodyBottomMm: 40,
+      barisPertama: 24,
+      barisLanjut: 28,
+      halamanFooter: escapeHtml("Simpatik SMP Islam Al-Wasi'"),
+      penutup,
     });
   };
 
