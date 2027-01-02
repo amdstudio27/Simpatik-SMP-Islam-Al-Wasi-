@@ -286,9 +286,9 @@ export const HomeAttendancePanel: React.FC<{ academicYear: string; semester: str
       }),
       footer: '',
       bodyTopMm: 42,
-      bodyBottomMm: 40,
-      barisPertama: 29,
-      barisLanjut: 31,
+      bodyBottomMm: 34,
+      barisPertama: 32,
+      barisLanjut: 33,
       halamanFooter: escapeHtml("Simpatik SMP Islam Al-Wasi'"),
       penutup,
     });
