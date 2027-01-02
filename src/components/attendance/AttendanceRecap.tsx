@@ -27,6 +27,12 @@ const PERIOD_OPTIONS: { value: RecapPeriod; label: string }[] = [
 ];
 const STATUS_HEADERS: AttendanceStatus[] = ['Hadir', 'Sakit', 'Izin', 'Alpa'];
 
+// Nama tingkat dalam huruf, dipakai pada judul cetak (contoh: "KELAS IX (SEMBILAN)").
+const LEVEL_WORDS: Record<string, string> = {
+  VII: 'TUJUH', VIII: 'DELAPAN', IX: 'SEMBILAN',
+  '7': 'TUJUH', '8': 'DELAPAN', '9': 'SEMBILAN',
+};
+
 // Wajib memakai BASE_URL: di GitHub Pages aplikasi berjalan di sub-alamat, bukan di akar domain.
 const LOGO_SRC = `${import.meta.env.BASE_URL}logo-alwasi.png`;
 
@@ -85,8 +91,20 @@ export const AttendanceRecap: React.FC<AttendanceRecapProps> = ({ classLabel, st
   const dailyTotals = useMemo(() => summarizeStudentDays(selectedRows), [selectedRows]);
 
   const level = getClassLevel(classLabel);
+  const levelWord = LEVEL_WORDS[level.toUpperCase()] ?? '';
+  const classTitle = `${level}${levelWord ? ` (${levelWord})` : ''}`;
   const homeroom = teachers.find((t) => t.status === 'Aktif' && t.role === 'wali_kelas' && getClassLevel(t.assignedClass) === level);
   const printYear = new Date().getFullYear();
+
+  // Total seluruh siswa per status, untuk kalimat ringkasan di bawah tabel.
+  const grandTotals = sortedStudents.reduce(
+    (sum, student) => {
+      const totals = dailyTotals.get(student.id);
+      if (totals) STATUS_HEADERS.forEach((status) => { sum[status] += totals[status]; });
+      return sum;
+    },
+    { Hadir: 0, Sakit: 0, Izin: 0, Alpa: 0 } as Record<AttendanceStatus, number>
+  );
 
   const handlePrint = () => {
     if (!loading && !error) window.print();
@@ -96,12 +114,23 @@ export const AttendanceRecap: React.FC<AttendanceRecapProps> = ({ classLabel, st
     <section className="space-y-4">
       <style>{`
         @media print {
-          @page { size: A4 portrait; margin: 14mm 14mm 16mm 14mm; }
+          @page {
+            size: A4 portrait;
+            margin: 14mm 14mm 40mm 14mm;
+            @bottom-center {
+              content: "Halaman " counter(page) " - Simpatik SMP Islam Al-Wasi'";
+              font-family: Arial, Helvetica, sans-serif;
+              font-size: 9pt;
+              color: #334155;
+            }
+          }
           body * { visibility: hidden !important; }
           .attendance-recap-print, .attendance-recap-print * { visibility: visible !important; }
-          .attendance-recap-print { position: absolute !important; inset: 0 auto auto 0 !important; width: 100% !important; border: 0 !important; box-shadow: none !important; }
+          .attendance-recap-print { position: absolute !important; inset: 0 auto auto 0 !important; width: 100% !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; }
           .attendance-recap-controls { display: none !important; }
           .attendance-recap-print table { font-size: 10pt !important; }
+          .attendance-recap-print tr { page-break-inside: avoid; }
+          .attendance-recap-print thead { display: table-header-group; }
         }
       `}</style>
       <div className="attendance-recap-controls rounded-2xl border border-slate-200 bg-white p-4 shadow-xs space-y-4">
@@ -130,7 +159,7 @@ export const AttendanceRecap: React.FC<AttendanceRecapProps> = ({ classLabel, st
 
       <div className="attendance-recap-print overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 shadow-xs md:p-6">
         {/* Kop surat sama dengan kop daftar hadir, dengan orientasi potrait */}
-        <div className="border-b-0 pb-2">
+        <div className="pb-0">
           <div className="flex items-center justify-center gap-4">
             <img src={LOGO_SRC} alt="Logo SMP Islam Al-Wasi'" className="h-16 w-16 shrink-0 object-contain" />
             <div className="text-center" style={{ fontFamily: 'Arial, Helvetica, sans-serif' }}>
@@ -143,9 +172,9 @@ export const AttendanceRecap: React.FC<AttendanceRecapProps> = ({ classLabel, st
           <div className="mt-2 border-t-2 border-b border-black" />
         </div>
 
-        <div className="py-3 text-center" style={{ fontFamily: 'Arial, Helvetica, sans-serif' }}>
-          <h3 className="text-sm font-extrabold uppercase text-slate-900">Rekap Presensi Kelas {classLabel}</h3>
-          <p className="mt-1 text-[11px] text-slate-600">Periode: {periodLabel} · Semester {settings.activeSemester} · Tahun Ajaran {settings.activeAcademicYear}</p>
+        <div className="pt-1 pb-2 text-center" style={{ fontFamily: 'Arial, Helvetica, sans-serif' }}>
+          <h3 className="text-sm font-extrabold uppercase text-slate-900">REKAP KEHADIRAN SISWA KELAS {classTitle}</h3>
+          <p className="mt-1 text-[11px] text-slate-600">Semester {settings.activeSemester}, Tahun Ajaran {settings.activeAcademicYear}</p>
         </div>
 
         <div className="w-full overflow-hidden">
@@ -177,20 +206,24 @@ export const AttendanceRecap: React.FC<AttendanceRecapProps> = ({ classLabel, st
           </table>
         </div>
 
-        <p className="mt-3 text-[10px] leading-4 text-slate-600">
+        <p className="mt-3 text-[11px] text-slate-900" style={{ fontFamily: 'Arial, Helvetica, sans-serif' }}>
+          Rekap kehadiran siswa kelas {level}, Hadir {grandTotals.Hadir}, Izin {grandTotals.Izin}, Sakit {grandTotals.Sakit} dan Alpa {grandTotals.Alpa}.
+        </p>
+
+        <p className="mt-2 text-[10px] leading-4 text-slate-600">
           Persentase kehadiran dihitung dari jumlah Hadir dibanding seluruh hari presensi yang tercatat. Jika beberapa mapel diisi pada tanggal yang sama, hanya status terbaru yang dihitung.
         </p>
 
         <div className="mt-8 flex justify-between text-center text-[11px] text-slate-900" style={{ fontFamily: 'Arial, Helvetica, sans-serif' }}>
           <div className="w-48">
-            <div>Mengetahui</div>
-            <div>Kepala Sekolah</div>
-            <div className="mt-14 font-bold underline">{settings.principal}</div>
+            <div>Wali Kelas {level}</div>
+            <div className="mt-14 font-bold underline">{homeroom?.name ?? ''}</div>
           </div>
           <div className="w-48">
             <div>Maros, ........................ {printYear}</div>
-            <div>Wali Kelas {level}</div>
-            <div className="mt-14 font-bold underline">{homeroom?.name ?? ''}</div>
+            <div>Mengetahui,</div>
+            <div>Kepala Sekolah</div>
+            <div className="mt-14 font-bold underline">{settings.principal}</div>
           </div>
         </div>
       </div>
